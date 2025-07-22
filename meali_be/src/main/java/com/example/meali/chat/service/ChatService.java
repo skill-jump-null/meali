@@ -64,6 +64,7 @@ public class ChatService {
     }
 
     private void validateOriginMessage(String roomId, String originMessageId) {
+
         if (!chattingMessageRepository.existsByIdAndRoomId(originMessageId, roomId)) {
             throw new CustomException(ErrorCode.CHAT_001);
         }
@@ -80,6 +81,11 @@ public class ChatService {
 //                .profileImage(user.getProfileImage())
 //                .role(user.getRole())
 //                .build();
-        return null;
+        return UserInfo.builder()
+                .id(userId)
+                .name("임시사용자")
+                .profileImage("https://example.com/profile.jpg")
+                .role("STUDENT")
+                .build();
     }
 }
