@@ -1,6 +1,6 @@
 package com.example.meali.room.entity;
 
-import com.example.meali.domain.user.entity.User;
+//import com.example.meali.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -21,15 +21,16 @@ public class RoomMember {
     @JoinColumn(name = "room_id", nullable = false)
     private Room room;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @MapsId("userId")
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+//    @ManyToOne(fetch = FetchType.LAZY)
+//    @MapsId("userId")
+//    @JoinColumn(name = "user_id", nullable = false)
+//    private User user;
 
     public void setRoom(Room room) {
         this.room = room;
     }
 
-    public void setUser(User user) {
-        this.user = user;
-    }
+//    public void setUser(User user) {
+//        this.user = user;
+//    }
+}
