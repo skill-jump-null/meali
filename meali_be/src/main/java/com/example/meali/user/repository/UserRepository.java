@@ -26,7 +26,7 @@ public interface UserRepository extends JpaRepository<User, String> {
      */
     Optional<User> findById(String id);
 
-    /**
+   /**
      * 이메일 중복 체크
      * @param email 확인할 이메일
      * @return 중복 여부
@@ -34,18 +34,12 @@ public interface UserRepository extends JpaRepository<User, String> {
     boolean existsByEmail(String email);
 
     /**
-     * 전화번호 중복 체크
-     * @param phoneNumber 확인할 전화번호
-     * @return 중복 여부
-     */
-    boolean existsByPhoneNumber(String phoneNumber);
-
-    /**
-     * 이름으로 사용자 검색 (관리자 기능용)
-     * @param name 검색할 이름 (부분 일치)
+     * 이메일과 이름으로 사용자 검색 (관리자 기능용)
+     * @param keyword 검색 키워드
      * @return 검색된 사용자 목록
      */
-    @Query("SELECT u FROM User u WHERE u.name LIKE %:name%")
-    List<User> findAllByName(@Param("name") String name);
+    @Query("SELECT u FROM User u WHERE u.name LIKE %:keyword% OR u.email LIKE %:keyword%")
+    List<User> findByNameOrEmailContaining(@Param("keyword") String keyword);
+
 
 }
