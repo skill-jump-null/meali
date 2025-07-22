@@ -51,7 +51,7 @@ public class User {
     private String sex;
 
     @Column(length = 20, nullable = false)
-    private UserRole role;
+    private String role;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
