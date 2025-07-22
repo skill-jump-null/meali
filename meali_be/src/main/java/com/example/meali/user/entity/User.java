@@ -1,9 +1,7 @@
 package com.example.meali.user.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -17,7 +15,9 @@ import java.time.LocalDateTime;
 })
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
+@AllArgsConstructor
 public class User {
     @Id
     @Column(length = 36)
@@ -50,20 +50,57 @@ public class User {
     @Column(length=1)
     private String sex;
 
+    @Column(name = "parent_id", length = 36)
+    private String parentId;
+
+    @Column(name = "teacher_id", length = 36)
+    private String teacherId;
+
+//    @ManyToOne(fetch = FetchType.LAZY)
+//    @JoinColumn(name = "parent_id")
+//    private Parent parent;
+
+//    @ManyToOne(fetch = FetchType.LAZY)
+//    @JoinColumn(name = "teacher_id")
+//    private Teacher teacher;
+
     @Column(length = 20, nullable = false)
     private String role;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_id")
-    private Parent parent;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "teacher_id")
-    private Teacher teacher;
 
     @CreationTimestamp
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+
+    // 멘토 가입
+    public User(String id, String email, String password, String name, LocalDate birth, String sex, String phoneNumber, String school, String grade, String role) {
+        this.id = id;
+        this.email = email;
+        this.password = password;
+        this.name = name;
+        this.birth = birth;
+        this.sex = sex;
+        this.phoneNumber = phoneNumber;
+        this.school = school;
+        this.grade = grade;
+        this.role = role;
+    }
+
+    // 멘티 가입
+    public User(String id, String email, String password, String name, LocalDate birth, String sex, String phoneNumber, String school, String grade, String teacherId, String parentId, String role) {
+        this.id = id;
+        this.email = email;
+        this.password = password;
+        this.name = name;
+        this.birth = birth;
+        this.sex = sex;
+        this.phoneNumber = phoneNumber;
+        this.school = school;
+        this.grade = grade;
+        this.teacherId = teacherId;
+        this.parentId = parentId;
+        this.role = role;
+    }
+
 }
