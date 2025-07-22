@@ -1,7 +1,7 @@
 package com.example.meali.notice.entity;
 
 import com.example.meali.room.entity.Room;
-//import com.example.meali.user.entity.User;
+import com.example.meali.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 public class Notice {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(length = 36, nullable = false)
     private String id;
 
@@ -53,9 +54,9 @@ public class Notice {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "user_id", nullable = false)
-//    private User user;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
     @Column(length = 500)
     private String file;
