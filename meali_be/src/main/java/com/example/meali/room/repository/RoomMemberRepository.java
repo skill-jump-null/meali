@@ -12,5 +12,7 @@ public interface RoomMemberRepository extends JpaRepository<RoomMember, RoomMemb
     Optional<RoomMember> findByRoomIdAndUserId(String roomId, String userId);
     List<RoomMember> findAllByRoomId(String roomId);
 
+    boolean existsByRoomIdAndUserId(String s, String s1);
+
 }
 
