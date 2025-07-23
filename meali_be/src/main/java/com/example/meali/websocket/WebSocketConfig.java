@@ -1,7 +1,8 @@
 package com.example.meali.websocket;
 
-import com.example.meali.websocket.handler.ChatWebSocketHandler;
+import com.example.meali.websocket.handler.AnnotationWebSocketHandler;
 import com.example.meali.websocket.handler.CanvasWebSocketHandler;
+import com.example.meali.websocket.handler.VideoCallWebSocketHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
@@ -13,26 +14,26 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 public class WebSocketConfig implements WebSocketConfigurer {
 
     @Autowired
-    private ChatWebSocketHandler chatWebSocketHandler;
-    
-    @Autowired
     private CanvasWebSocketHandler canvasWebSocketHandler;
-    
-    // 향후 확장을 위한 핸들러들 (아직 구현하지 않아도 됨)
-    // @Autowired
-    // private VideoCallWebSocketHandler videoCallWebSocketHandler;
-    
-    // @Autowired
-    // private NotificationWebSocketHandler notificationWebSocketHandler;
+<<<<<<< HEAD
+
+    @Autowired
+    private AnnotationWebSocketHandler annotationWebSocketHandler; // 추가
+
+    @Autowired
+    private VideoCallWebSocketHandler videoCallWebSocketHandler;
+
+=======
+>>>>>>> 5799a51489145fb51694ae9d7eefd0d8eae6ba25
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        // 채팅 기능 - 텍스트 메시지, 이모지, 파일 공유 등
-        registry.addHandler(chatWebSocketHandler, "/ws/chat/{roomId}")
-                .setAllowedOrigins("*");
         
         // Canvas 그리기 기능 - 실시간 필기, 그림 그리기
         registry.addHandler(canvasWebSocketHandler, "/ws/canvas/{roomId}")
+                .setAllowedOrigins("*");
+        // Annotation 기능 - 실제 서비스용 (미팅 기반)
+        registry.addHandler(annotationWebSocketHandler, "/ws/annotation/{meetingId}")
                 .setAllowedOrigins("*");
         
         // 향후 확장 가능한 기능들

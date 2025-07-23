@@ -78,6 +78,8 @@ public enum ErrorCode {
     PROBLEM_010(HttpStatus.FORBIDDEN, "PROBLEM_010", "멘토만 해설을 수정할 수 있습니다."),
 
     /* ============================
+<<<<<<< meali_be/src/main/java/com/example/meali/common/exception/ErrorCode.java
+=======
        STUDYROOM (공부방 관련)
        ============================ */
     STUDYROOM_001(HttpStatus.FORBIDDEN, "STUDYROOM_001", "공부방 멤버가 아닙니다."),
@@ -89,11 +91,33 @@ public enum ErrorCode {
     STUDYROOM_007(HttpStatus.NOT_FOUND, "STUDYROOM_007", "대상이 화상회의에 없습니다."),
 
     /* ============================
+>>>>>>> meali_be/src/main/java/com/example/meali/common/exception/ErrorCode.java
        SCREEN (화면 공유 관련)
        ============================ */
     SCREEN_001(HttpStatus.BAD_REQUEST, "SCREEN_001", "유효하지 않은 좌표입니다."),
     SCREEN_002(HttpStatus.BAD_REQUEST, "SCREEN_002", "활성화된 화면 공유가 없습니다."),
 
+    /* ============================
+   MEETING (미팅 관련) - STUDYROOM을 MEETING으로 통일
+   ============================ */
+    MEETING_001(HttpStatus.FORBIDDEN,"MEETING_001", "해당 미팅의 멤버가 아닙니다."),
+    MEETING_002(HttpStatus.NOT_FOUND,"MEETING_002", "존재하지 않는 미팅입니다."),
+    MEETING_003(HttpStatus.BAD_REQUEST,"MEETING_003", "이미 화면공유가 진행 중입니다."),
+    MEETING_004(HttpStatus.FORBIDDEN,"MEETING_004", "화면공유 권한이 없습니다."),
+    MEETING_005(HttpStatus.FORBIDDEN,"MEETING_005", "오디오 제어 권한이 없습니다."),
+    MEETING_006(HttpStatus.FORBIDDEN,"MEETING_006", "권한이 없습니다."),
+    MEETING_007(HttpStatus.BAD_REQUEST,"MEETING_007", "화상회의 참여자가 가득 찼습니다."),
+    MEETING_008(HttpStatus.BAD_REQUEST,"MEETING_008", "이미 미팅에 참여 중입니다."),
+    MEETING_009(HttpStatus.BAD_REQUEST,"MEETING_009", "미팅 최대 인원을 초과했습니다."),
+
+    /* ============================
+       ANNOTATION (주석 관련) - 새로 추가
+       ============================ */
+    ANNOTATION_001(HttpStatus.FORBIDDEN,"ANNOTATION_001", "주석을 추가할 권한이 없습니다."),
+    ANNOTATION_002(HttpStatus.NOT_FOUND,"ANNOTATION_002", "존재하지 않는 주석입니다."),
+    ANNOTATION_003(HttpStatus.FORBIDDEN,"ANNOTATION_003", "본인이 작성한 주석만 삭제할 수 있습니다."),
+    ANNOTATION_004(HttpStatus.BAD_REQUEST,"ANNOTATION_004", "주석 데이터가 올바르지 않습니다."),
+    ANNOTATION_005(HttpStatus.BAD_REQUEST,"ANNOTATION_005", "화면 해상도 정보가 필요합니다."),
     /* ============================
        SERVER ERROR (서버 내부 오류)
        ============================ */
