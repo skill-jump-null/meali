@@ -1,6 +1,7 @@
 package com.example.meali.chat.controller;
 
 import com.example.meali.chat.dto.request.SendChatMessageRequest;
+import com.example.meali.chat.dto.response.ChatListResponse;
 import com.example.meali.chat.dto.response.ChatMessageResponse;
 import com.example.meali.chat.service.ChatService;
 import com.example.meali.common.response.ApiResponse;
@@ -15,6 +16,19 @@ import org.springframework.web.bind.annotation.*;
 public class ChatController {
 
     private final ChatService chatService;
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<ChatListResponse>> getChatList(
+            @PathVariable String roomId,
+            @RequestParam(required = false) String before,
+            @RequestParam(required = false) String after,
+            @RequestParam(required = false) Integer limit,
+            @RequestHeader("userId") String userId) { // TODO: JWT에서 추출하도록 변경 예정
+
+        ChatListResponse response = chatService.getChatList(roomId, userId, before, after, limit);
+
+        return ResponseEntity.ok(ApiResponse.success("채팅 목록 조회 성공", response));
+    }
 
     @PostMapping
     public ResponseEntity<ApiResponse<ChatMessageResponse>> sendMessage(
