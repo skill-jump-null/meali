@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
+
+@Order(3)
 @Component
 @RequiredArgsConstructor
 public class NoticeInitializer implements DataInitializer {
