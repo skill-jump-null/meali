@@ -2,12 +2,11 @@ package com.example.meali.chat.service;
 
 import com.example.meali.chat.dto.UserInfo;
 import com.example.meali.chat.dto.request.SendChatMessageRequest;
-import com.example.meali.chat.dto.response.SendChatMessageResponse;
+import com.example.meali.chat.dto.response.ChatMessageResponse;
 import com.example.meali.chat.entity.ChattingMessage;
 import com.example.meali.chat.repository.ChattingMessageRepository;
 import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
-import com.example.meali.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +20,7 @@ public class ChatService {
 //    private final UserService userService;
 //    private final RoomService roomService;
 
-    public SendChatMessageResponse sendMessage(String roomId, String userId, SendChatMessageRequest request) {
+    public ChatMessageResponse sendMessage(String roomId, String userId, SendChatMessageRequest request) {
         validateMessageContent(request.getContent());
 
         validateRoomMember(roomId, userId);
@@ -41,7 +40,7 @@ public class ChatService {
 
         UserInfo userInfo = getUserInfo(userId);
 
-        return SendChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage());
+        return ChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage());
     }
 
     private void validateMessageContent(String content) {
