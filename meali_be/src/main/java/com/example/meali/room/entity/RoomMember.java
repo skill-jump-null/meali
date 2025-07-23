@@ -30,6 +30,7 @@ public class RoomMember {
         this.room = room;
     }
 
+
     public void setUser(User user) {
         this.user = user;
     }

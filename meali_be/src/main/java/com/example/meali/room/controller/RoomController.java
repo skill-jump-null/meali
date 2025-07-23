@@ -1,0 +1,63 @@
+package com.example.meali.room.controller;
+
+import com.example.meali.common.response.ApiResponse;
+import com.example.meali.room.dto.response.RoomMemberResponseDto;
+import com.example.meali.room.dto.response.RoomResponseDto;
+import com.example.meali.room.service.RoomService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/rooms")
+@RequiredArgsConstructor
+public class RoomController {
+
+    private final RoomService roomService;
+
+    @GetMapping
+    public ResponseEntity<?> getMyRooms(
+            // @AuthenticationPrincipal CustomUserDetails userDetails
+            // JWT 인증을 사용하여 사용자 정보를 가져오는 부분은 주석 처리되어 있습니다.
+            // 실제로는 SecurityContextHolder를 통해 인증된 사용자 정보를 가져와야 합니다.
+//            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+//        UUID userId = userDetails.getId(); // JWT 인증 후 추출된 사용자 ID
+        System.out.println("" + "Controller reached to getMyRooms()");
+        List<RoomResponseDto> rooms = roomService.getRooms("USER-001");
+
+        return ResponseEntity.ok(ApiResponse.success("방 목록 조회 성공",rooms));
+    }
+
+    @GetMapping("/{roomId}")
+    public ResponseEntity<?> getRoom(@PathVariable("roomId") String roomId) {
+        System.out.println("Controller reached with roomId = " + roomId);
+
+        RoomResponseDto room = roomService.getRoomByIdForUser(roomId,"USER-001");
+        return ResponseEntity.ok(ApiResponse.success("방 정보 조회 성공", room));
+    }
+
+    @PostMapping("/{roomId}/leave")
+    public ResponseEntity<ApiResponse<Void>> leaveRoom(@PathVariable("roomId") String roomId) {
+        // JWT 인증 로직 이후 userId 가져오기 (지금은 하드코딩)
+        String userId = "USER-001";
+
+        roomService.leaveRoom(roomId, userId);
+
+        return ResponseEntity.ok(ApiResponse.success("방 나가기가 성공적으로 처리되었습니다.", null));
+    }
+
+    @GetMapping("/{roomId}/members")
+    public ResponseEntity<ApiResponse<List<RoomMemberResponseDto>>> getRoomMembers(
+            @PathVariable("roomId") String roomId
+    ) {
+        // JWT 인증 후 userId 추출, 지금은 하드코딩
+        String userId = "USER-001";
+
+        List<RoomMemberResponseDto> members = roomService.getRoomMembers(roomId, userId);
+
+        return ResponseEntity.ok(ApiResponse.success("방 멤버 목록 조회 성공", members));
+    }
+}
