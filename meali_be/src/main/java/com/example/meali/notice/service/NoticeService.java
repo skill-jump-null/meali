@@ -10,6 +10,8 @@ import com.example.meali.room.entity.Room;
 import com.example.meali.room.repository.RoomRepository;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.repository.UserRepository;
+import org.springframework.transaction.annotation.Transactional;  //
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +21,7 @@ import java.util.Optional;
 
 import static com.example.meali.common.exception.ErrorCode.*;
 
+@Transactional
 @Service
 @RequiredArgsConstructor
 public class NoticeService {
@@ -73,6 +76,9 @@ public class NoticeService {
         validateUserPermission(notice, userId);
         repository.delete(notice);
     }
+
+
+    @Transactional(readOnly = true)
     public List<NoticeResponseDto> getNotices(String id) {
 
         return repository.findByRoomIdOrderByCreatedAtDesc(id).orElseThrow(() -> new CustomException(ROOM_001))
@@ -88,6 +94,8 @@ public class NoticeService {
                 .toList();
 
     }
+
+    @Transactional(readOnly = true)
     public NoticeResponseDto getNotice(String roomId,String noticeId) {
         Notice notice = repository.findByIdAndRoomId(noticeId, roomId).orElseThrow(() -> new CustomException(NOTICE_002));
         return NoticeResponseDto.builder()

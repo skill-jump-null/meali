@@ -11,6 +11,7 @@ import com.example.meali.room.repository.RoomRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -20,19 +21,21 @@ import static com.example.meali.common.exception.ErrorCode.ROOM_001;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@Transactional
 public class RoomService {
 
     private final RoomRepository roomRepository;
     private final RoomMemberRepository roomMemberRepository;
 
 
+    @Transactional(readOnly = true)
     public List<RoomResponseDto> getRooms(String userId) {
         List<Room> rooms = roomRepository.findAllByMembersUserId(userId);
         return rooms.stream()
                 .map(RoomResponseDto::from)
                 .collect(Collectors.toList());
     }
-
+    @Transactional(readOnly = true)
     public RoomResponseDto getRoomByIdForUser(String roomId, String userId) {
         log.info("Fetching rooms for user: {}", userId);
 
@@ -52,7 +55,7 @@ public class RoomService {
 
         room.removeMember(member);
     }
-
+    @Transactional(readOnly = true)
     public List<RoomMemberResponseDto> getRoomMembers(String roomId, String userId) {
         roomRepository.findByIdAndMembersUserId(roomId, userId)
                 .orElseThrow(() -> new CustomException(ROOM_001));
