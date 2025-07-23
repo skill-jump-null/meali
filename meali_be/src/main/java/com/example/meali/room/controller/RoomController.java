@@ -25,7 +25,6 @@ public class RoomController {
 //            @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
 //        UUID userId = userDetails.getId(); // JWT 인증 후 추출된 사용자 ID
-        System.out.println("" + "Controller reached to getMyRooms()");
         List<RoomResponseDto> rooms = roomService.getRooms("USER-001");
 
         return ResponseEntity.ok(ApiResponse.success("방 목록 조회 성공",rooms));
