@@ -8,6 +8,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 @Builder
+
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class NoticeResponseDto {
     private String noticeId;
