@@ -18,6 +18,7 @@ public class Room {
 
     @Id
     @Column(length = 36, nullable = false)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @Column(name = "participant_count", nullable = false)
