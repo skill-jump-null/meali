@@ -29,7 +29,7 @@ public abstract class BaseWebSocketHandler extends TextWebSocketHandler {
     }
 
     @Override
-    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+    public void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
         String roomId = extractRoomId(session);
         
         try {
@@ -84,7 +84,7 @@ public abstract class BaseWebSocketHandler extends TextWebSocketHandler {
         }
     }
     
-    protected int getRoomParticipantCount(String roomId) {
+    public int getRoomParticipantCount(String roomId) {
         Set<WebSocketSession> sessions = roomSessions.get(roomId);
         return sessions != null ? sessions.size() : 0;
     }
