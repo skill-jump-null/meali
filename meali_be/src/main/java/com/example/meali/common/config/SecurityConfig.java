@@ -78,9 +78,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/signin",              // 로그인
                                 "/api/auth/signup",              // 회원가입
-                                "/api/auth/refresh-access",      // 토큰 갱신
-                                "/health",                       // 헬스체크
-                                "/api/files/**"                  // 파일 다운로드
+                                "/api/auth/refresh-access"      // 토큰 갱신
                         ).permitAll()
 
                         // === 2. 관리자 전용 (관리자 권한) ===
