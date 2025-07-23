@@ -9,6 +9,7 @@ import com.example.meali.notice.repository.NoticeRepository;
 import com.example.meali.room.entity.Room;
 import com.example.meali.room.repository.RoomRepository;
 import com.example.meali.user.entity.User;
+import com.example.meali.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,29 +22,18 @@ import static com.example.meali.common.exception.ErrorCode.*;
 @Service
 @RequiredArgsConstructor
 public class NoticeService {
-    //TODO:  UserRepository 주입 필요 ->  user이 있는지를 판단해서 예외를 반환해야함.
     private final NoticeRepository repository;
     private final RoomRepository roomRepository;
-//    private final UserRepository userRepository;
+    private final UserRepository userRepository;
 
 
     public NoticeResponseDto createNotice(String roomId, String userId, NoticeRequestDto dto) {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new CustomException(ROOM_001));
 
-//        User user = userRepository.findById(userId)
-//                .orElseThrow(() -> new CustomException(USER_001));
-        User user = new User(
-                "USER-001",
-                "mentor1@example.com",
-                "password",
-                "멘토1", null, // birth
-                null, // sex
-                null, // phoneNumber
-                null, // school
-                null, // grade
-                "MENTOR"
-        );
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(USER_001));
+
         Notice notice = Notice.builder()
                 .room(room)
                 .user(user)
