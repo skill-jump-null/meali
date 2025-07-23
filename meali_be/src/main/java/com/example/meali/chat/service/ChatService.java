@@ -3,7 +3,9 @@ package com.example.meali.chat.service;
 import com.example.meali.chat.dto.UserInfo;
 import com.example.meali.chat.dto.request.SendChatMessageRequest;
 import com.example.meali.chat.dto.response.*;
+import com.example.meali.chat.entity.ChatReadStatus;
 import com.example.meali.chat.entity.ChattingMessage;
+import com.example.meali.chat.repository.ChatReadStatusRepository;
 import com.example.meali.chat.repository.ChattingMessageRepository;
 import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
@@ -28,6 +30,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class ChatService {
     private final ChattingMessageRepository chattingMessageRepository;
+    private final ChatReadStatusRepository chatReadStatusRepository;
 //    private final UserService userService;
 //    private final RoomService roomService;
 
@@ -179,6 +182,16 @@ public class ChatService {
         DateInfo dateInfo = DateInfo.of(date, messageCount);
 
         return ChatDateResponse.of(dateString, messageResponses, navigationInfo, dateInfo);
+    }
+
+    public ChatReadUpdateResponse updateLastReadTime(String roomId, String userId){
+        validateRoomMember(roomId, userId);
+
+        ChatReadStatus chatReadStatus = chatReadStatusRepository.findByRoomIdAndUserId(roomId, userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.SERVER_001));
+        chatReadStatus.updateLastReadTime();
+
+        return ChatReadUpdateResponse.from(chatReadStatus);
     }
 
     private void validateMessageContent(String content) {

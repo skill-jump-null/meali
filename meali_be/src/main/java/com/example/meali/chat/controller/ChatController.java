@@ -1,10 +1,7 @@
 package com.example.meali.chat.controller;
 
 import com.example.meali.chat.dto.request.SendChatMessageRequest;
-import com.example.meali.chat.dto.response.ChatDateResponse;
-import com.example.meali.chat.dto.response.ChatListResponse;
-import com.example.meali.chat.dto.response.ChatMessageResponse;
-import com.example.meali.chat.dto.response.ChatSearchResponse;
+import com.example.meali.chat.dto.response.*;
 import com.example.meali.chat.service.ChatService;
 import com.example.meali.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -69,5 +66,15 @@ public class ChatController {
         ChatDateResponse response = chatService.searchChatsByDate(roomId, userId, date, direction, limit);
 
         return ResponseEntity.ok(ApiResponse.success("채팅 검색 성공", response));
+    }
+
+    @PutMapping("/read-status")
+    public ResponseEntity<ApiResponse<ChatReadUpdateResponse>> updateChatReadStatus(
+            @PathVariable String roomId,
+            @RequestHeader("userId") String userId) { // TODO: JWT에서 추출하도록 변경 예정
+
+        ChatReadUpdateResponse response = chatService.updateLastReadTime(roomId, userId);
+
+        return ResponseEntity.ok(ApiResponse.success("채팅 읽음 상태 업데이트 성공", response));
     }
 }
