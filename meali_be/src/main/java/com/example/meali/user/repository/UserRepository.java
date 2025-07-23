@@ -41,5 +41,31 @@ public interface UserRepository extends JpaRepository<User, String> {
     @Query("SELECT u FROM User u WHERE u.name LIKE %:keyword% OR u.email LIKE %:keyword%")
     List<User> findByNameOrEmailContaining(@Param("keyword") String keyword);
 
+    // === 멘토링 관련 ===
+    /**
+     * Role에 따른 목록 조회 (방 생성 시 사용)
+     */
+    List<User> findByRoleOrderByName(String role);
+
+    /**
+     * 멘티 목록 조회 (방 생성 시 사용)
+     */
+    @Query("SELECT u FROM User u WHERE u.role = 'MENTEE' ORDER BY u.name")
+    List<User> findMentees();
+
+    /**
+     * 멘토 목록 조회 (방 생성 시 사용)
+     */
+    @Query("SELECT u FROM User u WHERE u.role = 'MENTOR' ORDER BY u.name")
+    List<User> findMentors();
+
+    /**
+     * 역할,이름 기준 검색
+     */
+    @Query("SELECT u FROM User u WHERE u.role = :role AND u.name LIKE %:name%")
+    List<User> findByRoleAndNameContaining(@Param("role") String role, @Param("name") String name);
+
+
+
 
 }
