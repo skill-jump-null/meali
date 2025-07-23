@@ -1,4 +1,4 @@
-package com.example.meali.websocket;
+package com.example.meali.websocket.controller;
 
 import com.example.meali.websocket.handler.CanvasWebSocketHandler;
 import org.springframework.beans.factory.annotation.Autowired;

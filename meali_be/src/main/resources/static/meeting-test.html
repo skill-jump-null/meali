@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>화상회의 주석 WebSocket 테스트</title>
+    <style>
+        body { font-family: '맑은 고딕', Arial, sans-serif; margin: 30px; }
+        #log { width: 100%; height: 200px; border: 1px solid #ccc; overflow-y: scroll; margin-top: 10px; background: #f9f9f9; }
+        #sendArea { margin-top: 10px; }
+        label { margin-right: 10px; }
+        #connectBtn:disabled, #shareStartBtn:disabled, #shareStopBtn:disabled { background: #ccc; color: #888; }
+    </style>
+</head>
+<body>
+<h2>화상회의 주석 WebSocket 테스트</h2>
+<ol>
+    <li>meetingId, userId, userName을 입력하고 <b>미팅 입장</b>을 누르세요.</li>
+    <li>입장 성공 후 <b>화면 공유 시작</b>을 누르세요.</li>
+    <li>화면 공유가 시작되면 <b>WebSocket 연결</b>을 누르세요.</li>
+    <li>브라우저를 두 개 열고 각각 다른 userId로 위 과정을 반복하세요.</li>
+    <li>주석 추가/삭제/전체삭제/동기화 메시지를 보내고, 상대방 브라우저에 실시간으로 반영되는지 확인하세요.</li>
+    <li>테스트 종료 시 <b>화면 공유 종료</b>를 누르세요.</li>
+    <li><b>화상 통화</b>를 테스트하려면 아래 화상 통화 버튼을 사용하세요.</li>
+</ol>
+<div>
+    <label>meetingId: <input type="text" id="meetingId" value="testMeeting" /></label>
+    <label>userId: <input type="text" id="userId" value="user1" /></label>
+    <label>userName: <input type="text" id="userName" value="테스터1" /></label>
+    <button onclick="enterMeeting()" id="enterBtn">미팅 입장</button>
+    <button onclick="shareStart()" id="shareStartBtn" disabled>화면 공유 시작</button>
+    <button onclick="shareStop()" id="shareStopBtn" disabled>화면 공유 종료</button>
+    <button onclick="connectWS()" id="connectBtn" disabled>WebSocket 연결</button>
+    <span id="wsStatus" style="margin-left:10px;color:green;"></span>
+</div>
+<!-- 화상 통화 UI -->
+<div style="margin-top:20px;">
+    <button onclick="startVideoCall()" id="videoCallBtn">화상 통화 시작</button>
+    <button onclick="stopVideoCall()" id="videoCallStopBtn" disabled>화상 통화 종료</button>
+    <span id="videoCallStatus" style="margin-left:10px;color:blue;"></span>
+    <div style="margin-top:10px;">
+        <video id="localVideo" autoplay playsinline muted style="width:200px; border:1px solid #aaa; background:#222;"></video>
+        <video id="remoteVideo" autoplay playsinline style="width:200px; border:1px solid #aaa; background:#222; margin-left:10px;"></video>
+    </div>
+</div>
+<div id="sendArea" style="display:none;">
+    <select id="msgType">
+        <option value="annotation_add">주석 추가</option>
+        <option value="annotation_delete">주석 삭제</option>
+        <option value="annotation_clear">전체 삭제</option>
+        <option value="annotation_sync">동기화 요청</option>
+    </select>
+    <input type="text" id="annotationId" placeholder="주석ID(삭제/동기화용)" style="width:120px;" />
+    <input type="text" id="data" placeholder="주석 데이터(텍스트 등)" style="width:180px;" />
+    <button onclick="sendMsg()">메시지 전송</button>
+</div>
+<div>
+    <b>로그</b>
+    <div id="log"></div>
+</div>
+<script>
+let ws = null;
+function log(msg) {
+    const logDiv = document.getElementById('log');
+    logDiv.innerHTML += msg + '<br/>';
+    logDiv.scrollTop = logDiv.scrollHeight;
+}
+function enterMeeting() {
+    const meetingId = document.getElementById('meetingId').value;
+    const userId = document.getElementById('userId').value;
+    const userName = document.getElementById('userName').value;
+    if (!meetingId || !userId || !userName) {
+        alert('meetingId, userId, userName을 모두 입력하세요!');
+        return;
+    }
+    fetch(`/api/meetings/${meetingId}/enter`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            userId,
+            userName,
+            audioEnabled: true,
+            videoEnabled: true
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.success) {
+            log('<span style="color:green;">[미팅 입장 성공]</span>');
+            document.getElementById('shareStartBtn').disabled = false;
+        } else {
+            log('<span style="color:red;">[미팅 입장 실패]</span> ' + (data.message || ''));
+        }
+    })
+    .catch(err => {
+        log('<span style="color:red;">[미팅 입장 오류]</span> ' + err);
+    });
+}
+function shareStart() {
+    const meetingId = document.getElementById('meetingId').value;
+    const userId = document.getElementById('userId').value;
+    if (!meetingId || !userId) {
+        alert('meetingId와 userId를 입력하세요!');
+        return;
+    }
+    fetch(`/api/meetings/${meetingId}/screen-share/start?userId=${encodeURIComponent(userId)}`, {
+        method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.success) {
+            log('<span style="color:green;">[화면 공유 시작 성공]</span>');
+            document.getElementById('connectBtn').disabled = false;
+            document.getElementById('shareStopBtn').disabled = false;
+            document.getElementById('shareStartBtn').disabled = true;
+        } else {
+            log('<span style="color:red;">[화면 공유 시작 실패]</span> ' + (data.message || ''));
+        }
+    })
+    .catch(err => {
+        log('<span style="color:red;">[화면 공유 시작 오류]</span> ' + err);
+    });
+}
+function shareStop() {
+    const meetingId = document.getElementById('meetingId').value;
+    const userId = document.getElementById('userId').value;
+    if (!meetingId || !userId) {
+        alert('meetingId와 userId를 입력하세요!');
+        return;
+    }
+    fetch(`/api/meetings/${meetingId}/screen-share/stop?userId=${encodeURIComponent(userId)}`, {
+        method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.success) {
+            log('<span style="color:green;">[화면 공유 종료 성공]</span>');
+            document.getElementById('shareStartBtn').disabled = false;
+            document.getElementById('shareStopBtn').disabled = true;
+        } else {
+            log('<span style="color:red;">[화면 공유 종료 실패]</span> ' + (data.message || ''));
+        }
+    })
+    .catch(err => {
+        log('<span style="color:red;">[화면 공유 종료 오류]</span> ' + err);
+    });
+}
+function connectWS() {
+    const meetingId = document.getElementById('meetingId').value;
+    const userId = document.getElementById('userId').value;
+    if (!meetingId || !userId) {
+        alert('meetingId와 userId를 입력하세요!');
+        return;
+    }
+    const wsUrl = `ws://${location.host}/ws/annotation/${meetingId}`;
+    ws = new WebSocket(wsUrl);
+    ws.onopen = () => {
+        log('<span style="color:green;">[WebSocket 연결됨]</span>');
+        document.getElementById('wsStatus').innerText = '연결됨';
+        document.getElementById('sendArea').style.display = '';
+    };
+    ws.onclose = () => {
+        log('<span style="color:red;">[WebSocket 연결 종료]</span>');
+        document.getElementById('wsStatus').innerText = '연결 종료';
+        document.getElementById('sendArea').style.display = 'none';
+    };
+    ws.onerror = (e) => {
+        log('<span style="color:red;">[WebSocket 오류]</span>');
+    };
+    ws.onmessage = (e) => {
+        log('<span style="color:blue;">[수신]</span> ' + e.data);
+    };
+}
+function sendMsg() {
+    if (!ws || ws.readyState !== 1) {
+        alert('WebSocket이 연결되어 있지 않습니다!');
+        return;
+    }
+    const type = document.getElementById('msgType').value;
+    const meetingId = document.getElementById('meetingId').value;
+    const userId = document.getElementById('userId').value;
+    const userName = document.getElementById('userName').value;
+    const annotationId = document.getElementById('annotationId').value;
+    const data = document.getElementById('data').value;
+    // 화면 해상도 임의값(실제 서비스에서는 클라이언트 해상도 사용)
+    const screenWidth = 1920;
+    const screenHeight = 1080;
+    let msg = {
+        type,
+        userId,
+        userName,
+        screenWidth,
+        screenHeight
+    };
+    if (type === 'annotation_add') {
+        msg.annotationType = 'DRAW'; // 테스트용
+        msg.data = data || '샘플 주석';
+    }
+    if (type === 'annotation_delete') {
+        msg.annotationId = annotationId;
+    }
+    if (type === 'annotation_clear') {
+        // 전체 삭제는 userId만 필요
+    }
+    if (type === 'annotation_sync') {
+        // 동기화 요청
+    }
+    ws.send(JSON.stringify(msg));
+    log('<span style="color:gray;">[전송]</span> ' + JSON.stringify(msg));
+}
+
+// WebRTC 화상통화 관련 변수
+let videoCallWS = null;
+let pc = null;
+let localStream = null;
+let isCaller = false;
+
+function startVideoCall() {
+    const roomId = document.getElementById('meetingId').value;
+    const userId = document.getElementById('userId').value;
+    if (!roomId || !userId) {
+        alert('meetingId와 userId를 입력하세요!');
+        return;
+    }
+    document.getElementById('videoCallBtn').disabled = true;
+    document.getElementById('videoCallStopBtn').disabled = false;
+    document.getElementById('videoCallStatus').innerText = '연결 중...';
+    // 1. 카메라/마이크 권한 요청
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        .then(stream => {
+            localStream = stream;
+            document.getElementById('localVideo').srcObject = stream;
+            // 2. WebSocket 시그널링 연결
+            videoCallWS = new WebSocket(`ws://${location.host}/ws/video-call/${roomId}`);
+            videoCallWS.onopen = () => {
+                log('<span style="color:green;">[VideoCall WS 연결됨]</span>');
+                document.getElementById('videoCallStatus').innerText = '시그널링 연결됨';
+                // 3. PeerConnection 생성
+                createPeerConnection();
+                // 4. Caller가 먼저 offer 생성
+                isCaller = true;
+                if (isCaller) {
+                    createOffer();
+                }
+            };
+            videoCallWS.onmessage = (e) => {
+                const msg = JSON.parse(e.data);
+                log('<span style="color:blue;">[VideoCall 시그널링 수신]</span> ' + e.data);
+                if (msg.type === 'offer') {
+                    isCaller = false;
+                    createPeerConnection();
+                    pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                    createAnswer();
+                } else if (msg.type === 'answer') {
+                    pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                } else if (msg.type === 'ice') {
+                    if (msg.candidate) {
+                        pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+                    }
+                }
+            };
+            videoCallWS.onclose = () => {
+                log('<span style="color:red;">[VideoCall WS 연결 종료]</span>');
+                document.getElementById('videoCallStatus').innerText = '연결 종료';
+            };
+            videoCallWS.onerror = (e) => {
+                log('<span style="color:red;">[VideoCall WS 오류]</span>');
+            };
+        })
+        .catch(err => {
+            log('<span style="color:red;">[카메라/마이크 권한 오류]</span> ' + err);
+            document.getElementById('videoCallBtn').disabled = false;
+            document.getElementById('videoCallStatus').innerText = '권한 오류';
+        });
+}
+function createPeerConnection() {
+    if (pc) return;
+    pc = new RTCPeerConnection({
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' }
+        ]
+    });
+    // 로컬 스트림 트랙 추가
+    if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    }
+    // ICE candidate 발생 시 시그널링 서버로 전송
+    pc.onicecandidate = (event) => {
+        if (event.candidate && videoCallWS && videoCallWS.readyState === 1) {
+            videoCallWS.send(JSON.stringify({ type: 'ice', candidate: event.candidate }));
+        }
+    };
+    // 원격 스트림 수신 시
+    pc.ontrack = (event) => {
+        document.getElementById('remoteVideo').srcObject = event.streams[0];
+    };
+}
+function createOffer() {
+    pc.createOffer()
+        .then(offer => pc.setLocalDescription(offer))
+        .then(() => {
+            videoCallWS.send(JSON.stringify({ type: 'offer', sdp: pc.localDescription }));
+        });
+}
+function createAnswer() {
+    pc.createAnswer()
+        .then(answer => pc.setLocalDescription(answer))
+        .then(() => {
+            videoCallWS.send(JSON.stringify({ type: 'answer', sdp: pc.localDescription }));
+        });
+}
+function stopVideoCall() {
+    if (videoCallWS) {
+        videoCallWS.close();
+        videoCallWS = null;
+    }
+    if (pc) {
+        pc.close();
+        pc = null;
+    }
+    if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+    }
+    document.getElementById('localVideo').srcObject = null;
+    document.getElementById('remoteVideo').srcObject = null;
+    document.getElementById('videoCallBtn').disabled = false;
+    document.getElementById('videoCallStopBtn').disabled = true;
+    document.getElementById('videoCallStatus').innerText = '종료됨';
+    log('<span style="color:gray;">[화상 통화 종료]</span>');
+}
+</script>
+</body>
+</html> 
