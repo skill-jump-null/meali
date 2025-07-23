@@ -15,6 +15,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Autowired
     private CanvasWebSocketHandler canvasWebSocketHandler;
+<<<<<<< HEAD
 
     @Autowired
     private AnnotationWebSocketHandler annotationWebSocketHandler; // 추가
@@ -22,6 +23,8 @@ public class WebSocketConfig implements WebSocketConfigurer {
     @Autowired
     private VideoCallWebSocketHandler videoCallWebSocketHandler;
 
+=======
+>>>>>>> 5799a51489145fb51694ae9d7eefd0d8eae6ba25
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
