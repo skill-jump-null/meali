@@ -1,8 +1,10 @@
 package com.example.meali.chat.controller;
 
 import com.example.meali.chat.dto.request.SendChatMessageRequest;
+import com.example.meali.chat.dto.response.ChatDateResponse;
 import com.example.meali.chat.dto.response.ChatListResponse;
 import com.example.meali.chat.dto.response.ChatMessageResponse;
+import com.example.meali.chat.dto.response.ChatSearchResponse;
 import com.example.meali.chat.service.ChatService;
 import com.example.meali.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -40,5 +42,32 @@ public class ChatController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("채팅 전송 성공", response));
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<ApiResponse<ChatSearchResponse>> searchChats(
+            @PathVariable String roomId,
+            @RequestParam String q,
+            @RequestParam(required = false) String userId,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestHeader("userId") String currentUserId) { // TODO: JWT에서 추출하도록 변경 예정
+
+        ChatSearchResponse response = chatService.searchChatsByKeyword(roomId, currentUserId, q, userId, page, size);
+
+        return ResponseEntity.ok(ApiResponse.success("채팅 검색 성공", response));
+    }
+
+    @GetMapping("/date/{date}")
+    public ResponseEntity<ApiResponse<ChatDateResponse>> searchChatsByDate(
+            @PathVariable String roomId,
+            @PathVariable String date,
+            @RequestParam(required = false, defaultValue = "around") String direction,
+            @RequestParam(required = false) Integer limit,
+            @RequestHeader("userId") String userId) { // TODO: JWT에서 추출하도록 변경 예정
+
+        ChatDateResponse response = chatService.searchChatsByDate(roomId, userId, date, direction, limit);
+
+        return ResponseEntity.ok(ApiResponse.success("채팅 검색 성공", response));
     }
 }
