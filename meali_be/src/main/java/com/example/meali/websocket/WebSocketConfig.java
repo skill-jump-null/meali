@@ -25,11 +25,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
         this.videoCallWebSocketHandler = videoCallWebSocketHandler;
     }
 
-<<<<<<< HEAD
-
-
-=======
->>>>>>> fe61e4c7080a27c7e683a01806d32c7aaaed8883
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         // Canvas 그리기 기능 - 실시간 필기, 그림 그리기

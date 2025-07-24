@@ -2,12 +2,14 @@ package com.example.meali.room.service;
 
 
 import com.example.meali.common.exception.CustomException;
+import com.example.meali.common.exception.ErrorCode;
 import com.example.meali.room.dto.response.RoomMemberResponseDto;
 import com.example.meali.room.dto.response.RoomResponseDto;
 import com.example.meali.room.entity.Room;
 import com.example.meali.room.entity.RoomMember;
 import com.example.meali.room.repository.RoomMemberRepository;
 import com.example.meali.room.repository.RoomRepository;
+import com.example.meali.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -70,6 +72,19 @@ public class RoomService {
                         m.getRoom().getCreatedAt()
                 ))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<RoomMember> getRoomMembers(String roomId) {
+        return roomMemberRepository.findAllByRoomId(roomId);
+    }
+
+    public void validateRoomMember(String roomId, String userId){
+        if(!roomRepository.existsById(roomId))
+            throw new CustomException(ErrorCode.ROOM_001);
+
+        if(!roomMemberRepository.existsByRoomIdAndUserId(roomId, userId))
+                throw new CustomException(ErrorCode.ROOM_002);
     }
 }
 
