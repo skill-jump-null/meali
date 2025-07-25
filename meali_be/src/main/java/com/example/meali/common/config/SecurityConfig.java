@@ -80,6 +80,8 @@ public class SecurityConfig {
                                 "/api/auth/signup",              // 회원가입
                                 "/api/auth/refresh-access"      // 토큰 갱신
                         ).permitAll()
+                        .requestMatchers("/test/**").permitAll()
+                        .requestMatchers("/error").permitAll()
 
                         // === 2. 관리자 전용 (관리자 권한) ===
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

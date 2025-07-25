@@ -38,3 +38,6 @@ application-secret.properties
 
 ### VS Code ###
 .vscode/
+
+# 테스트 디렉토리 무시
+/src/main/java/com/example/meali/test/

@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
         @Index(name = "idx_notice_room_created_at", columnList = "room_id, created_at")
 })
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
 @Builder
