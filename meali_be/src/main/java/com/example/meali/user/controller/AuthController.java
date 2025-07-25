@@ -32,7 +32,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuthController {
 
-
     private final AuthService authService;
 
     // 자체 로그인
@@ -55,9 +54,7 @@ public class AuthController {
 
     // 로그아웃
     @PostMapping("/signout")
-    public ResponseEntity<ApiResponse<Object>> signout(
-            HttpServletRequest request,
-            @AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<ApiResponse<Object>> signout(@AuthenticationPrincipal UserDetails userDetails) {
 
         if (userDetails == null) {
             throw new CustomException(ErrorCode.AUTH_001);
@@ -66,8 +63,17 @@ public class AuthController {
         String userId = userDetails.getUsername();
         log.info("로그아웃 요청: userId={}", userId);
 
+        try {
+            authService.signOut(userId);
+            log.info("로그아웃 성공: userId={}", userId);
 
-
+            return ResponseEntity.ok(
+                    ApiResponse.success("로그아웃 완료", null)
+            );
+        } catch (Exception e) {
+            log.error("로그아웃 실패: userId={}, error={}", userId, e.getMessage());
+            throw e;
+        }
     }
 
     // 토큰 갱신
@@ -86,8 +92,6 @@ public class AuthController {
             log.error("토큰 갱신 실패: error={}", e.getMessage());
             throw e;
         }
-
     }
-
 
 }
