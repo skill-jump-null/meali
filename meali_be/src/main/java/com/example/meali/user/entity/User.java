@@ -68,12 +68,6 @@ public class User {
     @Column(length = 20, nullable = false)
     private String role;
 
-    @CreationTimestamp
-    private LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    private LocalDateTime updatedAt;
-
     // 멘토 가입
     public User(String id, String email, String password, String name, LocalDate birth, String sex, String phoneNumber, String school, String grade, String role) {
         this.id = id;
