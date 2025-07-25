@@ -49,5 +49,12 @@ public class RefreshToken {
         this.refreshToken = refreshToken;
         this.expiresAt = expiresAt;
     }
+    
+    // 토큰 정보 업데이트 -> 새로운 리프레시 토큰, 새로운 만료시간
+    public void updateToken(String newRefreshToken, LocalDateTime newExpiresAt) {
+        this.refreshToken = newRefreshToken;
+        this.expiresAt = newExpiresAt;
+        this.updatedAt = LocalDateTime.now();
+    }
 
 }
