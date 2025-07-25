@@ -158,6 +158,9 @@ public class AuthService {
         // Refresh Token 삭제
         refreshTokenRepository.deleteByUserId(userId);
 
+        // access Token은 15분 뒤 만료 -> Redis 도입하면 Access Token 블랙리스트 추가 예정    
+//        tokenBlacklistService.addToBlacklist(accessToken, userId);
+        
         log.info("로그아웃 완료: userId={}", userId);
     }
 
