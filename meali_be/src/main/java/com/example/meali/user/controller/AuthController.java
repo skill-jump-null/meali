@@ -3,6 +3,7 @@ package com.example.meali.user.controller;
 import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
 import com.example.meali.common.response.ApiResponse;
+import com.example.meali.common.security.JwtTokenProvider;
 import com.example.meali.user.dto.request.auth.SignInRequest;
 import com.example.meali.user.dto.request.auth.TokenRefreshRequest;
 import com.example.meali.user.dto.response.auth.AuthResponse;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtTokenProvider jwtTokenProvider;
 
     // 자체 로그인
     @PostMapping("/signin")
@@ -54,14 +56,23 @@ public class AuthController {
 
     // 로그아웃
     @PostMapping("/signout")
-    public ResponseEntity<ApiResponse<Object>> signout(@AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<ApiResponse<Object>> signout(HttpServletRequest request) {
 
-        if (userDetails == null) {
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             throw new CustomException(ErrorCode.AUTH_001);
         }
 
-        String userId = userDetails.getUsername();
-        log.info("로그아웃 요청: userId={}", userId);
+        String token = authHeader.substring(7);
+        String userId;
+
+        try {
+            userId = jwtTokenProvider.getUserIdFromToken(token);
+            log.info("로그아웃 요청: userId={}", userId);
+        } catch (Exception e) {
+            log.error("토큰 파싱 실패: {}", e.getMessage());
+            throw new CustomException(ErrorCode.AUTH_009);
+        }
 
         try {
             authService.signOut(userId);
