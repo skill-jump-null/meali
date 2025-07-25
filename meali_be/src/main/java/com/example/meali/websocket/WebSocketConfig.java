@@ -1,7 +1,6 @@
 package com.example.meali.websocket;
 
 import com.example.meali.meeting.handler.AnnotationWebSocketHandler;
-import com.example.meali.problem.handler.CanvasWebSocketHandler;
 import com.example.meali.meeting.handler.VideoCallWebSocketHandler;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
@@ -12,23 +11,17 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 
-    private final CanvasWebSocketHandler canvasWebSocketHandler;
     private final AnnotationWebSocketHandler annotationWebSocketHandler;
     private final VideoCallWebSocketHandler videoCallWebSocketHandler;
 
-    public WebSocketConfig(CanvasWebSocketHandler canvasWebSocketHandler,
-                          AnnotationWebSocketHandler annotationWebSocketHandler,
+    public WebSocketConfig(AnnotationWebSocketHandler annotationWebSocketHandler,
                           VideoCallWebSocketHandler videoCallWebSocketHandler) {
-        this.canvasWebSocketHandler = canvasWebSocketHandler;
         this.annotationWebSocketHandler = annotationWebSocketHandler;
         this.videoCallWebSocketHandler = videoCallWebSocketHandler;
     }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        // Canvas 그리기 기능 - 실시간 필기, 그림 그리기
-        registry.addHandler(canvasWebSocketHandler, "/ws/canvas/{roomId}")
-                .setAllowedOrigins("*");
         // Annotation 기능 - 실제 서비스용 (미팅 기반)
         registry.addHandler(annotationWebSocketHandler, "/ws/annotation/{meetingId}")
                 .setAllowedOrigins("*");
