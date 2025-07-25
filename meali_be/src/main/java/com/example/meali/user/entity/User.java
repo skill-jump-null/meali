@@ -2,15 +2,12 @@ package com.example.meali.user.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "user",indexes = {
-        @Index(name = "idx_email",columnList = "email"),
+@Table(name = "user", indexes = {
+        @Index(name = "idx_email", columnList = "email"),
         @Index(name = "idx_email_password", columnList = "email, password")
 })
 @Getter
@@ -30,25 +27,25 @@ public class User {
     @Column(nullable = false)
     private String password;
 
-    @Column(length=100, nullable = false)
+    @Column(length = 100, nullable = false)
     private String name;
 
-    @Column(length=500)
+    @Column(length = 500)
     private String profileImage;
 
-    @Column(length=100)
+    @Column(length = 100)
     private String phoneNumber;
 
-    @Column(length=100)
+    @Column(length = 100)
     private String school;
 
-    @Column(length=20)
+    @Column(length = 20)
     private String grade;
 
     @Column
     private LocalDate birth;
 
-    @Column(length=1)
+    @Column(length = 1)
     private String sex;
 
     @Column(name = "parent_id", length = 36)
