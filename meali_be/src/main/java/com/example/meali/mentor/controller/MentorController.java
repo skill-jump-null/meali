@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
+
 @RestController
 @RequestMapping("/api/rooms/{roomId}")
 @RequiredArgsConstructor
@@ -17,8 +19,9 @@ public class MentorController {
     @GetMapping("/mentees")
     public ResponseEntity<ApiResponse<MenteeListResponse>> getMenteeList(
             @PathVariable String roomId,
-            @RequestHeader("userId") String userId) { // TODO: JWT에서 추출하도록 변경 예정
+            Principal principal) {
 
+        String userId = principal.getName();
         MenteeListResponse response = mentorService.getMenteeList(roomId, userId);
 
         return ResponseEntity.ok(ApiResponse.success("멘티 목록 조회 성공", response));
