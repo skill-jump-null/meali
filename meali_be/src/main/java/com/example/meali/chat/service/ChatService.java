@@ -9,6 +9,7 @@ import com.example.meali.chat.repository.ChatReadStatusRepository;
 import com.example.meali.chat.repository.ChattingMessageRepository;
 import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
+import com.example.meali.room.service.RoomService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -32,12 +33,11 @@ public class ChatService {
     private final ChattingMessageRepository chattingMessageRepository;
     private final ChatReadStatusRepository chatReadStatusRepository;
 //    private final UserService userService;
-//    private final RoomService roomService;
+    private final RoomService roomService;
 
     public ChatMessageResponse sendMessage(String roomId, String userId, SendChatMessageRequest request) {
         validateMessageContent(request.getContent());
-
-        validateRoomMember(roomId, userId);
+        roomService.validateRoomMember(roomId, userId);
 
         if (StringUtils.hasText(request.getOriginMessageId())) {
             validateOriginMessage(roomId, request.getOriginMessageId());
@@ -57,9 +57,10 @@ public class ChatService {
         return ChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage());
     }
 
+    @Transactional(readOnly = true)
     public ChatListResponse getChatList(String roomId, String userId, String before, String after, Integer limit) {
         validateLimit(limit);
-        validateRoomMember(roomId, userId);
+        roomService.validateRoomMember(roomId, userId);
 
         int pageSize = limit != null ? limit : 50;
         Pageable pageable = PageRequest.of(0, pageSize);
@@ -99,22 +100,22 @@ public class ChatService {
             }
         }
 
-        // ChattingMessage -> ChatMessageDto 변환
         List<ChatMessageResponse> messageResponses = messages.stream()
                 .map(message -> {
                     UserInfo userInfo = getUserInfo(message.getUserId());
                     return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         return ChatListResponse.of(messageResponses, hasMore, cursor);
     }
 
+    @Transactional(readOnly = true)
     public ChatSearchResponse searchChatsByKeyword(String roomId, String userId, String keyword,
                                                    String filterUserId, Integer page, Integer size) {
         validateKeyword(keyword);
         validatePageAndSize(page, size);
-        validateRoomMember(roomId, userId);
+        roomService.validateRoomMember(roomId, userId);
 
         int pageNumber = page != null ? page - 1 : 0; // 0-based indexing
         int pageSize = size != null ? size : 20;
@@ -124,13 +125,12 @@ public class ChatService {
         Page<ChattingMessage> messagePage = chattingMessageRepository.searchByKeyword(
                 roomId, keyword, filterUserId, pageable);
 
-        // ChattingMessage -> ChatMessageResponse 변환
         List<ChatMessageResponse> messageResponses = messagePage.getContent().stream()
                 .map(message -> {
                     UserInfo userInfo = getUserInfo(message.getUserId());
                     return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         // PaginationInfo 생성
         PaginationInfo paginationInfo = PaginationInfo.of(
@@ -146,9 +146,10 @@ public class ChatService {
         return ChatSearchResponse.of(messageResponses, paginationInfo, searchInfo);
     }
 
+    @Transactional(readOnly = true)
     public ChatDateResponse searchChatsByDate(String roomId, String userId, String dateString,
                                            String direction, Integer limit) {
-        validateRoomMember(roomId, userId);
+        roomService.validateRoomMember(roomId, userId);
         LocalDate date = validateAndParseDate(dateString);
         validateDateLimit(limit);
 
@@ -166,7 +167,7 @@ public class ChatService {
                     UserInfo userInfo = getUserInfo(message.getUserId());
                     return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         // Navigation 정보
         boolean hasEarlierMessages = chattingMessageRepository.existsByRoomIdAndCreatedAtBefore(roomId, startDateTime);
@@ -185,39 +186,13 @@ public class ChatService {
     }
 
     public ChatReadUpdateResponse updateLastReadTime(String roomId, String userId){
-        validateRoomMember(roomId, userId);
+        roomService.validateRoomMember(roomId, userId);
 
         ChatReadStatus chatReadStatus = chatReadStatusRepository.findByRoomIdAndUserId(roomId, userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.SERVER_001));
         chatReadStatus.updateLastReadTime();
 
         return ChatReadUpdateResponse.from(chatReadStatus);
-    }
-
-    private void validateMessageContent(String content) {
-        if (!StringUtils.hasText(content)) {
-            throw new CustomException(ErrorCode.CHAT_002);
-        }
-    }
-
-    private void validateRoomMember(String roomId, String userId) {
-//        boolean roomExists = roomService.existsById(roomId);
-//        boolean isMember = roomService.isMember(roomId, userId);
-//
-//        if (!roomExists) {
-//            throw new CustomException(ErrorCode.ROOM_001);
-//        }
-//
-//        if (!isMember) {
-//            throw new CustomException(ErrorCode.ROOM_002);
-//        }
-    }
-
-    private void validateOriginMessage(String roomId, String originMessageId) {
-
-        if (!chattingMessageRepository.existsByIdAndRoomId(originMessageId, roomId)) {
-            throw new CustomException(ErrorCode.CHAT_001);
-        }
     }
 
     private UserInfo getUserInfo(String userId) {
@@ -237,6 +212,33 @@ public class ChatService {
                 .profileImage("https://example.com/profile.jpg")
                 .role("STUDENT")
                 .build();
+    }
+
+    private List<ChattingMessage> getMessagesByDirection(String roomId, String direction,
+                                                         LocalDateTime startDateTime, LocalDateTime endDateTime,
+                                                         Pageable pageable) {
+        if ("before".equals(direction)) {
+            return chattingMessageRepository.findByRoomIdAndCreatedAtBefore(roomId, startDateTime, pageable);
+        } else if ("after".equals(direction)) {
+            List<ChattingMessage> messages = chattingMessageRepository.findByRoomIdAndCreatedAtAfter(roomId, endDateTime, pageable);
+            Collections.reverse(messages); // 최신순으로 정렬
+            return messages;
+        } else {
+            return chattingMessageRepository.findByRoomIdAndDateBetween(roomId, startDateTime, endDateTime, pageable);
+        }
+    }
+
+    private void validateMessageContent(String content) {
+        if (!StringUtils.hasText(content)) {
+            throw new CustomException(ErrorCode.CHAT_002);
+        }
+    }
+
+    private void validateOriginMessage(String roomId, String originMessageId) {
+
+        if (!chattingMessageRepository.existsByIdAndRoomId(originMessageId, roomId)) {
+            throw new CustomException(ErrorCode.CHAT_001);
+        }
     }
 
     private void validateLimit(Integer limit) {
@@ -263,20 +265,6 @@ public class ChatService {
         }
         if (size != null && (size < 1 || size > 50)) {
             throw new CustomException(ErrorCode.CHAT_007); // 사이즈는 1-50 사이
-        }
-    }
-
-    private List<ChattingMessage> getMessagesByDirection(String roomId, String direction,
-                                                         LocalDateTime startDateTime, LocalDateTime endDateTime,
-                                                         Pageable pageable) {
-        if ("before".equals(direction)) {
-            return chattingMessageRepository.findByRoomIdAndCreatedAtBefore(roomId, startDateTime, pageable);
-        } else if ("after".equals(direction)) {
-            List<ChattingMessage> messages = chattingMessageRepository.findByRoomIdAndCreatedAtAfter(roomId, endDateTime, pageable);
-            Collections.reverse(messages); // 최신순으로 정렬
-            return messages;
-        } else {
-            return chattingMessageRepository.findByRoomIdAndDateBetween(roomId, startDateTime, endDateTime, pageable);
         }
     }
 

@@ -13,7 +13,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Setter
 public class StudyMeetingSession {
     private String meetingId;
-    private String sessionId;
     private Set<MeetingMember> members = ConcurrentHashMap.newKeySet();
     private String screenShareUserId;
     private LocalDateTime screenShareStartedAt;

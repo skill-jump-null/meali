@@ -6,14 +6,19 @@ import com.example.meali.meeting.domain.MeetingStatus;
 import com.example.meali.meeting.domain.StudyMeetingSession;
 import com.example.meali.meeting.dto.*;
 import com.example.meali.meeting.repository.MeetingSessionRepository;
-import com.example.meali.websocket.service.AnnotationService;
+import com.example.meali.user.repository.UserRepository;
+import com.example.meali.user.entity.User;
+import com.example.meali.meeting.handler.VideoCallWebSocketHandler;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.example.meali.room.service.RoomService;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.UUID;
+import com.example.meali.meeting.dto.AnnotationMessage;
 
 @Service
 @RequiredArgsConstructor
@@ -22,10 +27,14 @@ public class StudyMeetingService {
     
     private final MeetingSessionRepository meetingSessionRepository;
     private final AnnotationService annotationService;
+    private final RoomService roomService;
+    private final UserRepository userRepository;
+    @Autowired
+    private VideoCallWebSocketHandler videoCallWebSocketHandler;
     
     public MeetingEnterResponse enterMeeting(String meetingId, MeetingEnterRequest request) {
         log.info("사용자 {}가 미팅 {}에 입장 시도", request.getUserId(), meetingId);
-        
+        roomService.getRoomByIdForUser(meetingId, request.getUserId());
         StudyMeetingSession session = meetingSessionRepository.findByMeetingId(meetingId)
             .orElseGet(() -> createNewMeetingSession(meetingId));
         
@@ -56,7 +65,6 @@ public class StudyMeetingService {
         
         return MeetingEnterResponse.builder()
             .meetingId(meetingId)
-            .sessionId(session.getSessionId())
             .currentMembers(new ArrayList<>(session.getMembers()))
             .screenShareStatus(session.getScreenShareStatus())
             .meetingSettings(MeetingSettings.builder().build()) // 기본 설정
@@ -94,18 +102,37 @@ public class StudyMeetingService {
         }
     }
     
-    public void updateMemberAudio(String meetingId, String userId, AudioControlRequest request) {
+    public void updateMemberAudio(String meetingId, String currentUserId, String targetUserId, AudioControlRequest request) {
         StudyMeetingSession session = meetingSessionRepository.findByMeetingId(meetingId)
             .orElseThrow(() -> new CustomException(ErrorCode.MEETING_002));
         
-        if (!session.isMember(userId)) {
+        if (!session.isMember(currentUserId)) {
             throw new CustomException(ErrorCode.MEETING_001);
         }
-        
-        session.updateMemberAudio(userId, request.isEnabled());
+        // 권한 체크: MENTOR만 가능
+        User user = userRepository.findById(currentUserId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_001));
+        if (!"MENTOR".equals(user.getRole())) {
+            throw new CustomException(ErrorCode.AUTH_002); // 접근 권한 없음
+        }
+        session.updateMemberAudio(targetUserId, request.isEnabled());
         meetingSessionRepository.save(session);
-        
-        log.info("사용자 {}의 오디오 상태가 {}로 변경됨", userId, request.isEnabled());
+        log.info("{}(멘토)가 {}의 오디오 상태를 {}로 변경함", currentUserId, targetUserId, request.isEnabled());
+        // WebSocket 브로드캐스트
+
+        AnnotationMessage audioMsg = AnnotationMessage.builder()
+            .type("audio_control")
+            .userId(currentUserId)
+            .targetUserId(targetUserId)
+            .audioEnabled(request.isEnabled())
+            .build();
+            
+        try {
+            String msgJson = VideoCallWebSocketHandler.objectMapper.writeValueAsString(audioMsg);
+            videoCallWebSocketHandler.broadcastToRoom(meetingId, new org.springframework.web.socket.TextMessage(msgJson), null);
+        } catch (Exception e) {
+            log.error("오디오 제어 WebSocket 브로드캐스트 실패: {}", e.getMessage(), e);
+        }
     }
     
     public void startScreenShare(String meetingId, String userId) {
@@ -166,7 +193,6 @@ public class StudyMeetingService {
     private StudyMeetingSession createNewMeetingSession(String meetingId) {
         StudyMeetingSession session = new StudyMeetingSession();
         session.setMeetingId(meetingId);
-        session.setSessionId(UUID.randomUUID().toString());
         session.setCreatedAt(LocalDateTime.now());
         session.setLastActiveAt(LocalDateTime.now());
         session.setStatus(MeetingStatus.ACTIVE);
