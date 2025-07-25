@@ -1,7 +1,7 @@
 // 1. CanvasWebSocketTest.java - 간단한 기본 테스트
 package com.example.meali.websocket;
 
-import com.example.meali.websocket.dto.CanvasMessage;
+import com.example.meali.problem.dto.CanvasMessage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

@@ -1,13 +1,13 @@
-package com.example.meali.websocket.service;
+package com.example.meali.meeting.service;
 
 import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
 import com.example.meali.meeting.domain.StudyMeetingSession;
 import com.example.meali.meeting.repository.MeetingSessionRepository;
-import com.example.meali.websocket.domain.AnnotationData;
-import com.example.meali.websocket.dto.AddAnnotationRequest;
-import com.example.meali.websocket.dto.AddAnnotationResponse;
-import com.example.meali.websocket.dto.AnnotationSyncResponse;
+import com.example.meali.meeting.domain.AnnotationData;
+import com.example.meali.meeting.dto.AddAnnotationRequest;
+import com.example.meali.meeting.dto.AddAnnotationResponse;
+import com.example.meali.meeting.dto.AnnotationSyncResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.example.meali.meeting.dto.AnnotationType;
 
 @Service
 @RequiredArgsConstructor
@@ -50,16 +51,11 @@ public class AnnotationService {
         annotation.setAnnotationId(UUID.randomUUID().toString());
         annotation.setUserId(request.getUserId());
         annotation.setUserName(request.getUserName());
-        annotation.setType(request.getType());
+        annotation.setType(request.getType() != null ? AnnotationType.valueOf(request.getType()) : null);
         annotation.setData(request.getData());
         annotation.setCreatedAt(LocalDateTime.now());
-        annotation.setScreenWidth(request.getScreenWidth());
-        annotation.setScreenHeight(request.getScreenHeight());
-        
-        // 상대 좌표로 정규화 (추후 다른 해상도에서 복원용)
-        annotation.setNormalizedData(normalizeCoordinates(request.getData(), 
-                                                          request.getScreenWidth(), 
-                                                          request.getScreenHeight()));
+        annotation.setScreenWidth(request.getScreenWidth() != null ? request.getScreenWidth().doubleValue() : null);
+        annotation.setScreenHeight(request.getScreenHeight() != null ? request.getScreenHeight().doubleValue() : null);
         
         // 미팅별 주석 목록에 추가
         meetingAnnotations.computeIfAbsent(meetingId, k -> new CopyOnWriteArrayList<>()).add(annotation);
@@ -118,7 +114,7 @@ public class AnnotationService {
         List<AnnotationData> annotations = meetingAnnotations.getOrDefault(meetingId, new CopyOnWriteArrayList<>());
         
         return AnnotationSyncResponse.builder()
-            .annotations(annotations)
+            .annotations((List<Object>)(List<?>)annotations)
             .screenShareUserId(session.getScreenShareUserId())
             .screenShareUserName(session.getScreenShareStatus().getSharerUserName())
             .screenShareActive(session.isScreenShareActive())
@@ -133,22 +129,5 @@ public class AnnotationService {
     public void cleanupRoomAnnotations(String meetingId) {
         log.info("미팅 {} 종료로 인한 주석 데이터 정리", meetingId);
         meetingAnnotations.remove(meetingId);
-    }
-    
-    /**
-     * 좌표를 상대 좌표(0.0~1.0)로 정규화
-     */
-    private Object normalizeCoordinates(Object data, Double screenWidth, Double screenHeight) {
-        // 실제 구현에서는 타입별로 좌표 정규화 로직 필요
-        // 여기서는 간단히 원본 데이터 반환
-        return data;
-    }
-    
-    /**
-     * 상대 좌표를 절대 좌표로 복원
-     */
-    public Object denormalizeCoordinates(Object normalizedData, Double targetWidth, Double targetHeight) {
-        // 실제 구현에서는 타입별로 좌표 복원 로직 필요
-        return normalizedData;
     }
 }

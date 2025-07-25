@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>WebRTC(캠/화면공유) + 주석 동기화 분리 테스트</title>
+  <style>
+    #container { position: relative; display: inline-block; }
+    #remoteVideo, #localVideo { width: 400px; height: 300px; background: #222; }
+    #annotationCanvas {
+      position: absolute; left: 0; top: 0;
+      pointer-events: auto;
+      width: 400px; height: 300px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h2>WebRTC(캠/화면공유) + 주석 동기화 분리 테스트</h2>
+  <div>
+    <label>meetingId: <input type="text" id="meetingId" value="testRoom" /></label>
+    <label>userId: <input type="text" id="userId" value="user1" /></label>
+    <button onclick="joinMeeting()" id="joinBtn">미팅 입장</button>
+    <button onclick="startCam()" id="camBtn" disabled>캠 켜기</button>
+    <button onclick="startShare()" id="shareBtn" disabled>화면 공유</button>
+    <button onclick="toggleAnnotation()" id="annoBtn" disabled>주석 활성화</button>
+  </div>
+  <div id="container">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted style="position:absolute; right:0; bottom:0; width:120px; height:90px; border:2px solid #fff;"></video>
+    <canvas id="annotationCanvas"></canvas>
+  </div>
+  <script>
+    // --- 변수 선언 ---
+    let videoCallWS = null; // WebRTC 시그널링용 WebSocket
+    let annotationWS = null; // 주석 동기화용 WebSocket
+    let pc = null; // WebRTC PeerConnection
+    let localStream = null;
+    let remoteStream = null;
+    let isCaller = false;
+    let annotationEnabled = false;
+    let drawing = false, lastX = 0, lastY = 0;
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const canvas = document.getElementById('annotationCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // --- 미팅 입장 및 WebSocket 연결 ---
+    function joinMeeting() {
+      const meetingId = document.getElementById('meetingId').value;
+      const userId = document.getElementById('userId').value;
+      if (!meetingId || !userId) {
+        alert('meetingId, userId를 입력하세요!');
+        return;
+      }
+      // 1. WebRTC 시그널링용 WebSocket 연결
+      videoCallWS = new WebSocket('ws://' + location.host + '/ws/video-call/' + meetingId);
+      videoCallWS.onopen = () => {
+        document.getElementById('camBtn').disabled = false;
+        document.getElementById('shareBtn').disabled = false;
+        // 2. 주석 동기화용 WebSocket 연결
+        annotationWS = new WebSocket('ws://' + location.host + '/ws/annotation/' + meetingId);
+        annotationWS.onopen = () => {
+          document.getElementById('annoBtn').disabled = false;
+          alert('미팅 입장 및 두 WebSocket 연결 완료!');
+        };
+        annotationWS.onmessage = (event) => {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'annotation_add' && msg.data) {
+            drawLineFromData(msg.data, msg.screenWidth, msg.screenHeight, msg.color || 'blue');
+          }
+        };
+      };
+      // WebRTC 시그널링 메시지 처리
+      videoCallWS.onmessage = async (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === 'offer') {
+          await createPeerConnection();
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          videoCallWS.send(JSON.stringify({ type: 'answer', sdp: answer }));
+        } else if (msg.type === 'answer') {
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        } else if (msg.type === 'ice') {
+          if (msg.candidate) await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+        }
+      };
+    }
+
+    // --- WebRTC PeerConnection 생성 ---
+    async function createPeerConnection() {
+      if (pc) return;
+      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      remoteStream = new MediaStream();
+      remoteVideo.srcObject = remoteStream;
+      pc.ontrack = (event) => {
+        event.streams[0].getTracks().forEach(track => remoteStream.addTrack(track));
+      };
+      pc.onicecandidate = (event) => {
+        if (event.candidate) videoCallWS.send(JSON.stringify({ type: 'ice', candidate: event.candidate }));
+      };
+      // 내 스트림이 있으면 트랙 추가
+      if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      }
+    }
+
+    // --- 캠 켜기 ---
+    async function startCam() {
+      localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      localVideo.srcObject = localStream;
+      await createPeerConnection();
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      // Caller가 먼저 offer
+      isCaller = true;
+      if (isCaller) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        videoCallWS.send(JSON.stringify({ type: 'offer', sdp: offer }));
+      }
+    }
+
+    // --- 화면 공유 ---
+    async function startShare() {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      localStream = stream;
+      localVideo.srcObject = stream;
+      await createPeerConnection();
+      // 기존 트랙 제거 후 새 트랙 추가
+      pc.getSenders().forEach(sender => pc.removeTrack(sender));
+      stream.getTracks().forEach(track => pc.addTrack(track, stream));
+      // Caller가 먼저 offer
+      isCaller = true;
+      if (isCaller) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        videoCallWS.send(JSON.stringify({ type: 'offer', sdp: offer }));
+      }
+    }
+
+    // --- 주석 활성화 ---
+    function toggleAnnotation() {
+      annotationEnabled = !annotationEnabled;
+      canvas.style.display = annotationEnabled ? 'block' : 'none';
+      document.getElementById('annoBtn').innerText = annotationEnabled ? '주석 비활성화' : '주석 활성화';
+      if (annotationEnabled) resizeCanvas();
+    }
+
+    // --- 주석 그리기 ---
+    function resizeCanvas() {
+      canvas.width = remoteVideo.clientWidth;
+      canvas.height = remoteVideo.clientHeight;
+      canvas.style.width = remoteVideo.clientWidth + 'px';
+      canvas.style.height = remoteVideo.clientHeight + 'px';
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    canvas.addEventListener('mousedown', e => {
+      if (!annotationEnabled) return;
+      drawing = true;
+      [lastX, lastY] = [e.offsetX, e.offsetY];
+    });
+    canvas.addEventListener('mousemove', e => {
+      if (!drawing || !annotationEnabled) return;
+      const [x, y] = [e.offsetX, e.offsetY];
+      ctx.strokeStyle = 'red';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      // 주석 데이터 annotationWS로 송신
+      sendAnnotation({
+        type: "annotation_add",
+        userId: document.getElementById('userId').value,
+        annotationType: "line",
+        color: "red",
+        data: { x1: lastX, y1: lastY, x2: x, y2: y },
+        screenWidth: canvas.width,
+        screenHeight: canvas.height
+      });
+      [lastX, lastY] = [x, y];
+    });
+    canvas.addEventListener('mouseup', () => drawing = false);
+    canvas.addEventListener('mouseleave', () => drawing = false);
+
+    function sendAnnotation(msg) {
+      if (annotationWS && annotationWS.readyState === 1) annotationWS.send(JSON.stringify(msg));
+    }
+    function drawLineFromData(data, w, h, color) {
+      const scaleX = canvas.width / w;
+      const scaleY = canvas.height / h;
+      ctx.strokeStyle = color || 'blue';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(data.x1 * scaleX, data.y1 * scaleY);
+      ctx.lineTo(data.x2 * scaleX, data.y2 * scaleY);
+      ctx.stroke();
+    }
+
+    window.onload = () => {
+      canvas.style.display = 'none';
+      document.getElementById('camBtn').disabled = true;
+      document.getElementById('shareBtn').disabled = true;
+      document.getElementById('annoBtn').disabled = true;
+    };
+  </script>
+</body>
+</html>

@@ -15,7 +15,6 @@ import java.util.List;
 @NoArgsConstructor
 public class MeetingEnterResponse {
     private String meetingId;
-    private String sessionId;
     private List<MeetingMember> currentMembers;
     private ScreenShareStatus screenShareStatus;
     private MeetingSettings meetingSettings;

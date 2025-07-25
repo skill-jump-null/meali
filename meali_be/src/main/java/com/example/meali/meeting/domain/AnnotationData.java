@@ -1,10 +1,9 @@
-package com.example.meali.websocket.domain;
+package com.example.meali.meeting.domain;
 
-import com.example.meali.websocket.dto.AnnotationType;
 import lombok.Getter;
 import lombok.Setter;
-
 import java.time.LocalDateTime;
+import com.example.meali.meeting.dto.AnnotationType;
 
 @Getter
 @Setter
@@ -17,7 +16,4 @@ public class AnnotationData {
     private LocalDateTime createdAt;
     private Double screenWidth;
     private Double screenHeight;
-    
-    // 상대 좌표로 변환된 데이터 (0.0 ~ 1.0)
-    private Object normalizedData;
-}
+} 
