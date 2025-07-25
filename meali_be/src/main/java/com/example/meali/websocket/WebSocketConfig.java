@@ -1,9 +1,8 @@
 package com.example.meali.websocket;
 
-import com.example.meali.websocket.handler.AnnotationWebSocketHandler;
-import com.example.meali.websocket.handler.CanvasWebSocketHandler;
-import com.example.meali.websocket.handler.VideoCallWebSocketHandler;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.meali.meeting.handler.AnnotationWebSocketHandler;
+import com.example.meali.problem.handler.CanvasWebSocketHandler;
+import com.example.meali.meeting.handler.VideoCallWebSocketHandler;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;

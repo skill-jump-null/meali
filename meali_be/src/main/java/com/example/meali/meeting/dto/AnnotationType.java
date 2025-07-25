@@ -1,4 +1,4 @@
-package com.example.meali.websocket.dto;
+package com.example.meali.meeting.dto;
 
 public enum AnnotationType {
     DRAW, TEXT, SHAPE, ERASE
