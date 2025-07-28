@@ -41,23 +41,18 @@ public class AdminController {
     public ResponseEntity<ApiResponse<AuthResponse>> createUser(@Valid @RequestBody SignUpRequest request) {
         log.info("회원가입 요청: email={}, role={}", request.getEmail(),request.getRole());
 
-        try {
-            AuthResponse response = authService.signUp(request);
-            log.info("회원가입 성공: userId={}, role={}",response.getUser().getUserId(),response.getUser().getRole());
+        AuthResponse response = authService.signUp(request);
+        log.info("회원가입 성공: userId={}, role={}",response.getUser().getUserId(),response.getUser().getRole());
 
-            String message = switch (request.getRole().toUpperCase()){
-                case "MENTEE" -> "멘티 회원가입 완료";
-                case "MENTOR" -> "멘토 회원가입 완료";
-                case "ADMIN" -> "관리자 회원가입 완료";
-                default -> "회원가입 완료";
-            };
+        String message = switch (request.getRole().toUpperCase()){
+            case "MENTEE" -> "멘티 회원가입 완료";
+            case "MENTOR" -> "멘토 회원가입 완료";
+            case "ADMIN" -> "관리자 회원가입 완료";
+            default -> "회원가입 완료";
+        };
 
-            return ResponseEntity.ok(
-                    ApiResponse.success(message, response)
-            );
-        } catch (Exception e) {
-            log.error("회원가입 실패: email={}, role={}, error={}", request.getEmail(), request.getRole(), e.getMessage());
-            throw e;
-        }
+        return ResponseEntity.ok(
+                ApiResponse.success(message, response)
+        );
     }
 }
