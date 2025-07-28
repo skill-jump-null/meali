@@ -44,6 +44,22 @@ public class UserInitializer implements DataInitializer {
                 .role("ADMIN")
                 .build());
 
+        userRepository.save(User.builder()
+                .email("admin2@example.com")
+                .password(passwordEncoder.encode("admin2"))
+                .name("관리자2")
+                .phoneNumber("010-0002-0002")
+                .role("ADMIN")
+                .build());
+
+        userRepository.save(User.builder()
+                .email("admin3@example.com")
+                .password(passwordEncoder.encode("admin3"))
+                .name("관리자3")
+                .phoneNumber("010-0003-0003")
+                .role("ADMIN")
+                .build());
+
         Parent parent1 = parentRepository.save(Parent.builder()
                 .name("멘티1엄마")
                 .phoneNumber("010-3333-3333")
