@@ -63,13 +63,23 @@ public class UserService {
         
         // 기본 사용자 정보
         UserProfileResponse.UserInfo userInfo = createUserInfo(user);
-        
+
+        if (userInfo == null) {
+            log.error("사용자 정보 생성 실패: userId={}", user.getId());
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
+
         return new UserProfileResponse(userInfo);
     }
 
     // 프로필 수정
     @Transactional
     public ProfileUpdateResponse updateProfile(ProfileUpdateRequest request) {
+        // 입력값 검증
+        if (request == null) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+
         User user = getCurrentUser();
         log.info("프로필 수정 시작: userId={}", user.getId());
 
@@ -84,7 +94,11 @@ public class UserService {
 
         // 변경사항이 있는 경우에만 저장
         if (hasChanges) {
-            userRepository.save(user);
+            User savedUser = userRepository.save(user);
+            if (savedUser == null) {
+                log.error("사용자 정보 저장 실패: userId={}", user.getId());
+                throw new CustomException(ErrorCode.SERVER_001);
+            }
             log.info("프로필 수정 완료: userId={}", user.getId());
         } else{
             log.info("프로필 변경사항 없음: userId={}", user.getId());
@@ -100,15 +114,30 @@ public class UserService {
     // 프로필 이미지 업로드
     @Transactional
     public ProfileImageUploadResponse uploadProfileImage(MultipartFile imageFile) {
+        // 파일 검증
+        if (imageFile == null || imageFile.isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+
         User user = getCurrentUser();
         log.info("프로필 이미지 업로드 시작: userId={}", user.getId());
 
         // 파일 업로드 및 URL 반환
         String imageUrl = fileUploadeService.uploadProfileImage(imageFile, user.getId());
 
+        if (imageUrl == null || imageUrl.trim().isEmpty()) {
+            log.error("이미지 URL이 없음: userId={}", user.getId());
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
+
         // 사용자 프로필 이미지 URL 업데이트
-        user.setProfileImage(imageUrl);
-        userRepository.save(user);
+        user.updateProfileImage(imageUrl);
+        User savedUser = userRepository.save(user);
+
+        if (savedUser == null) {
+            log.error("프로필 이미지 업데이트 저장 실패: userId={}", user.getId());
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
 
         log.info("프로필 이미지 업로드 완료: userId={}, imageUrl={}", user.getId(),imageUrl);
 
@@ -118,6 +147,17 @@ public class UserService {
     // 비밀번호 변경
     @Transactional
     public void changePassword(PasswordChangeRequest request) {
+        // 입력값 검증
+        if (request == null) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+        if (request.getCurrentPassword() == null || request.getCurrentPassword().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+        if (request.getNewPassword() == null || request.getNewPassword().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+
         User user = getCurrentUser();
         log.info("비밀번호 변경 시작: userId={}", user.getId());
 
@@ -128,8 +168,19 @@ public class UserService {
 
         // 새 비밀번호 암호화 -> 저장
         String encodedNewPassword = passwordEncoder.encode(request.getNewPassword());
-        user.setPassword(encodedNewPassword);
-        userRepository.save(user);
+
+        if (encodedNewPassword == null || encodedNewPassword.trim().isEmpty()) {
+            log.error("비밀번호 암호화 실패: userId={}", user.getId());
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
+
+        user.updatePassword(encodedNewPassword);
+        User savedUser = userRepository.save(user);
+
+        if (savedUser == null) {
+            log.error("비밀번호 변경 저장 실패: userId={}", user.getId());
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
 
         log.info("비밀번호 변경 완료: userId={}", user.getId());
     }
@@ -137,6 +188,14 @@ public class UserService {
     // 회원 탈퇴 -> 추후 soft delete 고민ㄱㄱ
     @Transactional
     public void deleteAccount(AccountDeleteRequest request) {
+        // 입력값 검증
+        if (request == null) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+
         User user = getCurrentUser();
         log.info("회원 탈퇴 시작: userId={}", user.getId());
 
@@ -171,8 +230,17 @@ public class UserService {
         // 사용자가 참여 중인 방 목록 조회
         List<RoomMember> roomMembers = roomMemberRepository.findByUserId(user.getId());
 
+        if (roomMembers == null) {
+            log.error("방 멤버 조회 실패: userId={}", user.getId());
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
+
         List<MentoringInfoResponse.MentoringRoom> mentoringRooms = roomMembers.stream()
                 .map(roomMember -> {
+                    if (roomMember == null || roomMember.getId() == null) {
+                        return null;
+                    }
+
                     Room room = roomRepository.findById(roomMember.getId().getRoomId())
                             .orElse(null);
                     if (room == null) return null;
@@ -188,7 +256,16 @@ public class UserService {
     // 현재 인증된 사용자 조회
     private User getCurrentUser(){
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || authentication.getName() == null) {
+            throw new CustomException(ErrorCode.USER_001);
+        }
+
         String userId = authentication.getName();
+
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_001);
+        }
 
         return userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_001));
@@ -239,35 +316,35 @@ public class UserService {
         boolean hasChanges = false;
 
         if (request.getName() != null && !Objects.equals(request.getName(), user.getName())){
-            user.setName(request.getName());
+            user.updateName(request.getName());
             hasChanges = true;
         }
 
         if (request.getPhoneNumber() != null && !Objects.equals(request.getPhoneNumber(), user.getPhoneNumber())){
-            user.setPhoneNumber(request.getPhoneNumber());
+            user.updatePhoneNumber(request.getPhoneNumber());
             hasChanges = true;
         }
 
         if (request.getSchool() != null && !Objects.equals(request.getSchool(), user.getSchool())) {
-            user.setSchool(request.getSchool());
+            user.updateSchool(request.getSchool());
             hasChanges = true;
         }
 
         if (request.getGrade() != null && !Objects.equals(request.getGrade(), user.getGrade())) {
-            user.setGrade(request.getGrade());
+            user.updateGrade(request.getGrade());
             hasChanges = true;
         }
 
         if (request.getBirth() != null) {
             LocalDate newBirth = LocalDate.parse(request.getBirth());
             if (!Objects.equals(newBirth, user.getBirth())) {
-                user.setBirth(newBirth);
+                user.updateBirth(newBirth);
                 hasChanges = true;
             }
         }
 
         if (request.getSex() != null && !Objects.equals(request.getSex(), user.getSex())) {
-            user.setSex(request.getSex());
+            user.updateSex(request.getSex());
             hasChanges = true;
         }
 
@@ -286,17 +363,17 @@ public class UserService {
         boolean hasChanges = false;
 
         if (parentUpdate.getName() != null && !Objects.equals(parentUpdate.getName(), parent.getName())){
-            parent.setName(parentUpdate.getName());
+            parent.updateName(parentUpdate.getName());
             hasChanges = true;
         }
 
         if (parentUpdate.getPhoneNumber() != null && !Objects.equals(parentUpdate.getPhoneNumber(), parent.getPhoneNumber())) {
-            parent.setPhoneNumber(parentUpdate.getPhoneNumber());
+            parent.updatePhoneNumber(parentUpdate.getPhoneNumber());
             hasChanges = true;
         }
 
         if (parentUpdate.getRelation() != null && !Objects.equals(parentUpdate.getRelation(), parent.getRelation())) {
-            parent.setRelation(parentUpdate.getRelation());
+            parent.updateRelation(parentUpdate.getRelation());
             hasChanges = true;
         }
 
@@ -319,17 +396,21 @@ public class UserService {
         boolean hasChanges = false;
 
         if (teacherUpdate.getName() != null && !Objects.equals(teacherUpdate.getName(), teacher.getName())) {
-            teacher.setName(teacherUpdate.getName());
+            teacher.updateName(teacherUpdate.getName());
             hasChanges = true;
         }
 
         if (teacherUpdate.getPhoneNumber() != null && !Objects.equals(teacherUpdate.getPhoneNumber(), teacher.getPhoneNumber())) {
-            teacher.setPhoneNumber(teacherUpdate.getPhoneNumber());
+            teacher.updatePhoneNumber(teacherUpdate.getPhoneNumber());
             hasChanges = true;
         }
 
         if (hasChanges) {
-            teacherRepository.save(teacher);
+            Teacher savedTeacher = teacherRepository.save(teacher);
+            if (savedTeacher == null) {
+                log.error("교사 정보 저장 실패: teacherId={}", teacher.getId());
+                throw new CustomException(ErrorCode.SERVER_001);
+            }
         }
 
         return hasChanges;
@@ -337,6 +418,9 @@ public class UserService {
 
     // 이메일 중복 검사
     public boolean isEmailExists(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
         return userRepository.existsByEmail(email);
     }
 
