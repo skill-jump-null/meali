@@ -6,7 +6,6 @@ import lombok.*;
 @Entity
 @Table(name = "parent")
 @Getter
-@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -28,5 +27,17 @@ public class Parent {
 //    // 해당 학부모의 자녀들
 //    @OneToMany(mappedBy = "parent")
 //    private List<User> children = new ArrayList<>();
+
+    public void updateName(String name) {
+        this.name = name;
+    }
+
+    public void updatePhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public void updateRelation(String relation) {
+        this.relation = relation;
+    }
 
 }
