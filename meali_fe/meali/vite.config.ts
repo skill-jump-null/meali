@@ -1,14 +1,8 @@
-import type { Config } from 'tailwindcss'
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tsconfigPaths from 'vite-tsconfig-paths'
 
-const config: Config = {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
-  theme: {
-    extend: {},
-  },
-  plugins: [],
-}
+export default defineConfig({
+  plugins: [react(), tsconfigPaths()],
+})
 
-export default config
