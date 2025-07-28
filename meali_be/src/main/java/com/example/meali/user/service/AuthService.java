@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 /**
  * 인증 관련 비즈니스 로직 처리 서비스
@@ -87,13 +86,29 @@ public class AuthService {
             throw new CustomException(ErrorCode.USER_007);
         }
 
-        // 역할별 회원가입 처리
-        User savedUser = switch (request.getRole().toUpperCase()) {
-            case "MENTOR" -> createMentor(request);
-            case "MENTEE" -> createMentee(request);
-            case "ADMIN" -> createAdmin(request);
-            default -> throw new CustomException(ErrorCode.USER_002);
-        };
+
+        // 3. 역할별 사용자 생성
+        User newUser;
+        switch (request.getRole().toUpperCase()) {
+            case "MENTOR":
+                log.info("멘토 계정 생성 시작");
+                newUser = createMentorUser(request);
+                break;
+            case "MENTEE":
+                log.info("멘티 계정 생성 시작");
+                newUser = createMenteeUser(request);
+                break;
+            case "ADMIN":
+                log.info("관리자 계정 생성 시작");
+                newUser = createAdminUser(request);
+                break;
+            default:
+                log.error("지원하지 않는 역할: {}", request.getRole());
+                throw new CustomException(ErrorCode.USER_002);
+        }
+
+        // 사용자 저장
+        User savedUser = userRepository.save(newUser);
 
         // JWT 토큰 생성
         String accessToken = jwtTokenProvider.generateAccessToken(savedUser.getId(), savedUser.getRole());
@@ -167,26 +182,25 @@ public class AuthService {
     /**
      * 멘토 생성
      */
-    private User createMentor(SignUpRequest request) {
-        User mentor = User.builder()
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .name(request.getName())
-                .phoneNumber(request.getPhoneNumber())
-                .school(request.getSchool())
-                .grade(request.getGrade())
-                .birth(parseBirthDate(request.getBirth()))
-                .sex(request.getSex())
-                .role("MENTOR")
-                .build();
-
-        return userRepository.save(mentor);
+    private User createMentorUser(SignUpRequest request) {
+        String encodedPassword = passwordEncoder.encode(request.getPassword());
+        return User.createMentor(
+                request.getEmail(),
+                encodedPassword,
+                request.getName(),
+                parseBirthDate(request.getBirth()),
+                request.getSex(),
+                request.getPhoneNumber(),
+                request.getSchool(),
+                request.getGrade()
+        );
     }
 
     /**
      * 멘티 생성 (학부모, 교사 정보 포함)
      */
-    private User createMentee(SignUpRequest request) {
+    private User createMenteeUser(SignUpRequest request) {
+        String encodedPassword = passwordEncoder.encode(request.getPassword());
         // 학부모 정보 생성
         String parentId = null;
         if (request.getParent() != null) {
@@ -211,36 +225,31 @@ public class AuthService {
         }
 
         // 멘티 생성
-        User mentee = User.builder()
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .name(request.getName())
-                .phoneNumber(request.getPhoneNumber())
-                .school(request.getSchool())
-                .grade(request.getGrade())
-                .birth(parseBirthDate(request.getBirth()))
-                .sex(request.getSex())
-                .parentId(parentId)
-                .teacherId(teacherId)
-                .role("MENTEE")
-                .build();
-
-        return userRepository.save(mentee);
+        return User.createMentee(
+                request.getEmail(),
+                encodedPassword,
+                request.getName(),
+                parseBirthDate(request.getBirth()),
+                request.getSex(),
+                request.getPhoneNumber(),
+                request.getSchool(),
+                request.getGrade(),
+                parentId,
+                teacherId
+        );
     }
 
     /**
      * 관리자 생성
      */
-    private User createAdmin(SignUpRequest request) {
-        User admin = User.builder()
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .name(request.getName())
-                .phoneNumber(request.getPhoneNumber())
-                .role("ADMIN")
-                .build();
-
-        return userRepository.save(admin);
+    private User createAdminUser(SignUpRequest request) {
+        String encodedPassword = passwordEncoder.encode(request.getPassword());
+        return User.createAdmin(
+                request.getEmail(),
+                encodedPassword,
+                request.getName(),
+                request.getPhoneNumber()
+        );
     }
 
     /**
