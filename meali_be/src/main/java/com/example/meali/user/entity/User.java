@@ -11,7 +11,6 @@ import java.time.LocalDate;
         @Index(name = "idx_email_password", columnList = "email, password")
 })
 @Getter
-@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -123,6 +122,38 @@ public class User {
                 .profileImage(null)
                 .role("ADMIN")
                 .build();
+    }
+
+    public void updateName(String name) {
+        this.name = name;
+    }
+
+    public void updatePassword(String password) {
+        this.password = password;
+    }
+
+    public void updatePhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public void updateSchool(String school) {
+        this.school = school;
+    }
+
+    public void updateGrade(String grade) {
+        this.grade = grade;
+    }
+
+    public void updateBirth(LocalDate birth) {
+        this.birth = birth;
+    }
+
+    public void updateSex(String sex) {
+        this.sex = sex;
+    }
+
+    public void updateProfileImage(String profileImage) {
+        this.profileImage = profileImage;
     }
 
 }
