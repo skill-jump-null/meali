@@ -2,19 +2,15 @@ package com.example.meali.user.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "user",indexes = {
-        @Index(name = "idx_email",columnList = "email"),
+@Table(name = "user", indexes = {
+        @Index(name = "idx_email", columnList = "email"),
         @Index(name = "idx_email_password", columnList = "email, password")
 })
 @Getter
-@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -30,25 +26,25 @@ public class User {
     @Column(nullable = false)
     private String password;
 
-    @Column(length=100, nullable = false)
+    @Column(length = 100, nullable = false)
     private String name;
 
-    @Column(length=500)
+    @Column(length = 500)
     private String profileImage;
 
-    @Column(length=100)
+    @Column(length = 100)
     private String phoneNumber;
 
-    @Column(length=100)
+    @Column(length = 100)
     private String school;
 
-    @Column(length=20)
+    @Column(length = 20)
     private String grade;
 
     @Column
     private LocalDate birth;
 
-    @Column(length=1)
+    @Column(length = 1)
     private String sex;
 
     @Column(name = "parent_id", length = 36)
@@ -68,40 +64,96 @@ public class User {
     @Column(length = 20, nullable = false)
     private String role;
 
-    @CreationTimestamp
-    private LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    private LocalDateTime updatedAt;
-
-    // 멘토 가입
-    public User(String id, String email, String password, String name, LocalDate birth, String sex, String phoneNumber, String school, String grade, String role) {
-        this.id = id;
-        this.email = email;
-        this.password = password;
-        this.name = name;
-        this.birth = birth;
-        this.sex = sex;
-        this.phoneNumber = phoneNumber;
-        this.school = school;
-        this.grade = grade;
-        this.role = role;
+    // 멘토 생성
+    public static User createMentor(String email, String password,
+                                    String name, LocalDate birth, String sex,
+                                    String phoneNumber, String school, String grade){
+        return User.builder()
+                .email(email)
+                .password(password)
+                .name(name)
+                .birth(birth)
+                .sex(sex)
+                .phoneNumber(phoneNumber)
+                .school(school)
+                .grade(grade)
+                .profileImage(null)
+                .parentId(null)
+                .teacherId(null)
+                .role("MENTOR")
+                .build();
     }
 
-    // 멘티 가입
-    public User(String id, String email, String password, String name, LocalDate birth, String sex, String phoneNumber, String school, String grade, String teacherId, String parentId, String role) {
-        this.id = id;
-        this.email = email;
-        this.password = password;
+    // 멘티 생성
+    public static User createMentee(String email, String password, String name,
+                                    LocalDate birth, String sex, String phoneNumber,
+                                    String school, String grade,
+                                    String parentId, String teacherId){
+        return User.builder()
+                .email(email)
+                .password(password)
+                .name(name)
+                .birth(birth)
+                .sex(sex)
+                .phoneNumber(phoneNumber)
+                .school(school)
+                .grade(grade)
+                .profileImage(null)
+                .parentId(parentId)
+                .teacherId(teacherId)
+                .role("MENTEE")
+                .build();
+    }
+
+    // 관리자 생성
+    public static User createAdmin(String email, String password,
+                                   String name, String phoneNumber){
+        return User.builder()
+                .email(email)
+                .password(password)
+                .name(name)
+                .phoneNumber(phoneNumber)
+                .parentId(null)
+                .school(null)
+                .grade(null)
+                .birth(null)
+                .sex(null)
+                .teacherId(null)
+                .profileImage(null)
+                .role("ADMIN")
+                .build();
+    }
+
+    public void updateName(String name) {
         this.name = name;
-        this.birth = birth;
-        this.sex = sex;
+    }
+
+    public void updatePassword(String password) {
+        this.password = password;
+    }
+
+    public void updatePhoneNumber(String phoneNumber) {
         this.phoneNumber = phoneNumber;
+    }
+
+    public void updateSchool(String school) {
         this.school = school;
+    }
+
+    public void updateGrade(String grade) {
         this.grade = grade;
-        this.teacherId = teacherId;
-        this.parentId = parentId;
-        this.role = role;
+    }
+
+    public void updateBirth(LocalDate birth) {
+        this.birth = birth;
+    }
+
+    public void updateSex(String sex) {
+        this.sex = sex;
+    }
+
+    public void updateProfileImage(String profileImage) {
+        this.profileImage = profileImage;
     }
 
 }
