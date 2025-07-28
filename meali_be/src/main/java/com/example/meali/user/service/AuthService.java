@@ -49,6 +49,14 @@ public class AuthService {
     public AuthResponse signIn(SignInRequest request) {
         log.info("로그인 시도: email={}", request.getEmail());
 
+        // 입력값 검증
+        if (request.getEmail() == null || request.getEmail().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+
         // 사용자 조회 및 비밀번호 검증
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new CustomException(ErrorCode.AUTH_005));
@@ -57,9 +65,29 @@ public class AuthService {
             throw new CustomException(ErrorCode.AUTH_005);
         }
 
+        // 토큰 생성을 위한 사전 검증
+        if (user.getId() == null || user.getId().trim().isEmpty()) {
+            log.error("사용자 ID가 없음: email={}", request.getEmail());
+            throw new CustomException(ErrorCode.USER_010);
+        }
+        if (user.getRole() == null || user.getRole().trim().isEmpty()) {
+            log.error("사용자 역할이 없음: userId={}", user.getId());
+            throw new CustomException(ErrorCode.USER_011);
+        }
+
         // JWT 토큰 생성
         String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getRole());
         String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
+
+        // 토큰 검증
+        if (accessToken == null || accessToken.trim().isEmpty()) {
+            log.error("액세스 토큰 생성 실패: userId={}", user.getId());
+            throw new CustomException(ErrorCode.AUTH_011);
+        }
+        if (refreshToken == null || refreshToken.trim().isEmpty()) {
+            log.error("리프레시 토큰 생성 실패: userId={}", user.getId());
+            throw new CustomException(ErrorCode.AUTH_011);
+        }
 
         // 기존 Refresh Token 삭제 후 새로운 토큰 저장
         refreshTokenRepository.deleteByUserId(user.getId());
@@ -80,6 +108,20 @@ public class AuthService {
     @Transactional
     public AuthResponse signUp(SignUpRequest request) {
         log.info("회원가입 시도: email={}, role={}", request.getEmail(), request.getRole());
+
+        // 입력값 기본 검증
+        if (request.getEmail() == null || request.getEmail().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+        if (request.getName() == null || request.getName().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+        if (request.getRole() == null || request.getRole().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
 
         // 이메일 중복 체크
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -110,9 +152,25 @@ public class AuthService {
         // 사용자 저장
         User savedUser = userRepository.save(newUser);
 
+        // 저장 검증
+        if (savedUser.getId() == null || savedUser.getId().trim().isEmpty()) {
+            log.error("사용자 저장 후 ID가 없음: email={}", request.getEmail());
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
+
         // JWT 토큰 생성
         String accessToken = jwtTokenProvider.generateAccessToken(savedUser.getId(), savedUser.getRole());
         String refreshToken = jwtTokenProvider.generateRefreshToken(savedUser.getId());
+
+        // 토큰 검증
+        if (accessToken == null || accessToken.trim().isEmpty()) {
+            log.error("액세스 토큰 생성 실패: userId={}", savedUser.getId());
+            throw new CustomException(ErrorCode.AUTH_011);
+        }
+        if (refreshToken == null || refreshToken.trim().isEmpty()) {
+            log.error("리프레시 토큰 생성 실패: userId={}", savedUser.getId());
+            throw new CustomException(ErrorCode.AUTH_011);
+        }
         saveRefreshToken(savedUser.getId(), refreshToken);
 
         log.info("회원가입 성공: userId={}, role={}", savedUser.getId(), savedUser.getRole());
@@ -129,6 +187,11 @@ public class AuthService {
      */
     @Transactional
     public TokenResponse refreshAccessToken(TokenRefreshRequest request) {
+        // 입력값 검증
+        if (request.getRefreshToken() == null || request.getRefreshToken().trim().isEmpty()) {
+            throw new CustomException(ErrorCode.AUTH_010);
+        }
+
         String refreshToken = request.getRefreshToken();
 
         // Refresh Token 검증
@@ -136,13 +199,25 @@ public class AuthService {
             throw new CustomException(ErrorCode.AUTH_010);
         }
 
+        // userId 추출
         String userId = jwtTokenProvider.getUserIdFromToken(refreshToken);
+
+        if (userId == null || userId.trim().isEmpty()) {
+            log.error("Refresh Token에서 userId 추출 실패");
+            throw new CustomException(ErrorCode.AUTH_010);
+        }
 
         // DB에서 Refresh Token 확인
         RefreshToken storedToken = refreshTokenRepository.findByUserId(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.AUTH_010));
 
         if (!storedToken.getRefreshToken().equals(refreshToken)) {
+            throw new CustomException(ErrorCode.AUTH_010);
+        }
+
+        // 토큰 만료 확인
+        if (storedToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            log.error("만료된 리프레시 토큰: userId={}", userId);
             throw new CustomException(ErrorCode.AUTH_010);
         }
 
@@ -153,6 +228,16 @@ public class AuthService {
         // 새로운 토큰 생성
         String newAccessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getRole());
         String newRefreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
+
+        // 새 토큰 검증
+        if (newAccessToken == null || newAccessToken.trim().isEmpty()) {
+            log.error("새 액세스 토큰 생성 실패: userId={}", userId);
+            throw new CustomException(ErrorCode.AUTH_012);
+        }
+        if (newRefreshToken == null || newRefreshToken.trim().isEmpty()) {
+            log.error("새 리프레시 토큰 생성 실패: userId={}", userId);
+            throw new CustomException(ErrorCode.AUTH_012);
+        }
 
         // Refresh Token 업데이트
         storedToken.updateToken(newRefreshToken, LocalDateTime.now().plusDays(7));
@@ -169,6 +254,16 @@ public class AuthService {
     @Transactional
     public void signOut(String userId) {
         log.info("로그아웃 처리: userId={}", userId);
+
+        // 입력값 검증
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_001);
+        }
+
+        // 사용자 존재 확인
+        if (!userRepository.existsById(userId)) {
+            throw new CustomException(ErrorCode.USER_001);
+        }
 
         // Refresh Token 삭제
         refreshTokenRepository.deleteByUserId(userId);
