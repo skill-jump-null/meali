@@ -41,17 +41,12 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> signin(@Valid @RequestBody SignInRequest request) {
         log.info("로그인 요청: email={}", request.getEmail());
 
-        try{
-            AuthResponse response = authService.signIn(request);
-            log.info("로그인 성공: userId={}",response.getUser().getUserId());
+        AuthResponse response = authService.signIn(request);
+        log.info("로그인 성공: userId={}",response.getUser().getUserId());
 
-            return ResponseEntity.ok(
-                    ApiResponse.success("로그인에 성공했습니다.",response)
-            );
-        } catch (Exception e) {
-            log.error("로그인 실패: email={}, error={}", request.getEmail(), e.getMessage());
-            throw e;
-        }
+        return ResponseEntity.ok(
+                ApiResponse.success("로그인에 성공했습니다.",response)
+        );
     }
 
     // 로그아웃
@@ -64,27 +59,15 @@ public class AuthController {
         }
 
         String token = authHeader.substring(7);
-        String userId;
+        String userId = jwtTokenProvider.getUserIdFromToken(token);
+        log.info("로그아웃 요청: userId={}", userId);
 
-        try {
-            userId = jwtTokenProvider.getUserIdFromToken(token);
-            log.info("로그아웃 요청: userId={}", userId);
-        } catch (Exception e) {
-            log.error("토큰 파싱 실패: {}", e.getMessage());
-            throw new CustomException(ErrorCode.AUTH_009);
-        }
+        authService.signOut(userId);
+        log.info("로그아웃 성공: userId={}", userId);
 
-        try {
-            authService.signOut(userId);
-            log.info("로그아웃 성공: userId={}", userId);
-
-            return ResponseEntity.ok(
-                    ApiResponse.success("로그아웃 완료", null)
-            );
-        } catch (Exception e) {
-            log.error("로그아웃 실패: userId={}, error={}", userId, e.getMessage());
-            throw e;
-        }
+        return ResponseEntity.ok(
+                ApiResponse.success("로그아웃이 완료되었습니다.", null)
+        );
     }
 
     // 토큰 갱신
@@ -92,17 +75,12 @@ public class AuthController {
     public ResponseEntity<ApiResponse<TokenResponse>> refreshAccessToken(@Valid @RequestBody TokenRefreshRequest request) {
         log.info("토큰 갱신 요청");
 
-        try{
-            TokenResponse response = authService.refreshAccessToken(request);
-            log.info("토큰 갱신 성공");
+        TokenResponse response = authService.refreshAccessToken(request);
+        log.info("토큰 갱신 성공");
 
-            return ResponseEntity.ok(
-              ApiResponse.success("토큰이 갱신되었습니다.", response)
-            );
-        } catch (Exception e){
-            log.error("토큰 갱신 실패: error={}", e.getMessage());
-            throw e;
-        }
+        return ResponseEntity.ok(
+                ApiResponse.success("토큰이 갱신되었습니다.", response)
+        );
     }
 
 }
