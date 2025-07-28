@@ -68,7 +68,7 @@ public class User {
     // 멘토 생성
     public static User createMentor(String email, String password,
                                     String name, LocalDate birth, String sex,
-                                    String phoneNumber, String school, String grade, String profileImage){
+                                    String phoneNumber, String school, String grade){
         return User.builder()
                 .email(email)
                 .password(password)
@@ -78,7 +78,7 @@ public class User {
                 .phoneNumber(phoneNumber)
                 .school(school)
                 .grade(grade)
-                .profileImage(profileImage)
+                .profileImage(null)
                 .parentId(null)
                 .teacherId(null)
                 .role("MENTOR")
@@ -88,7 +88,7 @@ public class User {
     // 멘티 생성
     public static User createMentee(String email, String password, String name,
                                     LocalDate birth, String sex, String phoneNumber,
-                                    String school, String grade, String profileImage,
+                                    String school, String grade,
                                     String parentId, String teacherId){
         return User.builder()
                 .email(email)
@@ -99,7 +99,7 @@ public class User {
                 .phoneNumber(phoneNumber)
                 .school(school)
                 .grade(grade)
-                .profileImage(profileImage)
+                .profileImage(null)
                 .parentId(parentId)
                 .teacherId(teacherId)
                 .role("MENTEE")
