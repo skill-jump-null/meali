@@ -65,34 +65,64 @@ public class User {
     @Column(length = 20, nullable = false)
     private String role;
 
-    // 멘토 가입
-    public User(String id, String email, String password, String name, LocalDate birth, String sex, String phoneNumber, String school, String grade, String role) {
-        this.id = id;
-        this.email = email;
-        this.password = password;
-        this.name = name;
-        this.birth = birth;
-        this.sex = sex;
-        this.phoneNumber = phoneNumber;
-        this.school = school;
-        this.grade = grade;
-        this.role = role;
+    // 멘토 생성
+    public static User createMentor(String email, String password,
+                                    String name, LocalDate birth, String sex,
+                                    String phoneNumber, String school, String grade, String profileImage){
+        return User.builder()
+                .email(email)
+                .password(password)
+                .name(name)
+                .birth(birth)
+                .sex(sex)
+                .phoneNumber(phoneNumber)
+                .school(school)
+                .grade(grade)
+                .profileImage(profileImage)
+                .parentId(null)
+                .teacherId(null)
+                .role("MENTOR")
+                .build();
     }
 
-    // 멘티 가입
-    public User(String id, String email, String password, String name, LocalDate birth, String sex, String phoneNumber, String school, String grade, String teacherId, String parentId, String role) {
-        this.id = id;
-        this.email = email;
-        this.password = password;
-        this.name = name;
-        this.birth = birth;
-        this.sex = sex;
-        this.phoneNumber = phoneNumber;
-        this.school = school;
-        this.grade = grade;
-        this.teacherId = teacherId;
-        this.parentId = parentId;
-        this.role = role;
+    // 멘티 생성
+    public static User createMentee(String email, String password, String name,
+                                    LocalDate birth, String sex, String phoneNumber,
+                                    String school, String grade, String profileImage,
+                                    String parentId, String teacherId){
+        return User.builder()
+                .email(email)
+                .password(password)
+                .name(name)
+                .birth(birth)
+                .sex(sex)
+                .phoneNumber(phoneNumber)
+                .school(school)
+                .grade(grade)
+                .profileImage(profileImage)
+                .parentId(parentId)
+                .teacherId(teacherId)
+                .role("MENTEE")
+                .build();
+    }
+
+    // 관리자 생성
+    public static User createAdmin(String email, String password,
+                                   String name, String phoneNumber){
+        return User.builder()
+                .email(email)
+                .password(password)
+                .name(name)
+                .phoneNumber(phoneNumber)
+                .parentId(null)
+                .school(null)
+                .grade(null)
+                .birth(null)
+                .sex(null)
+                .teacherId(null)
+                .profileImage(null)
+                .role("ADMIN")
+                .build();
     }
 
 }
