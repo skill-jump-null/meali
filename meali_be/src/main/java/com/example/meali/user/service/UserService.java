@@ -56,8 +56,6 @@ public class UserService {
     private final RoomMemberRepository roomMemberRepository;
     private final RoomRepository roomRepository;
 
-    //
-
     // 현재 사용자 프로필 조회
     public UserProfileResponse getUserProfile() {
         User user = getCurrentUser();
@@ -335,6 +333,11 @@ public class UserService {
         }
 
         return hasChanges;
+    }
+
+    // 이메일 중복 검사
+    public boolean isEmailExists(String email) {
+        return userRepository.existsByEmail(email);
     }
 
     // 프로필 수정 응답용 사용자 정보 생성
