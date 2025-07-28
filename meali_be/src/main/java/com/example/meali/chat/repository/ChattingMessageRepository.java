@@ -106,4 +106,6 @@ public interface ChattingMessageRepository extends JpaRepository<ChattingMessage
     boolean existsByRoomIdAndCreatedAtAfter(
             @Param("roomId") String roomId,
             @Param("endDateTime") LocalDateTime endDateTime);
+
+    boolean existsByRoomId(String roomId);
 }

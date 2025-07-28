@@ -9,6 +9,7 @@ import com.example.meali.room.entity.RoomMember;
 import com.example.meali.room.repository.RoomMemberRepository;
 import com.example.meali.room.repository.RoomRepository;
 import com.example.meali.room.service.RoomService;
+import com.example.meali.room.service.RoomValidator;
 import com.example.meali.user.entity.Parent;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.repository.ParentRepository;
@@ -28,9 +29,10 @@ public class MentorService {
 
 //    private final UserService userService;
     private final RoomService roomService;
+    private final RoomValidator roomValidator;
 
     public MenteeListResponse getMenteeList(String roomId, String userId) {
-        roomService.validateRoomMember(roomId, userId);
+        roomValidator.validateRoomMember(roomId, userId);
         validateMentor(userId);
 
         List<User> mentees = roomService.getRoomMembers(roomId).stream()
