@@ -1,6 +1,7 @@
 package com.example.meali.room.controller;
 
 import com.example.meali.common.response.ApiResponse;
+import com.example.meali.room.dto.response.RoomInitResponse;
 import com.example.meali.room.dto.response.RoomMemberResponseDto;
 import com.example.meali.room.dto.response.RoomResponseDto;
 import com.example.meali.room.service.RoomService;
@@ -8,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -16,6 +18,17 @@ import java.util.List;
 public class RoomController {
 
     private final RoomService roomService;
+
+    @GetMapping("/{roomId}/init")
+    public ResponseEntity<ApiResponse<RoomInitResponse>> getRoomInitData(
+            @PathVariable String roomId,
+            Principal principal) {
+
+        String userId = principal.getName();
+        RoomInitResponse response = roomService.getRoomInitData(roomId, userId);
+
+        return ResponseEntity.ok(ApiResponse.success("방 초기화 데이터 조회 성공", response));
+    }
 
     @GetMapping
     public ResponseEntity<?> getMyRooms(

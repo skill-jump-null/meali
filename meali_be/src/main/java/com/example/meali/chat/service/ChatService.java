@@ -5,12 +5,16 @@ import com.example.meali.chat.dto.request.SendChatMessageRequest;
 import com.example.meali.chat.dto.response.*;
 import com.example.meali.chat.entity.ChatReadStatus;
 import com.example.meali.chat.entity.ChattingMessage;
+import com.example.meali.chat.handler.ChatWebSocketHandler;
 import com.example.meali.chat.repository.ChatReadStatusRepository;
 import com.example.meali.chat.repository.ChattingMessageRepository;
 import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
-import com.example.meali.room.service.RoomService;
+import com.example.meali.room.service.RoomValidator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,20 +28,28 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 public class ChatService {
     private final ChattingMessageRepository chattingMessageRepository;
     private final ChatReadStatusRepository chatReadStatusRepository;
+    private final RoomValidator roomValidator;
 //    private final UserService userService;
-    private final RoomService roomService;
+    @Lazy
+    private ChatWebSocketHandler chatWebSocketHandler; // 순환 참조 방지를 위해 @Lazy 주입 필요
+
+    @Autowired
+    public void setChatWebSocketHandler(@Lazy ChatWebSocketHandler chatWebSocketHandler) {
+        this.chatWebSocketHandler = chatWebSocketHandler;
+    }
 
     public ChatMessageResponse sendMessage(String roomId, String userId, SendChatMessageRequest request) {
         validateMessageContent(request.getContent());
-        roomService.validateRoomMember(roomId, userId);
+        log.info("roomId: {} | userId: {}", roomId, userId);
+        roomValidator.validateRoomMember(roomId, userId);
 
         if (StringUtils.hasText(request.getOriginMessageId())) {
             validateOriginMessage(roomId, request.getOriginMessageId());
@@ -53,14 +65,20 @@ public class ChatService {
         ChattingMessage savedMessage = chattingMessageRepository.save(message);
 
         UserInfo userInfo = getUserInfo(userId);
+        ChatMessageResponse response = ChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage());
 
-        return ChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage());
+        // WebSocket 브로드캐스팅 추가
+        if (chatWebSocketHandler != null) {
+            chatWebSocketHandler.broadcastChatMessage(roomId, response, userId);
+        }
+
+        return response;
     }
 
     @Transactional(readOnly = true)
     public ChatListResponse getChatList(String roomId, String userId, String before, String after, Integer limit) {
         validateLimit(limit);
-        roomService.validateRoomMember(roomId, userId);
+        roomValidator.validateRoomMember(roomId, userId);
 
         int pageSize = limit != null ? limit : 50;
         Pageable pageable = PageRequest.of(0, pageSize);
@@ -115,7 +133,7 @@ public class ChatService {
                                                    String filterUserId, Integer page, Integer size) {
         validateKeyword(keyword);
         validatePageAndSize(page, size);
-        roomService.validateRoomMember(roomId, userId);
+        roomValidator.validateRoomMember(roomId, userId);
 
         int pageNumber = page != null ? page - 1 : 0; // 0-based indexing
         int pageSize = size != null ? size : 20;
@@ -149,7 +167,7 @@ public class ChatService {
     @Transactional(readOnly = true)
     public ChatDateResponse searchChatsByDate(String roomId, String userId, String dateString,
                                            String direction, Integer limit) {
-        roomService.validateRoomMember(roomId, userId);
+        roomValidator.validateRoomMember(roomId, userId);
         LocalDate date = validateAndParseDate(dateString);
         validateDateLimit(limit);
 
@@ -186,13 +204,27 @@ public class ChatService {
     }
 
     public ChatReadUpdateResponse updateLastReadTime(String roomId, String userId){
-        roomService.validateRoomMember(roomId, userId);
+        roomValidator.validateRoomMember(roomId, userId);
 
         ChatReadStatus chatReadStatus = chatReadStatusRepository.findByRoomIdAndUserId(roomId, userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.SERVER_001));
         chatReadStatus.updateLastReadTime();
 
         return ChatReadUpdateResponse.from(chatReadStatus);
+    }
+
+    public boolean hasNewMessages(String roomId, String userId) {
+        ChatReadStatus readStatus = chatReadStatusRepository
+                .findByRoomIdAndUserId(roomId, userId)
+                .orElse(null);
+
+        if (readStatus == null) {
+            // 처음 입장하는 경우 - 메시지가 있는지만 확인
+            return chattingMessageRepository.existsByRoomId(roomId);
+        }
+
+        return chattingMessageRepository
+                .existsByRoomIdAndCreatedAtAfter(roomId, readStatus.getLastReadTime());
     }
 
     private UserInfo getUserInfo(String userId) {

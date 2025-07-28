@@ -9,4 +9,6 @@ import java.util.Optional;
 public interface ChatReadStatusRepository extends JpaRepository<ChatReadStatus, String> {
 
     Optional<ChatReadStatus> findByRoomIdAndUserId(@Param("roomId") String roomId, @Param("userId") String userId);
+
+    boolean existsByRoomIdAndUserId(String roomId, String mentorId);
 }

@@ -22,25 +22,35 @@ public class RoomMemberInitializer implements DataInitializer {
 
     @Override
     public void initialize() {
-        //  User, Room 데이터 먼저 가져오기
-        var user = userRepository.findAll().stream().findFirst()
-                .orElseThrow(() -> new IllegalStateException("User 데이터가 없습니다."));
+        var mentor = userRepository.findAll().stream()
+                .filter(user -> "MENTOR".equals(user.getRole())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("멘토 데이터가 없습니다."));
+        var mentee = userRepository.findAll().stream()
+                .filter(user -> "MENTEE".equals(user.getRole())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("멘티 데이터가 없습니다."));
         var room = roomRepository.findAll().stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("Room 데이터가 없습니다."));
-        RoomMemberId roomMemberId = new RoomMemberId(room.getId(), user.getId());
 
-        //  RoomMember 생성
-        if (!roomMemberRepository.existsById(roomMemberId)) {
-            RoomMember roomMember = RoomMember.builder()
-                    .id(roomMemberId) //  복합키 직접 세팅
+        // 멘토 추가
+        RoomMemberId mentorId = new RoomMemberId(room.getId(), mentor.getId());
+        if (!roomMemberRepository.existsById(mentorId)) {
+            roomMemberRepository.save(RoomMember.builder()
+                    .id(mentorId)
                     .room(room)
-                    .user(user)
-                    .build();
-
-            roomMemberRepository.save(roomMember);
-            log.info(" RoomMember 초기 데이터 삽입 완료");
-        } else {
-            log.info(" RoomMember 이미 존재, 초기화 건너뜀");
+                    .user(mentor)
+                    .build());
         }
+
+        // 멘티 추가
+        RoomMemberId menteeId = new RoomMemberId(room.getId(), mentee.getId());
+        if (!roomMemberRepository.existsById(menteeId)) {
+            roomMemberRepository.save(RoomMember.builder()
+                    .id(menteeId)
+                    .room(room)
+                    .user(mentee)
+                    .build());
+        }
+
+        log.info("RoomMember 초기 데이터 삽입 완료");
     }
 }
