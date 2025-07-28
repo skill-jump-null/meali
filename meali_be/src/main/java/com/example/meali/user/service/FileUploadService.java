@@ -16,10 +16,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * 파일 업로드 처리 서비스
- * - 프로필 이미지 업로드 및 관리
- */
 @Slf4j
 @Service
 public class FileUploadService {
@@ -37,46 +33,56 @@ public class FileUploadService {
     private String baseUrl;
 
     /**
-     * 프로필 이미지 업로드
-     *
-     * @param file 업로드할 이미지 파일
-     * @param userId 사용자 ID
-     * @return 업로드된 파일의 접근 URL
+     * 프로필 이미지 업로드 - if문 패턴
      */
     public String uploadProfileImage(MultipartFile file, String userId) {
         log.info("프로필 이미지 업로드 시작: userId={}, fileName={}, size={}",
                 userId, file.getOriginalFilename(), file.getSize());
 
+        // 입력값 검증
+        if (file == null) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+
         // 파일 검증
         validateFile(file);
 
-        try {
-            // 업로드 디렉토리 생성
-            Path uploadPath = createUploadDirectory();
-
-            // 고유한 파일명 생성
-            String fileName = generateUniqueFileName(file.getOriginalFilename(), userId);
-            Path filePath = uploadPath.resolve(fileName);
-
-            // 파일 저장
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-            // 접근 URL 생성
-            String fileUrl = baseUrl + "/profile/" + fileName;
-
-            log.info("프로필 이미지 업로드 완료: userId={}, fileName={}, url={}",
-                    userId, fileName, fileUrl);
-
-            return fileUrl;
-
-        } catch (IOException e) {
-            log.error("파일 업로드 실패: userId={}, error={}", userId, e.getMessage());
+        // 업로드 디렉토리 생성
+        Path uploadPath = createUploadDirectory();
+        if (uploadPath == null) {
+            log.error("업로드 디렉토리 생성 실패");
             throw new CustomException(ErrorCode.SERVER_001);
         }
+
+        // 고유한 파일명 생성
+        String fileName = generateUniqueFileName(file.getOriginalFilename(), userId);
+        if (fileName == null || fileName.trim().isEmpty()) {
+            log.error("파일명 생성 실패: userId={}", userId);
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
+
+        Path filePath = uploadPath.resolve(fileName);
+
+        // 파일 저장
+        if (!saveFile(file, filePath)) {
+            log.error("파일 저장 실패: userId={}, filePath={}", userId, filePath);
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
+
+        // 접근 URL 생성
+        String fileUrl = baseUrl + "/profile/" + fileName;
+
+        log.info("프로필 이미지 업로드 완료: userId={}, fileName={}, url={}",
+                userId, fileName, fileUrl);
+
+        return fileUrl;
     }
 
     /**
-     * 파일 검증
+     * 파일 검증 - if문 패턴
      */
     private void validateFile(MultipartFile file) {
         // 파일이 비어있는지 확인
@@ -89,9 +95,14 @@ public class FileUploadService {
             throw new CustomException(ErrorCode.USER_003);
         }
 
-        // 파일 확장자 확인
+        // 파일명 확인
         String originalFilename = file.getOriginalFilename();
-        if (originalFilename == null || !isValidImageFile(originalFilename)) {
+        if (originalFilename == null || originalFilename.trim().isEmpty()) {
+            throw new CustomException(ErrorCode.USER_004);
+        }
+
+        // 파일 확장자 확인
+        if (!isValidImageFile(originalFilename)) {
             throw new CustomException(ErrorCode.USER_004);
         }
 
@@ -103,32 +114,53 @@ public class FileUploadService {
     }
 
     /**
-     * 유효한 이미지 파일인지 확인
+     * 유효한 이미지 파일인지 확인 - if문 패턴
      */
     private boolean isValidImageFile(String filename) {
+        if (filename == null || filename.trim().isEmpty()) {
+            return false;
+        }
+
         String extension = getFileExtension(filename).toLowerCase();
+        if (extension == null || extension.trim().isEmpty()) {
+            return false;
+        }
+
         return ALLOWED_EXTENSIONS.contains(extension);
     }
 
     /**
-     * 파일 확장자 추출
+     * 파일 확장자 추출 - if문 패턴
      */
     private String getFileExtension(String filename) {
-        int lastDotIndex = filename.lastIndexOf('.');
-        if (lastDotIndex == -1) {
+        if (filename == null || filename.trim().isEmpty()) {
             return "";
         }
+
+        int lastDotIndex = filename.lastIndexOf('.');
+        if (lastDotIndex == -1 || lastDotIndex == filename.length() - 1) {
+            return "";
+        }
+
         return filename.substring(lastDotIndex + 1);
     }
 
     /**
-     * 업로드 디렉토리 생성
+     * 업로드 디렉토리 생성 - if문 패턴
      */
-    private Path createUploadDirectory() throws IOException {
+    private Path createUploadDirectory() {
+        if (uploadDirectory == null || uploadDirectory.trim().isEmpty()) {
+            log.error("업로드 디렉토리 설정이 없음");
+            throw new CustomException(ErrorCode.SERVER_001);
+        }
+
         Path uploadPath = Paths.get(uploadDirectory, "profile");
 
         if (!Files.exists(uploadPath)) {
-            Files.createDirectories(uploadPath);
+            if (!createDirectories(uploadPath)) {
+                log.error("업로드 디렉토리 생성 실패: {}", uploadPath.toAbsolutePath());
+                throw new CustomException(ErrorCode.SERVER_001);
+            }
             log.info("업로드 디렉토리 생성: {}", uploadPath.toAbsolutePath());
         }
 
@@ -136,11 +168,45 @@ public class FileUploadService {
     }
 
     /**
-     * 고유한 파일명 생성
-     * 형식: userId_timestamp_uuid.확장자
+     * 디렉토리 생성 헬퍼 메서드
+     */
+    private boolean createDirectories(Path path) {
+        if (path == null) {
+            return false;
+        }
+
+        if (Files.exists(path)) {
+            return true;
+        }
+
+        try {
+            Files.createDirectories(path);
+            return Files.exists(path);
+        } catch (IOException e) {
+            log.error("디렉토리 생성 중 IOException 발생: {}, error={}", path, e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * 고유한 파일명 생성 - if문 패턴
      */
     private String generateUniqueFileName(String originalFilename, String userId) {
+        if (originalFilename == null || originalFilename.trim().isEmpty()) {
+            log.error("원본 파일명이 없음");
+            return null;
+        }
+        if (userId == null || userId.trim().isEmpty()) {
+            log.error("사용자 ID가 없음");
+            return null;
+        }
+
         String extension = getFileExtension(originalFilename);
+        if (extension == null || extension.trim().isEmpty()) {
+            log.error("파일 확장자를 찾을 수 없음: {}", originalFilename);
+            return null;
+        }
+
         String uuid = UUID.randomUUID().toString().substring(0, 8);
         long timestamp = System.currentTimeMillis();
 
@@ -148,44 +214,86 @@ public class FileUploadService {
     }
 
     /**
-     * 파일 삭제 (기존 프로필 이미지 교체 시 사용)
+     * 파일 저장 헬퍼 메서드 - if문 패턴
      */
-    public void deleteFile(String fileUrl) {
-        if (fileUrl == null || !fileUrl.startsWith(baseUrl)) {
-            return;
+    private boolean saveFile(MultipartFile file, Path filePath) {
+        if (file == null || filePath == null) {
+            return false;
         }
 
         try {
-            // URL에서 파일명 추출
-            String fileName = fileUrl.substring(fileUrl.lastIndexOf('/') + 1);
-            Path filePath = Paths.get(uploadDirectory, "profile", fileName);
-
-            if (Files.exists(filePath)) {
-                Files.delete(filePath);
-                log.info("파일 삭제 완료: {}", fileName);
-            }
-
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+            return Files.exists(filePath);
         } catch (IOException e) {
-            log.warn("파일 삭제 실패: url={}, error={}", fileUrl, e.getMessage());
-            // 파일 삭제 실패는 치명적이지 않으므로 예외를 던지지 않음
+            log.error("파일 저장 중 IOException 발생: {}, error={}", filePath, e.getMessage());
+            return false;
         }
     }
 
     /**
-     * 업로드된 파일이 실제로 존재하는지 확인
+     * 파일 삭제 - if문 패턴
      */
-    public boolean fileExists(String fileUrl) {
-        if (fileUrl == null || !fileUrl.startsWith(baseUrl)) {
+    public void deleteFile(String fileUrl) {
+        if (fileUrl == null || fileUrl.trim().isEmpty()) {
+            return;
+        }
+
+        if (!fileUrl.startsWith(baseUrl)) {
+            return;
+        }
+
+        String fileName = fileUrl.substring(fileUrl.lastIndexOf('/') + 1);
+        if (fileName == null || fileName.trim().isEmpty()) {
+            log.warn("파일명 추출 실패: url={}", fileUrl);
+            return;
+        }
+
+        Path filePath = Paths.get(uploadDirectory, "profile", fileName);
+
+        if (Files.exists(filePath)) {
+            if (!deleteFileFromPath(filePath)) {
+                log.warn("파일 삭제 실패: {}", fileName);
+            } else {
+                log.info("파일 삭제 완료: {}", fileName);
+            }
+        }
+    }
+
+    /**
+     * 파일 삭제 헬퍼 메서드
+     */
+    private boolean deleteFileFromPath(Path filePath) {
+        if (filePath == null || !Files.exists(filePath)) {
             return false;
         }
 
         try {
-            String fileName = fileUrl.substring(fileUrl.lastIndexOf('/') + 1);
-            Path filePath = Paths.get(uploadDirectory, "profile", fileName);
-            return Files.exists(filePath);
-        } catch (Exception e) {
-            log.warn("파일 존재 확인 실패: url={}, error={}", fileUrl, e.getMessage());
+            Files.delete(filePath);
+            return !Files.exists(filePath);
+        } catch (IOException e) {
+            log.warn("파일 삭제 중 IOException 발생: {}, error={}", filePath, e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * 업로드된 파일이 실제로 존재하는지 확인 - if문 패턴
+     */
+    public boolean fileExists(String fileUrl) {
+        if (fileUrl == null || fileUrl.trim().isEmpty()) {
+            return false;
+        }
+
+        if (!fileUrl.startsWith(baseUrl)) {
+            return false;
+        }
+
+        String fileName = fileUrl.substring(fileUrl.lastIndexOf('/') + 1);
+        if (fileName == null || fileName.trim().isEmpty()) {
+            return false;
+        }
+
+        Path filePath = Paths.get(uploadDirectory, "profile", fileName);
+        return Files.exists(filePath);
     }
 }
