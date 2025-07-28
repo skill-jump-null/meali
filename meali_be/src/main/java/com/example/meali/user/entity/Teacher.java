@@ -6,7 +6,6 @@ import lombok.*;
 @Entity
 @Table(name = "teacher")
 @Getter
-@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -27,4 +26,11 @@ public class Teacher {
 //    @OneToMany(mappedBy = "teacher")
 //    private List<User> students = new ArrayList<>();
 
+    public void updateName(String name) {
+        this.name = name;
+    }
+
+    public void updatePhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
 }
