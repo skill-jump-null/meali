@@ -1,5 +1,4 @@
-import Button from "@/components/atoms/Button";
-import Text from "@/components/atoms/Text";
+import Avatar from './components/atoms/Avatar';
 
 function App() {
   return (
