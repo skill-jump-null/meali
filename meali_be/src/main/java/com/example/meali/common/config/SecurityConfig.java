@@ -139,6 +139,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/rooms/*/problems").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/rooms/*/problems/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/rooms/*/problems/*/solution").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/rooms/*/problems/my-problems").authenticated()
 
                         // 화상회의 일반 기능
                         .requestMatchers("/api/rooms/*/meeting/enter").authenticated()

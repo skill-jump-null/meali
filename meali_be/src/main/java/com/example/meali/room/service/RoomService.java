@@ -112,5 +112,30 @@ public class RoomService {
     public List<RoomMember> getRoomMembers(String roomId) {
         return roomMemberRepository.findAllByRoomId(roomId);
     }
+
+    public void validateRoomMember(String roomId, String userId){
+        if(!roomRepository.existsById(roomId))
+            throw new CustomException(ErrorCode.ROOM_001);
+
+        if(!roomMemberRepository.existsByRoomIdAndUserId(roomId, userId))
+                throw new CustomException(ErrorCode.ROOM_002);
+    }
+
+    /**
+     * 방 존재 확인
+     */
+    public void validateRoomExists(String roomId) {
+        if (!roomRepository.existsById(roomId)) {
+            throw new CustomException(ErrorCode.ROOM_001);
+        }
+    }
+
+    /**
+     * 방 엔티티 조회
+     */
+    public Room getRoomById(String roomId) {
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new CustomException(ErrorCode.ROOM_001));
+    }
 }
 
