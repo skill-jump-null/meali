@@ -29,6 +29,10 @@ public enum ErrorCode {
     USER_007(HttpStatus.CONFLICT, "USER_007", "이미 사용중인 이메일입니다."),
     USER_008(HttpStatus.BAD_REQUEST, "USER_008", "멘티는 보호자 정보가 필요합니다."),
     USER_009(HttpStatus.BAD_REQUEST, "USER_009", "멘티는 담당교사 정보가 필요합니다."),
+    USER_010(HttpStatus.BAD_REQUEST, "USER_010", "사용자 ID가 존재하지 않습니다."),
+    USER_011(HttpStatus.BAD_REQUEST, "USER_011", "사용자 역할이 존재하지 않습니다."),
+
+
 
     /* ============================
        ADMIN (관리자 관련)

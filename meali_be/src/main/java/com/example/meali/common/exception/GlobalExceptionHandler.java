@@ -27,4 +27,28 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.fail(SERVER_001.getCode(), SERVER_001.getMessage()));
     }
+
+    // 기존 코드는 그대로 두고, 아래 메서드들만 추가하세요
+
+    // 추가: @Valid 검증 실패 처리
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleValidationException(org.springframework.web.bind.MethodArgumentNotValidException ex) {
+        // 첫 번째 에러 메시지 추출
+        String errorMessage = ex.getBindingResult().getAllErrors().get(0).getDefaultMessage();
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.fail("USER_002", errorMessage));
+    }
+
+    // 추가: RequestBody 바인딩 에러 처리
+    @ExceptionHandler(org.springframework.validation.BindException.class)
+    public ResponseEntity<?> handleBindException(org.springframework.validation.BindException ex) {
+        String errorMessage = ex.getBindingResult().getAllErrors().get(0).getDefaultMessage();
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.fail("USER_002", errorMessage));
+    }
+
 }
