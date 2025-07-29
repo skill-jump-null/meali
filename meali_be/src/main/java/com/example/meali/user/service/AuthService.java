@@ -351,11 +351,19 @@ public class AuthService {
      * Refresh Token 저장
      */
     private void saveRefreshToken(String userId, String refreshToken) {
-        RefreshToken token = RefreshToken.builder()
-                .userId(userId)
-                .refreshToken(refreshToken)
-                .expiresAt(LocalDateTime.now().plusDays(7))
-                .build();
+        RefreshToken token = refreshTokenRepository.findByUserId(userId)
+                .map(existing -> {
+                    existing.setRefreshToken(refreshToken);
+                    existing.setExpiresAt(LocalDateTime.now().plusDays(7));
+                    existing.setUpdatedAt(LocalDateTime.now());
+                    return existing;
+                        })
+                        .orElseGet(() -> RefreshToken.builder()
+                                .userId(userId)
+                                .refreshToken(refreshToken)
+                                .expiresAt(LocalDateTime.now().plusDays(7))
+                                .build()
+                        );
 
         refreshTokenRepository.save(token);
     }
