@@ -1,7 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 
-type TextVariant = 'heading1' | 'heading4' | 'heading6' | 'title' | 'body' | 'caption';
+export type TextVariant = 'heading1' | 'heading4' | 'heading6' | 'title' | 'body' | 'caption';
 
 interface TextProps {
   variant?: TextVariant;
