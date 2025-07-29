@@ -8,6 +8,7 @@ import io.jsonwebtoken.security.SignatureException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
@@ -24,13 +25,26 @@ public class JwtTokenProvider {
     private final long refreshTokenValidityInMs;
 
     public JwtTokenProvider(
-            @Value("${jwt.secret:meali-jwt-secret-key-for-development-only-change-in-production}") String secret,
+            @Value("${jwt.secret}") String secret,  // 기본값 제거 - 반드시 설정 필요
             @Value("${jwt.access-token-validity:3600000}") long accessTokenValidityInMs,    // 1시간
             @Value("${jwt.refresh-token-validity:604800000}") long refreshTokenValidityInMs  // 7일
     ) {
+        // JWT 시크릿 유효성 검증
+        if (!StringUtils.hasText(secret)) {
+            throw new IllegalArgumentException("JWT secret cannot be null or empty. Please configure 'jwt.secret' property.");
+        }
+
+        // 시크릿 길이 검증 (최소 32자 권장)
+        if (secret.length() < 32) {
+            log.warn("JWT secret is shorter than recommended 32 characters. Current length: {}", secret.length());
+        }
+
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes());
         this.accessTokenValidityInMs = accessTokenValidityInMs;
         this.refreshTokenValidityInMs = refreshTokenValidityInMs;
+
+        log.info("JWT Token Provider initialized with access token validity: {}ms, refresh token validity: {}ms",
+                accessTokenValidityInMs, refreshTokenValidityInMs);
     }
 
     /**

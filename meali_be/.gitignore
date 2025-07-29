@@ -33,7 +33,7 @@ out/
 /nbdist/
 /.nb-gradle/
 
-
+.env
 application-secret.properties
 
 ### VS Code ###
