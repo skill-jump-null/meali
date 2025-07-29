@@ -1,12 +1,9 @@
-import Button from "@/components/atoms/Button";
-import Text from "@/components/atoms/Text";
+import Avatar from './components/atoms/Avatar';
 
 function App() {
   return (
     <>
-      <h1>Meali</h1>
-      <Button />
-      <Text variant="heading1" as="h1">Heading1 Example</Text>
+      <Avatar src="https://i1.sndcdn.com/artworks-000660272461-rmfvxq-t500x500.jpg" />
     </>
   );
 }

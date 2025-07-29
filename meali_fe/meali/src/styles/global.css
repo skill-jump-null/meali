@@ -27,8 +27,8 @@ a {
 
 button {
   cursor: pointer;
-  background: none;
-  border: none;
+  background: inherit;
+  border: inherit;
   padding: 0;
   font: inherit;
 }
