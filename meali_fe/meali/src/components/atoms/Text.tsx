@@ -2,7 +2,7 @@ import React from 'react';
 import clsx from 'clsx'; // 조건부 className 결합을 도와주는 유틸리티
 
 // Text 스타일 Variant 타입 정의
-type TextVariant =
+export type TextVariant =
   | 'heading1'
   | 'heading4'
   | 'heading6'
@@ -29,7 +29,7 @@ const variantStyles: Record<TextVariant, string> = {
 };
 
 // Text 컴포넌트 정의
-export const Text: React.FC<TextProps> = ({
+const Text: React.FC<TextProps> = ({
   variant = 'body',       // 기본 스타일은 body
   children,
   as: Component = 'span', // 기본 태그는 span
