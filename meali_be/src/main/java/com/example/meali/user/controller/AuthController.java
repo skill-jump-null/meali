@@ -37,6 +37,7 @@ public class AuthController {
     private final JwtTokenProvider jwtTokenProvider;
 
     // 자체 로그인
+    // ** -> 두 번 시도하면 500 에러생김
     @PostMapping("/signin")
     public ResponseEntity<ApiResponse<AuthResponse>> signin(@Valid @RequestBody SignInRequest request) {
         log.info("로그인 요청: email={}", request.getEmail());
