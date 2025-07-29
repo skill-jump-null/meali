@@ -35,5 +35,4 @@ const config: Config = {
   plugins: [forms, typography],
 };
 
-// font-sans, font-[Pretendard]
 export default config;
