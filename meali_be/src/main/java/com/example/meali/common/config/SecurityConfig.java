@@ -74,6 +74,17 @@ public class SecurityConfig {
                         exception.authenticationEntryPoint(jwtAuthenticationEntryPoint))
                 .authorizeHttpRequests(auth -> auth
 
+                        .requestMatchers(
+                        "/swagger-ui/**", 
+                                "/swagger-ui.html", 
+                                "/v3/api-docs/**",
+                                "/v3/api-docs",
+                                "/swagger-resources/**",
+                                "/webjars/**",
+                                "/favicon.ico",
+                                "/.well-known/**"  // 크롬 개발자 도구 관련
+                        ).permitAll()
+
                         // === 1. 인증 불필요 (All 권한) ===
                         .requestMatchers(
                                 "/api/auth/signin",              // 로그인
@@ -82,6 +93,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers("/test/**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/actuator/**").permitAll()
 
                         // === 2. 관리자 전용 (관리자 권한) ===
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -139,6 +151,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/rooms/*/problems").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/rooms/*/problems/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/rooms/*/problems/*/solution").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/rooms/*/problems/my-problems").authenticated()
 
                         // 화상회의 일반 기능
                         .requestMatchers("/api/rooms/*/meeting/enter").authenticated()

@@ -1,7 +1,14 @@
 import React from 'react';
 import clsx from 'clsx';
 
-export type TextVariant = 'heading1' | 'heading4' | 'heading6' | 'title' | 'body' | 'caption';
+// Text 스타일 Variant 타입 정의
+export type TextVariant =
+  | 'heading1'
+  | 'heading4'
+  | 'heading6'
+  | 'title'
+  | 'body'
+  | 'caption';
 
 interface TextProps {
   variant?: TextVariant;

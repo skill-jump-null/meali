@@ -99,33 +99,5 @@ public class UserInitializer implements DataInitializer {
 
 
         log.info("User 초기 데이터 삽입 완료");
-
-        // 멘토 생성
-        userRepository.save(User.builder()
-                .email("mentor1@example.com")
-                .password("1234")
-                .name("박멘토")
-                .phoneNumber("010-5555-6666")
-                .role("MENTOR")
-                .school("서울대학교")
-                .grade("3학년")
-                .build());
-
-        // 멘티 생성
-        userRepository.save(User.builder()
-                .email("mentee1@example.com")
-                .password("1234")
-                .name("최멘티")
-                .phoneNumber("010-7777-8888")
-                .parentId(parent.getId())
-                .school("강남중학교")
-                .grade("2학년")
-                .birth(LocalDate.of(2010, 3, 15))
-                .sex("F")
-                .teacherId(teacher.getId())
-                .role("MENTEE")
-                .build());
-
-        log.info("User 초기 데이터 삽입 완료");
     }
 }

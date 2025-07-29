@@ -1,0 +1,109 @@
+package com.example.meali.user.controller;
+
+import com.example.meali.common.response.ApiResponse;
+import com.example.meali.user.dto.request.auth.PasswordChangeRequest;
+import com.example.meali.user.dto.request.profile.AccountDeleteRequest;
+import com.example.meali.user.dto.request.profile.ProfileUpdateRequest;
+import com.example.meali.user.dto.response.auth.AuthResponse;
+import com.example.meali.user.dto.response.profile.MentoringInfoResponse;
+import com.example.meali.user.dto.response.profile.ProfileImageUploadResponse;
+import com.example.meali.user.dto.response.profile.ProfileUpdateResponse;
+import com.example.meali.user.dto.response.profile.UserProfileResponse;
+import com.example.meali.user.service.UserService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/users")
+@RequiredArgsConstructor
+public class UserController {
+
+
+    private final UserService userService;
+
+    // 현재 사용자 프로필 조회
+    @GetMapping("/profile")
+    public ResponseEntity<ApiResponse<UserProfileResponse>> getProfile(){
+        log.info("프로필 조회 요청");
+
+        UserProfileResponse response = userService.getUserProfile();
+        log.info("프로필 조회 성공: userId={}",response.getUser().getUserId());
+
+        return ResponseEntity.ok(
+                ApiResponse.success("프로필 조회 성공",response)
+        );
+    }
+
+    // 프로필 정보 수정
+    @PutMapping("/profile")
+    public ResponseEntity<ApiResponse<ProfileUpdateResponse>> updateProfile(@Valid @RequestBody ProfileUpdateRequest request) {
+        log.info("프로필 수정 요청");
+
+        ProfileUpdateResponse response = userService.updateProfile(request);
+        log.info("프로필 수정 성공: userId={}",response.getUser().getUserId());
+
+        return  ResponseEntity.ok(
+                ApiResponse.success("프로필 수정 성공",response)
+        );
+    }
+
+    // 프로필 이미지 업로드
+    @PostMapping("/profile/image")
+    public ResponseEntity<ApiResponse<ProfileImageUploadResponse>> uploadProfileImage(@RequestParam("image") MultipartFile image){
+        log.info("프로필 이미지 업로드 요청: fileName",
+                image != null ? image.getOriginalFilename() : "null");
+
+        ProfileImageUploadResponse response = userService.uploadProfileImage(image);
+        log.info("프로필 이미지 업로드 성공: imageUrl={}",response.getProfileImage());
+
+        return ResponseEntity.ok(
+                ApiResponse.success("프로필 이미지 업로드 성공",response)
+        );
+    }
+
+    // 비밀번호 변경
+    @PatchMapping("/password")
+    public ResponseEntity<ApiResponse<Object>> changePassword(@Valid @RequestBody PasswordChangeRequest request) {
+        log.info("비밀번호 변경 요청");
+
+        userService.changePassword(request);
+        log.info("비밀번호 변경 완료");
+
+         return ResponseEntity.ok(
+                 ApiResponse.success("비밀번호 변경 성공",null)
+         );
+    }
+
+    // 회원 탈퇴
+    @DeleteMapping("/account")
+    public ResponseEntity<ApiResponse<Object>> deleteAccount(
+            @Valid @RequestBody AccountDeleteRequest request) {
+        log.info("회원 탈퇴 요청");
+
+        userService.deleteAccount(request);
+        log.info("회원 탈퇴 완료");
+
+        return ResponseEntity.ok(
+                ApiResponse.success("회원 탈퇴 성공",null)
+        );
+    }
+
+    // 참가 중인 멘토링 조회
+    @GetMapping("/mentoring-info")
+    public ResponseEntity<ApiResponse<MentoringInfoResponse>> getMentoringInfo(){
+        log.info("멘토링 정보 조회 요청");
+
+        MentoringInfoResponse response = userService.getMentoringInfo();
+        log.info("멘토링 정보 조회 완료");
+
+        return ResponseEntity.ok(
+                ApiResponse.success("멘토링 정보 조회 성공",response)
+        );
+    }
+
+}

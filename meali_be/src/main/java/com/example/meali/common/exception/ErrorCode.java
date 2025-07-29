@@ -80,22 +80,20 @@ public enum ErrorCode {
     PROBLEM_008(HttpStatus.NOT_FOUND, "PROBLEM_008", "해설이 존재하지 않습니다."),
     PROBLEM_009(HttpStatus.BAD_REQUEST, "PROBLEM_009", "해설 내용은 필수입니다."),
     PROBLEM_010(HttpStatus.FORBIDDEN, "PROBLEM_010", "멘토만 해설을 수정할 수 있습니다."),
+    PROBLEM_011(HttpStatus.FORBIDDEN, "PROBLEM_011", "멘토만 해설 공개 설정을 변경할 수 있습니다."),
 
     /* ============================
-<<<<<<< meali_be/src/main/java/com/example/meali/common/exception/ErrorCode.java
-=======
        STUDYROOM (공부방 관련)
        ============================ */
-    STUDYROOM_001(HttpStatus.FORBIDDEN, "STUDYROOM_001", "공부방 멤버가 아닙니다."),
-    STUDYROOM_002(HttpStatus.NOT_FOUND, "STUDYROOM_002", "존재하지 않는 공부방입니다."),
-    STUDYROOM_003(HttpStatus.BAD_REQUEST, "STUDYROOM_003", "화상회의 참여자가 가득 찼습니다."),
-    STUDYROOM_004(HttpStatus.BAD_REQUEST, "STUDYROOM_004", "화상회의에 참여하지 않았습니다."),
-    STUDYROOM_005(HttpStatus.BAD_REQUEST, "STUDYROOM_005", "이미 화상회의를 나갔습니다."),
-    STUDYROOM_006(HttpStatus.FORBIDDEN, "STUDYROOM_006", "권한이 없습니다."),
-    STUDYROOM_007(HttpStatus.NOT_FOUND, "STUDYROOM_007", "대상이 화상회의에 없습니다."),
+    STUDYROOM_001(HttpStatus.FORBIDDEN,"STUDYROOM_001","공부방 멤버가 아닙니다."),
+    STUDYROOM_002(HttpStatus.NOT_FOUND,"STUDYROOM_002","존재하지 않는 공부방입니다."),
+    STUDYROOM_003(HttpStatus.BAD_REQUEST,"STUDYROOM_003","화상회의 참여자가 가득 찼습니다."),
+    STUDYROOM_004(HttpStatus.BAD_REQUEST,"STUDYROOM_004","화상회의에 참여하지 않았습니다."),
+    STUDYROOM_005(HttpStatus.BAD_REQUEST,"STUDYROOM_005","이미 화상회의를 나갔습니다."),
+    STUDYROOM_006(HttpStatus.FORBIDDEN,"STUDYROOM_006","권한이 없습니다."),
+    STUDYROOM_007(HttpStatus.NOT_FOUND,"STUDYROOM_007","대상이 화상회의에 없습니다."),
 
     /* ============================
->>>>>>> meali_be/src/main/java/com/example/meali/common/exception/ErrorCode.java
        SCREEN (화면 공유 관련)
        ============================ */
     SCREEN_001(HttpStatus.BAD_REQUEST, "SCREEN_001", "유효하지 않은 좌표입니다."),

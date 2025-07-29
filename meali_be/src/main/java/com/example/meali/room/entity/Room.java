@@ -7,6 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
+import com.example.meali.problem.entity.RoomProblem;
 
 @Entity
 @Table(name = "room")
@@ -37,6 +38,9 @@ public class Room {
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<RoomMember> members = new HashSet<>();
 
+    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<RoomProblem> roomProblems = new HashSet<>();
+
     public void addMember(RoomMember member) {
         members.add(member);
         member.setRoom(this);
@@ -46,5 +50,14 @@ public class Room {
     public void removeMember(RoomMember member) {
         members.remove(member);
         this.participantCount = members.size();
+    }
+
+    public void addRoomProblem(RoomProblem roomProblem) {
+        roomProblems.add(roomProblem);
+        roomProblem.setRoom(this);
+    }
+
+    public void removeRoomProblem(RoomProblem roomProblem) {
+        roomProblems.remove(roomProblem);
     }
 }

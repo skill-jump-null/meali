@@ -266,9 +266,32 @@ public class UserService {
         if (userId == null || userId.trim().isEmpty()) {
             throw new CustomException(ErrorCode.USER_001);
         }
+        return getUserById(userId);
+    }
 
+    /**
+     * 사용자 ID로 사용자 조회
+     */
+    public User getUserById(String userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_001));
+    }
+
+    /**
+     * 사용자 권한 확인 (멘토인지 확인)
+     */
+    public void validateMentorRole(String userId) {
+        User user = getUserById(userId);
+        if (!"MENTOR".equals(user.getRole())) {
+            throw new CustomException(ErrorCode.PROBLEM_003);
+        }
+    }
+
+    /**
+     * 사용자 존재 여부 확인
+     */
+    public boolean existsById(String userId) {
+        return userRepository.existsById(userId);
     }
 
     // 프로필 조회용 사용자 정보 생성
@@ -509,6 +532,4 @@ public class UserService {
                 menteeInfos
         );
     }
-
-
 }
