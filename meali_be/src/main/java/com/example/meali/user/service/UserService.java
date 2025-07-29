@@ -266,6 +266,7 @@ public class UserService {
         if (userId == null || userId.trim().isEmpty()) {
             throw new CustomException(ErrorCode.USER_001);
         }
+        return getUserById(userId);
     }
 
     /**
