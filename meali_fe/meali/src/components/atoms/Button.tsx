@@ -24,7 +24,7 @@ const baseStyles =
 
 const variantStyles: Record<ButtonVariant, string> = {
   default:
-    'bg-white border border-primar text-primary hover:bg-tertiary hover:border-tertiary',
+    'bg-white border border-primary text-primary hover:bg-tertiary hover:border-tertiary',
   filled:
     'bg-primary hover:bg-gray-300 text-white hover:bg-primaryDark hover:border-primaryDark',
 };
