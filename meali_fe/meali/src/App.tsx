@@ -1,11 +1,7 @@
-import Avatar from './components/atoms/Avatar';
+import IconText from './components/molecules/IconText';
 
 function App() {
-  return (
-    <>
-      <h1>Meali</h1>
-    </>
-  );
+  return <></>;
 }
 
 export default App;
