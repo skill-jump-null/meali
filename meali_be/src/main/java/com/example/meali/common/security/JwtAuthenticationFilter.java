@@ -26,18 +26,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+        String path = request.getRequestURI();
+        
+        // Swagger 관련 경로들은 JWT 필터링 제외
+        return path.startsWith("/swagger-ui") ||
+               path.startsWith("/v3/api-docs") ||
+               path.equals("/swagger-ui.html") ||
+               path.startsWith("/swagger-resources") ||
+               path.startsWith("/webjars") ||
+               path.equals("/favicon.ico") ||
+               path.startsWith("/.well-known") ||
+               path.startsWith("/test/");  // 기존 테스트 경로도 여기로 이동
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
         String requestURI = request.getRequestURI();
         log.debug("=== JWT Filter 시작 - URI: {} ===", requestURI);
-
-        // /test/ 경로는 JWT 검증 제외
-        if (requestURI.startsWith("/test/")) {
-            log.debug("테스트 경로 - JWT 검증 건너뛰기: {}", requestURI);
-            filterChain.doFilter(request, response);
-            return;
-        }
 
         try {
             String bearerToken = request.getHeader("Authorization");

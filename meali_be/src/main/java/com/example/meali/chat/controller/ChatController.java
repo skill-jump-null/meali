@@ -4,6 +4,8 @@ import com.example.meali.chat.dto.request.SendChatMessageRequest;
 import com.example.meali.chat.dto.response.*;
 import com.example.meali.chat.service.ChatService;
 import com.example.meali.common.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 
+@Tag(name = "채팅", description = "채팅 관련 API")
 @RestController
 @RequestMapping("/api/rooms/{roomId}/chats")
 @RequiredArgsConstructor
@@ -18,6 +21,7 @@ public class ChatController {
 
     private final ChatService chatService;
 
+    @Operation(summary = "채팅 목록 조회", description = "방의 채팅 메시지 목록을 조회합니다.")
     @GetMapping
     public ResponseEntity<ApiResponse<ChatListResponse>> getChatList(
             @PathVariable String roomId,
@@ -32,6 +36,7 @@ public class ChatController {
         return ResponseEntity.ok(ApiResponse.success("채팅 목록 조회 성공", response));
     }
 
+    @Operation(summary = "채팅 메시지 전송", description = "방에 새로운 채팅 메시지를 전송합니다.")
     @PostMapping
     public ResponseEntity<ApiResponse<ChatMessageResponse>> sendMessage(
             @PathVariable String roomId,
@@ -45,6 +50,7 @@ public class ChatController {
                 .body(ApiResponse.success("채팅 전송 성공", response));
     }
 
+    @Operation(summary = "채팅 검색", description = "키워드로 채팅 메시지를 검색합니다.")
     @GetMapping("/search")
     public ResponseEntity<ApiResponse<ChatSearchResponse>> searchChats(
             @PathVariable String roomId,
@@ -60,6 +66,7 @@ public class ChatController {
         return ResponseEntity.ok(ApiResponse.success("채팅 검색 성공", response));
     }
 
+    @Operation(summary = "날짜별 채팅 조회", description = "특정 날짜의 채팅 메시지를 조회합니다.")
     @GetMapping("/date/{date}")
     public ResponseEntity<ApiResponse<ChatDateResponse>> searchChatsByDate(
             @PathVariable String roomId,
@@ -74,6 +81,7 @@ public class ChatController {
         return ResponseEntity.ok(ApiResponse.success("채팅 검색 성공", response));
     }
 
+    @Operation(summary = "채팅 읽음 상태 업데이트", description = "채팅 읽음 상태를 업데이트합니다.")
     @PutMapping("/read-status")
     public ResponseEntity<ApiResponse<ChatReadUpdateResponse>> updateChatReadStatus(
             @PathVariable String roomId,

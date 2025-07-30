@@ -24,6 +24,7 @@ const config: Config = {
         primaryDark: '#6D28D9',
         tertiary: '#EDE9FE',
         secondary: '#FF7830',
+        secondaryDark: '#E34F00',
         secondaryLight: '#FFF8F4',
         stroke: '#CED4DA',
         text: {
