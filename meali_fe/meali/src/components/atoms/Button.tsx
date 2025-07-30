@@ -7,9 +7,9 @@ export type ButtonWeight = 'regular' | 'medium' | 'semibold' | 'bold';
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  weight?: ButtonWeight;
+  buttonVariant?: ButtonVariant;
+  buttonSize?: ButtonSize;
+  buttonWeight?: ButtonWeight;
   className?: string;
 }
 
@@ -43,9 +43,9 @@ const weightStyles: Record<ButtonWeight, string> = {
 };
 
 const Button: React.FC<ButtonProps> = ({
-  variant = 'default',
-  size =    'md',
-  weight =  'medium',
+  buttonVariant: variant = 'default',
+  buttonSize: size =    'md',
+  buttonWeight: weight =  'medium',
   className,
   children,
   ...props
