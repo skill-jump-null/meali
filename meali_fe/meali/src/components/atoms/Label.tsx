@@ -4,7 +4,7 @@ import clsx from 'clsx';
 export type LabelWeight = 'regular' | 'medium';
 
 export interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
-  weight?: LabelWeight;
+  labelWeight?: LabelWeight;
   className?: string;
   children: React.ReactNode;
 }
@@ -15,9 +15,14 @@ const weightStyles: Record<LabelWeight, string> = {
   medium: 'font-medium',
 };
 
-const Label: React.FC<LabelProps> = ({ weight = 'regular', className, children, ...props }) => {
+const Label: React.FC<LabelProps> = ({
+  labelWeight = 'regular',
+  className,
+  children,
+  ...props
+}) => {
   return (
-    <label className={clsx(baseStyles, weightStyles[weight], className)} {...props}>
+    <label className={clsx(baseStyles, weightStyles[labelWeight], className)} {...props}>
       {children}
     </label>
   );

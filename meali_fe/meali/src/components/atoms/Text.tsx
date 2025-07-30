@@ -5,7 +5,7 @@ import clsx from 'clsx';
 export type TextVariant = 'heading1' | 'heading4' | 'heading6' | 'title' | 'body' | 'caption';
 
 interface TextProps {
-  variant?: TextVariant;
+  textVariant?: TextVariant;
   children: React.ReactNode;
   as?: React.ElementType;
   className?: string;
@@ -21,12 +21,12 @@ const variantStyles: Record<TextVariant, string> = {
 };
 
 export const Text: React.FC<TextProps> = ({
-  variant = 'body',
+  textVariant = 'body',
   children,
   as: Component = 'span',
   className,
 }) => {
-  return <Component className={clsx(variantStyles[variant], className)}>{children}</Component>;
+  return <Component className={clsx(variantStyles[textVariant], className)}>{children}</Component>;
 };
 
 export default Text;
