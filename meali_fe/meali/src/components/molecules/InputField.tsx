@@ -52,7 +52,7 @@ const InputField: React.FC<InputFieldProps> = ({
         {...inputProps}
       />
 
-      {/* 설명 혹은 에러 메시지 영역 */}
+      {/* 하단 메시지 (에러 또는 도움말) */}
       {(errorText || helperText) && (
         <Text
           textVariant={textVariant}
