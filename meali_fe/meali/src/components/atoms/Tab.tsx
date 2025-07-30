@@ -15,7 +15,7 @@ const baseStyles =
 
 const variantStyles: Record<TabVariant, string> = {
   default:
-    'bg-white border border-b-0 border-primary text-primary focus:bg-primary focus:text-white hover:bg-tertiary hover:border-tertiary',
+    'bg-white border border-b-0 border-primary text-primary hover:bg-tertiary hover:border-tertiary',
   filled:
     'bg-secondary border border-b-0 border-secondary text-white hover:bg-secondaryDark hover:border-secondaryDark',
 };
