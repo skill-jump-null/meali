@@ -35,8 +35,13 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
     );
   }
   return (
-    <div className={clsx(baseStyles)}>
-      <Avatar avatarName={avatarName} avatarAlt={avatarAlt} avatarSrc={avatarSrc} />
+    <div className="gap-[10px]">
+      <Avatar
+        avatarName={avatarName}
+        avatarAlt={avatarAlt}
+        avatarSrc={avatarSrc}
+        className="mb-2"
+      />
       <Text textVariant="title">{nameText}</Text>
     </div>
   );
