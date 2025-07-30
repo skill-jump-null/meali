@@ -53,8 +53,8 @@ const IconButton: React.FC<IconButtonProps> = ({
 
   return (
     <Button
-      variant={buttonVariant}
-      size={buttonSize}
+      buttonVariant={buttonVariant}
+      buttonSize={buttonSize}
       className={clsx('!w-auto', paddingClass, className)}
       {...props}
     >

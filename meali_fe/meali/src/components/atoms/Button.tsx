@@ -5,26 +5,22 @@ export type ButtonVariant = 'default' | 'filled';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type ButtonWeight = 'regular' | 'medium' | 'semibold' | 'bold';
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   buttonVariant?: ButtonVariant;
   buttonSize?: ButtonSize;
   buttonWeight?: ButtonWeight;
   className?: string;
 }
 
-const baseStyles =
-  [
-    'inline-flex items-center justify-center rounded-md',
-    'transition-transform duration-150 ease-in-out',
-    'hover:-translate-y-[2px] hover:shadow-lg',
-  ].join(' ');
+const baseStyles = [
+  'inline-flex items-center justify-center rounded-md',
+  'transition-transform duration-150 ease-in-out',
+  'hover:-translate-y-[2px] hover:shadow-lg',
+].join(' ');
 
 const variantStyles: Record<ButtonVariant, string> = {
-  default:
-    'bg-white border border-primary text-primary hover:bg-tertiary hover:border-tertiary',
-  filled:
-    'bg-primary hover:bg-gray-300 text-white hover:bg-primaryDark hover:border-primaryDark',
+  default: 'bg-white border border-primary text-primary hover:bg-tertiary hover:border-tertiary',
+  filled: 'bg-primary hover:bg-gray-300 text-white hover:bg-primaryDark hover:border-primaryDark',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
@@ -32,22 +28,22 @@ const sizeStyles: Record<ButtonSize, string> = {
   sm: 'px-4   text-sm   py-1',
   md: 'px-10  text-base py-1.5',
   lg: 'px-16  text-lg   py-2',
-  xl: 'px-20  text-xl   py-3'
+  xl: 'px-20  text-xl   py-3',
 };
 
 const weightStyles: Record<ButtonWeight, string> = {
-  regular:  'font-normal',
-  medium:   'font-medium',
+  regular: 'font-normal',
+  medium: 'font-medium',
   semibold: 'font-semibold',
-  bold:     'font-bold',
+  bold: 'font-bold',
 };
 
 const Button: React.FC<ButtonProps> = ({
   buttonVariant: variant = 'default',
-  buttonSize: size =    'md',
-  buttonWeight: weight =  'medium',
-  className,
+  buttonSize: size = 'md',
+  buttonWeight: weight = 'medium',
   children,
+  className,
   ...props
 }) => {
   return (
@@ -57,7 +53,7 @@ const Button: React.FC<ButtonProps> = ({
         variantStyles[variant],
         sizeStyles[size],
         weightStyles[weight],
-        className
+        className,
       )}
       {...props}
     >
