@@ -17,9 +17,7 @@ const baseStyles =
   [
     'inline-flex items-center justify-center rounded-md',
     'transition-transform duration-150 ease-in-out',
-    'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
     'hover:-translate-y-[2px] hover:shadow-lg',
-    'active:translate-y-0 active:shadow',
   ].join(' ');
 
 const variantStyles: Record<ButtonVariant, string> = {
