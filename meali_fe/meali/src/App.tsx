@@ -1,5 +1,3 @@
-import IconText from './components/molecules/IconText';
-
 function App() {
   return <></>;
 }
