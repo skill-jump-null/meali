@@ -2,7 +2,6 @@ import React from 'react';
 import clsx from 'clsx';
 
 export type InputVariant = 'defaultText' | 'checkboxRadio';
-export type typeVariant = 'text' | 'email' | 'password' | 'tel' | 'search' | 'date' | 'radio' | 'file';
 // export type placeholderVariant = 'text' | 'email' | 'password' | 'tel' | 'search' | 'date' | 'radio' | 'file';
 // placeholder를 type 별로 나누느게 좋은 생각이 아닌 것 같음... 그냥 placeholder 속성으로 제어
 
