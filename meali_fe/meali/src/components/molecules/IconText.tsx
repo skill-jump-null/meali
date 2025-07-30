@@ -4,8 +4,8 @@ import Icon, { IconName, IconSize, IconWeight } from '../atoms/Icon';
 import Text, { TextVariant } from '../atoms/Text';
 
 export interface IconTextProps {
-  icon: IconName;
-  text: string;
+  iconName: IconName;
+  textChildren: string;
   iconSize?: IconSize; // 아이콘 크기
   iconWeight?: IconWeight; // 아이콘 굵기
   textVariant?: TextVariant; // 텍스트 스타일
@@ -29,8 +29,8 @@ const alignStyles = {
 
 // IconText 기본 스타일은 Title에 맞춰 놓음
 const IconText: React.FC<IconTextProps> = ({
-  icon,
-  text,
+  iconName,
+  textChildren,
   iconSize = 'lg',
   iconWeight = 'bold',
   textVariant = 'heading6',
@@ -40,8 +40,8 @@ const IconText: React.FC<IconTextProps> = ({
 }) => {
   return (
     <div className={clsx('flex flex-row', gapStyles[gap], alignStyles[align], className)}>
-      <Icon name={icon} size={iconSize} weight={iconWeight} />
-      <Text variant={textVariant}>{text}</Text>
+      <Icon iconName={iconName} iconSize={iconSize} iconWeight={iconWeight} />
+      <Text textVariant={textVariant}>{textChildren}</Text>
     </div>
   );
 };

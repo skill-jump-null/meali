@@ -4,9 +4,9 @@ import Button, { ButtonVariant, ButtonSize } from '../atoms/Button';
 import Icon, { IconName, IconWeight } from '../atoms/Icon';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: IconName;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
+  iconName: IconName;
+  buttonVariant?: ButtonVariant;
+  buttonSize?: ButtonSize;
   iconWeight?: IconWeight;
   className?: string;
   children?: React.ReactNode;
@@ -40,26 +40,26 @@ const iconTextPadding: Record<ButtonSize, string> = {
 };
 
 const IconButton: React.FC<IconButtonProps> = ({
-  icon,
-  variant = 'filled', // 기본 variant는 'filled'
-  size = 'lg', // 기본 크기는 'lg'
+  iconName,
+  buttonVariant = 'filled', // 기본 variant는 'filled'
+  buttonSize = 'lg', // 기본 크기는 'lg'
   iconWeight = 'normal',
   className,
   children,
   ...props
 }) => {
   // 텍스트 유무에 따라 패딩 결정
-  const paddingClass = children ? iconTextPadding[size] : iconOnlyPadding[size];
+  const paddingClass = children ? iconTextPadding[buttonSize] : iconOnlyPadding[buttonSize];
 
   return (
     <Button
-      variant={variant}
-      size={size}
+      variant={buttonVariant}
+      size={buttonSize}
       className={clsx('!w-auto', paddingClass, className)}
       {...props}
     >
       <div className={clsx('flex items-center', children && 'gap-2')}>
-        <Icon name={icon} size={iconSizeMap[size]} weight={iconWeight} />
+        <Icon iconName={iconName} iconSize={iconSizeMap[buttonSize]} iconWeight={iconWeight} />
         {children}
       </div>
     </Button>

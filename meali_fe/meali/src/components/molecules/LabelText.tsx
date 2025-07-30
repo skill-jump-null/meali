@@ -4,8 +4,8 @@ import Label, { LabelWeight } from '../atoms/Label';
 import Text, { TextVariant } from '../atoms/Text';
 
 export interface LabelTextProps {
-  label: string;
-  text: string;
+  labelChildren: string;
+  textChildren: string;
   labelWeight?: LabelWeight;
   textVariant?: TextVariant;
   direction?: 'horizontal' | 'vertical';
@@ -35,8 +35,8 @@ const alignStyles = {
 };
 
 const LabelText: React.FC<LabelTextProps> = ({
-  label,
-  text,
+  labelChildren,
+  textChildren,
   labelWeight = 'regular',
   textVariant = 'body',
   direction = 'horizontal', // 기본 방향 '가로', 정렬은 'center'
@@ -45,7 +45,7 @@ const LabelText: React.FC<LabelTextProps> = ({
   className,
   labelProps,
 }) => {
-  // 방향에 따른 기본 정렬 설정([가로,센터], [세로,시작])
+  // 방향에 따른 기본 정렬 설정([가로,센터], [세로,시작 ])
   const defaultAlign = direction === 'horizontal' ? 'center' : 'start';
   const finalAlign = align || defaultAlign;
   // 방향에 따른 flex-direction 및 간격 클래스 설정
@@ -54,10 +54,10 @@ const LabelText: React.FC<LabelTextProps> = ({
 
   return (
     <div className={clsx('flex', flexDirection, gapClass, alignStyles[finalAlign], className)}>
-      <Label weight={labelWeight} {...labelProps}>
-        {label}
+      <Label labelWeight={labelWeight} {...labelProps}>
+        {labelChildren}
       </Label>
-      <Text variant={textVariant}>{text}</Text>
+      <Text textVariant={textVariant}>{textChildren}</Text>
     </div>
   );
 };

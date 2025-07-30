@@ -5,8 +5,8 @@ import Icon, { IconName } from './Icon';
 export type TabVariant = 'default' | 'filled';
 
 export interface TabProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: IconName;
-  variant?: TabVariant;
+  iconName: IconName;
+  tabVariant?: TabVariant;
   className?: string;
 }
 
@@ -20,10 +20,16 @@ const variantStyles: Record<TabVariant, string> = {
     'bg-secondary border border-b-0 border-secondary text-white hover:bg-secondaryDark hover:border-secondaryDark',
 };
 
-const Tab: React.FC<TabProps> = ({ icon, variant = 'default', className, children, ...props }) => {
+const Tab: React.FC<TabProps> = ({
+  iconName,
+  tabVariant = 'default',
+  className,
+  children,
+  ...props
+}) => {
   return (
-    <button className={clsx(baseStyles, variantStyles[variant], className)} {...props}>
-      {icon && <Icon name={icon} size="md" className="mr-2" />}
+    <button className={clsx(baseStyles, variantStyles[tabVariant], className)} {...props}>
+      {iconName && <Icon iconName={iconName} iconSize="md" className="mr-2" />}
       {children}
     </button>
   );

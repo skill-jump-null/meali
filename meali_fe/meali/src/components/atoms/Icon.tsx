@@ -7,9 +7,9 @@ export type IconSize = 'sm' | 'md' | 'lg';
 export type IconWeight = 'light' | 'normal' | 'bold';
 
 export interface IconProps {
-  name: IconName;
-  size?: IconSize;
-  weight?: IconWeight;
+  iconName: IconName;
+  iconSize?: IconSize;
+  iconWeight?: IconWeight;
   className?: string;
 }
 
@@ -25,14 +25,21 @@ const weightStyles: Record<IconWeight, string> = {
   bold: 'stroke-3',
 };
 
-const Icon: React.FC<IconProps> = ({ name, size = 'md', weight = 'normal', className }) => {
-  const IconComponent = HeroIcons[name] as React.ComponentType<{ className?: string }>;
+const Icon: React.FC<IconProps> = ({
+  iconName,
+  iconSize = 'md',
+  iconWeight = 'normal',
+  className,
+}) => {
+  const IconComponent = HeroIcons[iconName] as React.ComponentType<{ className?: string }>;
 
   if (!IconComponent) {
     return null;
   }
 
-  return <IconComponent className={clsx(sizeStyles[size], weightStyles[weight], className)} />;
+  return (
+    <IconComponent className={clsx(sizeStyles[iconSize], weightStyles[iconWeight], className)} />
+  );
 };
 
 export default Icon;
