@@ -50,7 +50,7 @@ const GuardianInfoForm: React.FC<GuardianInfoFormProps> = ({
         />
         <InputField
           labelText="관계"
-          inputPlaceholder="관계를 작성하세요"
+          inputPlaceholder="관계"
           inputProps={{
             value: formData.relationship,
             onChange: handleInputChange('relationship'),
