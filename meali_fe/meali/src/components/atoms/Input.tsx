@@ -5,8 +5,8 @@ export type InputVariant = 'defaultText' | 'checkboxRadio';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   inputVariant?: InputVariant;
-  inputPlaceholder?: string;
-  inputType?: string;
+  placeholder?: string;
+  type?: string;
   className?: string;
 }
 
@@ -23,12 +23,12 @@ const variantStyles: Record<InputVariant, string> = {
 const Input: React.FC<InputProps> = ({
   inputVariant = 'defaultText',
   inputPlaceholder = 'default placeholder',
-  inputType = 'text',
+  type = 'text',
   className,
   ...props
 }) => (
   <input
-    type={inputType}
+    type={type}
     placeholder={inputPlaceholder}
     className={clsx(baseStyles, variantStyles[inputVariant], className)}
     {...props}

@@ -1,0 +1,59 @@
+import React from 'react';
+import clsx from 'clsx';
+import Input from '../atoms/Input';
+import Button from '../atoms/Button';
+
+export interface InputButtonProps {
+  // Input props
+  inputVariant?: 'defaultText' | 'checkboxRadio';
+  inputPlaceholder?: string;
+  type?: string;
+  inputClassName?: string;
+  // Button props
+  buttonVariant?: 'default' | 'filled';
+  buttonSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  buttonWeight?: 'regular' | 'medium' | 'semibold' | 'bold';
+  buttonChildren?: React.ReactNode;
+  buttonClassName?: string;
+  // Common props
+  className?: string;
+}
+
+const baseStyles = 'flex items-center gap-2';
+
+const InputButton: React.FC<InputButtonProps> = ({
+  // Input props
+  inputVariant = 'defaultText',
+  inputPlaceholder = 'Enter text...',
+  type = 'text',
+  inputClassName,
+  // Button props
+  buttonVariant = 'default',
+  buttonSize = 'md',
+  buttonWeight = 'medium',
+  buttonChildren = 'Submit',
+  buttonClassName,
+  // InputButton props
+  className,
+}) => {
+  return (
+    <div className={clsx(baseStyles, className)}>
+      <Input
+        inputVariant={inputVariant}
+        inputPlaceholder={inputPlaceholder}
+        type={type}
+        className={inputClassName}
+      />
+      <Button
+        buttonVariant={buttonVariant}
+        buttonSize={buttonSize}
+        buttonWeight={buttonWeight}
+        className={buttonClassName}
+      >
+        {buttonChildren}
+      </Button>
+    </div>
+  );
+};
+
+export default InputButton;
