@@ -15,7 +15,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 const baseStyles = [
   'inline-flex items-center justify-center rounded-md',
   'transition-transform duration-150 ease-in-out',
-  'hover:-translate-y-[2px] hover:shadow-lg',
+  'hover:-translate-y-[1px]',
 ].join(' ');
 
 const variantStyles: Record<ButtonVariant, string> = {
