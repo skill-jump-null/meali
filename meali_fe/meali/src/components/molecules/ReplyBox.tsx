@@ -21,7 +21,10 @@ const ReplyBox: React.FC<ReplyBoxProps> = ({
   onClick,
 }) => {
   return (
-    <div className={clsx('flex items-center gap-2 p-3', className)} onClick={onClick}>
+    <div
+      className={clsx('flex items-center gap-2 p-3 w-full max-w-full overflow-hidden', className)}
+      onClick={onClick}
+    >
       {/* 답글 아이콘 */}
       <Icon
         iconName={iconName}
@@ -31,16 +34,21 @@ const ReplyBox: React.FC<ReplyBoxProps> = ({
       />
 
       {/* 답글 텍스트 */}
-      <div className="flex items-center gap-2">
-        <Text textVariant={textVariant} className="text-text-secondary">
+      <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden w-full max-w-full">
+        <Text
+          textVariant={textVariant}
+          className="text-text-secondary whitespace-nowrap flex-shrink-0"
+        >
           {replyToText}
         </Text>
-        <Text textVariant={textVariant} className="text-text-secondary">
+        <Text textVariant={textVariant} className="text-text-secondary flex-shrink-0">
           |
         </Text>
-        <Text textVariant={textVariant} className="text-text-primary">
-          {contentText}
-        </Text>
+        <div className="min-w-0 flex-1 overflow-hidden w-0">
+          <Text textVariant="body" as="div" className="text-text-primary truncate block w-full">
+            {contentText}
+          </Text>
+        </div>
       </div>
     </div>
   );
