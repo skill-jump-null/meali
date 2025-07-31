@@ -10,8 +10,9 @@ export interface MyChatBoxProps {
   myChatTimestamp: string;
   textVariant?: TextVariant;
   onDelete?: (myChatId: string) => void;
+  onReply?: (myChatId: string) => void;
+  // 답글 대상 정보
   reply?: {
-    // 답글 대상 정보
     replyName: string;
     replyContent: string;
   };
@@ -24,6 +25,7 @@ const MyChatBox: React.FC<MyChatBoxProps> = ({
   myChatTimestamp,
   textVariant = 'body',
   onDelete,
+  onReply,
   reply,
   className,
 }) => {
@@ -32,6 +34,12 @@ const MyChatBox: React.FC<MyChatBoxProps> = ({
   const handleDeleteClick = () => {
     if (onDelete) {
       onDelete(myChatId);
+    }
+  };
+
+  const handleReplyClick = () => {
+    if (onReply) {
+      onReply(myChatId);
     }
   };
 
@@ -64,7 +72,7 @@ const MyChatBox: React.FC<MyChatBoxProps> = ({
         </Text>
       </div>
 
-      {/* 시간 표시 / 삭제 버튼 */}
+      {/* 시간 표시 / 삭제 버튼 / 답글 버튼 */}
       <div className="flex items-center min-w-[60px] justify-center mb-3">
         {/* 시간 (호버하지 않을 때) */}
         {!isHovered && (
@@ -73,18 +81,35 @@ const MyChatBox: React.FC<MyChatBoxProps> = ({
           </Text>
         )}
 
-        {/* 삭제 버튼 (호버할 때) */}
+        {/* 버튼들 (호버할 때) */}
         {isHovered && (
-          <button
-            onClick={handleDeleteClick}
-            className="p-1 rounded hover:bg-gray transition-colors"
-          >
-            <Icon
-              iconName="TrashIcon"
-              iconSize="sm"
-              className="text-text-secondary hover:text-text-primary transition-colors"
-            />
-          </button>
+          <div className="flex items-center gap-1">
+            {/* 답글 버튼 */}
+            <button
+              onClick={handleReplyClick}
+              className="p-1 rounded hover:bg-gray transition-colors"
+              aria-label="답글"
+            >
+              <Icon
+                iconName="ArrowUturnLeftIcon"
+                iconSize="sm"
+                className="text-text-secondary hover:text-text-primary transition-colors"
+              />
+            </button>
+
+            {/* 삭제 버튼 */}
+            <button
+              onClick={handleDeleteClick}
+              className="p-1 rounded hover:bg-gray transition-colors"
+              aria-label="삭제"
+            >
+              <Icon
+                iconName="TrashIcon"
+                iconSize="sm"
+                className="text-text-secondary hover:text-text-primary transition-colors"
+              />
+            </button>
+          </div>
         )}
       </div>
     </div>
