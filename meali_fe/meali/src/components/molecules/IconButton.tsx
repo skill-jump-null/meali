@@ -6,10 +6,10 @@ import Text, { TextVariant } from '../atoms/Text';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   iconName: IconName;
+  iconWeight?: IconWeight;
   buttonVariant?: ButtonVariant;
   buttonSize?: ButtonSize;
   buttonJustify?: ButtonJustify;
-  iconWeight?: IconWeight;
   textVariant?: TextVariant;
   rightTextVariant?: TextVariant;
   className?: string;
@@ -69,10 +69,10 @@ const IconButton: React.FC<IconButtonProps> = ({
       buttonVariant={buttonVariant}
       buttonSize={buttonSize}
       buttonJustify={buttonJustify}
-      className={clsx('!w-auto', paddingClass, className)}
+      className={clsx('!w-full', paddingClass, className)}
       {...props}
     >
-      <div className="flex items-center justify-between w-full gap-8">
+      <div className="flex items-center justify-between w-full">
         {/* 왼쪽: 아이콘 + 텍스트 */}
         <div className={clsx('flex items-center', children && 'gap-2')}>
           <Icon iconName={iconName} iconSize={iconSizeMap[buttonSize]} iconWeight={iconWeight} />

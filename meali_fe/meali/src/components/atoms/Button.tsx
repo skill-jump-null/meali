@@ -19,7 +19,7 @@ const baseStyles = 'inline-flex items-center rounded-md transition-colors durati
 const variantStyles: Record<ButtonVariant, string> = {
   default: 'bg-white border border-primary text-primary hover:bg-tertiary hover:border-transparent',
   filled: 'bg-primary text-white hover:bg-primaryDark',
-  ghost: 'bg-transparent text-gray-600 hover:bg-gray',
+  ghost: 'bg-transparent text-gray-600 hover:bg-gray border-0',
 };
 
 const justifyStyles: Record<ButtonJustify, string> = {
