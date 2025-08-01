@@ -8,6 +8,8 @@ import com.example.meali.user.dto.response.auth.AuthResponse;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.service.AuthService;
 import com.example.meali.user.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,11 +27,12 @@ import java.time.LocalDate;
  * 관리자 전용 사용자 관리 API Controller
  * - 관리자 권한으로 회원가입 처리
  */
+@Tag(name = "관리자", description = "관리자 전용 API")
 @Slf4j
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+//@PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
     private final AuthService authService;
@@ -37,6 +40,7 @@ public class AdminController {
     private final PasswordEncoder passwordEncoder;
 
     // 관리자 권한 회원가입
+    @Operation(summary = "관리자 회원가입", description = "관리자 권한으로 새로운 사용자를 등록합니다.")
     @PostMapping("/users/signup")
     public ResponseEntity<ApiResponse<AuthResponse>> createUser(@Valid @RequestBody SignUpRequest request) {
         log.info("회원가입 요청: email={}, role={}", request.getEmail(),request.getRole());

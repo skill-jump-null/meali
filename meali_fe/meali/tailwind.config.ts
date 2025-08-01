@@ -21,8 +21,10 @@ const config: Config = {
         gray: '#F3F4F6',
         red: '#F23030',
         primary: '#8646F4',
+        primaryDark: '#6D28D9',
         tertiary: '#EDE9FE',
         secondary: '#FF7830',
+        secondaryDark: '#E34F00',
         secondaryLight: '#FFF8F4',
         stroke: '#CED4DA',
         text: {

@@ -27,5 +27,5 @@ public interface RoomProblemRepository extends JpaRepository<RoomProblem, String
     List<Problem> findProblemsByRoomId(@Param("roomId") String roomId);
 
     @Query("SELECT rp.problem FROM RoomProblem rp WHERE rp.room.id = :roomId AND rp.problem.id = :problemId")
-    Optional<com.example.meali.problem.entity.Problem> findProblemByRoomIdAndProblemId(@Param("roomId") String roomId, @Param("problemId") String problemId);
+    Optional<Problem> findProblemByRoomIdAndProblemId(@Param("roomId") String roomId, @Param("problemId") String problemId);
 } 
