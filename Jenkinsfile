@@ -2,6 +2,7 @@ pipeline {
     agent any
     
     environment {
+        WORKSPACE_DIR = env.WORKSPACE
         PROJECT_DIR = '/home/ubuntu/app'
         BACKUP_DIR = '/home/ubuntu/backup'
         COMPOSE_FILE = 'docker-compose.prod.yml'
@@ -13,13 +14,10 @@ pipeline {
         stage('🔍 Checkout') {
             steps {
                 echo '=== Git Checkout ==='
-                dir("${PROJECT_DIR}") {
-                    script {
-                        sh 'pwd && ls -la'
-                        sh 'git status'
-                        sh 'git pull origin master'
-                        echo 'Git pull completed successfully'
-                    }
+                script {
+                    sh 'pwd && ls -la'
+                    sh 'git status'
+                    echo 'Git checkout completed - using Jenkins workspace'
                 }
             }
         }
@@ -27,7 +25,7 @@ pipeline {
         stage('🏗️ Build') {
             steps {
                 echo '=== Gradle Build ==='
-                dir("${PROJECT_DIR}/meali_be") {
+                dir("meali_be") {
                     script {
                         sh 'pwd && ls -la'
                         sh './gradlew clean build -x test'
@@ -62,7 +60,7 @@ pipeline {
         stage('🔄 Blue-Green Deploy') {
             steps {
                 echo '=== Blue-Green Deployment ==='
-                dir("${PROJECT_DIR}/meali_be") {
+                dir("meali_be") {
                     script {
                         try {
                             // 1. 새 이미지 빌드
