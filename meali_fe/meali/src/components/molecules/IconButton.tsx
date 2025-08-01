@@ -1,15 +1,20 @@
 import React from 'react';
 import clsx from 'clsx';
-import Button, { ButtonVariant, ButtonSize } from '../atoms/Button';
+import Button, { ButtonVariant, ButtonSize, ButtonJustify } from '../atoms/Button';
 import Icon, { IconName, IconWeight } from '../atoms/Icon';
+import Text, { TextVariant } from '../atoms/Text';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   iconName: IconName;
   buttonVariant?: ButtonVariant;
   buttonSize?: ButtonSize;
+  buttonJustify?: ButtonJustify;
   iconWeight?: IconWeight;
+  textVariant?: TextVariant;
+  rightTextVariant?: TextVariant;
   className?: string;
   children?: React.ReactNode;
+  rightText?: string;
 }
 
 // 버튼 크기에 따른 아이콘 크기 매핑
@@ -43,24 +48,43 @@ const IconButton: React.FC<IconButtonProps> = ({
   iconName,
   buttonVariant = 'filled', // 기본 variant는 'filled'
   buttonSize = 'lg', // 기본 크기는 'lg'
+  buttonJustify = 'center', // 기본 정렬은 'center'
   iconWeight = 'normal',
+  textVariant = 'body', // 기본 텍스트 variant는 'body'
+  rightTextVariant, // 기본값은 textVariant와 동일하게 설정
   className,
   children,
+  rightText,
   ...props
 }) => {
-  // 텍스트 유무에 따라 패딩 결정
-  const paddingClass = children ? iconTextPadding[buttonSize] : iconOnlyPadding[buttonSize];
+  // 텍스트 유무에 따라 패딩 결정 (children 또는 rightText가 있으면 텍스트 패딩 사용)
+  const hasText = children || rightText;
+  const paddingClass = hasText ? iconTextPadding[buttonSize] : iconOnlyPadding[buttonSize];
+
+  // rightTextVariant가 지정되지 않았으면 textVariant 사용
+  const effectiveRightTextVariant = rightTextVariant || textVariant;
 
   return (
     <Button
       buttonVariant={buttonVariant}
       buttonSize={buttonSize}
+      buttonJustify={buttonJustify}
       className={clsx('!w-auto', paddingClass, className)}
       {...props}
     >
-      <div className={clsx('flex items-center', children && 'gap-2')}>
-        <Icon iconName={iconName} iconSize={iconSizeMap[buttonSize]} iconWeight={iconWeight} />
-        {children}
+      <div className="flex items-center justify-between w-full gap-8">
+        {/* 왼쪽: 아이콘 + 텍스트 */}
+        <div className={clsx('flex items-center', children && 'gap-2')}>
+          <Icon iconName={iconName} iconSize={iconSizeMap[buttonSize]} iconWeight={iconWeight} />
+          {children && <Text textVariant={textVariant}>{children}</Text>}
+        </div>
+
+        {/* 오른쪽: 텍스트 */}
+        {rightText && (
+          <Text textVariant={effectiveRightTextVariant} className="text-right flex-shrink-0">
+            {rightText}
+          </Text>
+        )}
       </div>
     </Button>
   );

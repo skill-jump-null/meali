@@ -1,26 +1,31 @@
 import React from 'react';
 import clsx from 'clsx';
 
-export type ButtonVariant = 'default' | 'filled';
+export type ButtonVariant = 'default' | 'filled' | 'ghost';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type ButtonWeight = 'regular' | 'medium' | 'semibold' | 'bold';
+export type ButtonJustify = 'center' | 'start' | 'end';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   buttonVariant?: ButtonVariant;
   buttonSize?: ButtonSize;
   buttonWeight?: ButtonWeight;
+  buttonJustify?: ButtonJustify;
   className?: string;
 }
 
-const baseStyles = [
-  'inline-flex items-center justify-center rounded-md',
-  'transition-transform duration-150 ease-in-out',
-  'hover:-translate-y-[1px]',
-].join(' ');
+const baseStyles = 'inline-flex items-center rounded-md transition-colors duration-200';
 
 const variantStyles: Record<ButtonVariant, string> = {
-  default: 'bg-white border border-primary text-primary hover:bg-tertiary hover:border-tertiary',
-  filled: 'bg-primary hover:bg-gray-300 text-white hover:bg-primaryDark hover:border-primaryDark',
+  default: 'bg-white border border-primary text-primary hover:bg-tertiary hover:border-transparent',
+  filled: 'bg-primary text-white hover:bg-primaryDark',
+  ghost: 'bg-transparent text-gray-600 hover:bg-gray',
+};
+
+const justifyStyles: Record<ButtonJustify, string> = {
+  center: 'justify-center',
+  start: 'justify-start',
+  end: 'justify-end',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
@@ -42,6 +47,7 @@ const Button: React.FC<ButtonProps> = ({
   buttonVariant: variant = 'default',
   buttonSize: size = 'md',
   buttonWeight: weight = 'medium',
+  buttonJustify: justify = 'center',
   children,
   className,
   ...props
@@ -53,6 +59,7 @@ const Button: React.FC<ButtonProps> = ({
         variantStyles[variant],
         sizeStyles[size],
         weightStyles[weight],
+        justifyStyles[justify],
         className,
       )}
       {...props}
