@@ -8,16 +8,14 @@ export interface TableHeaderProps {
   className?: string;
 }
 
-const baseStyles = 'w-full flex items-center bg-primary';
-
 const TableHeader: React.FC<TableHeaderProps> = () => {
   // const location = useLocation();
   // const isBangPath = location.pathname.includes('/bang');
   // // 수정필요!!! url을 기준으로 isBangPath 플래그 상태 변경
   return (
-    <thead className="w-full flex items-center bg-primary text-white py-2">
+    <thead className="items-center bg-primary text-white">
       <tr className="w-full">
-        <th className="w-2/12">
+        <th className="w-2/12 py-5">
           <IconText
             iconName="UserIcon"
             iconSize="sm"
@@ -26,6 +24,7 @@ const TableHeader: React.FC<TableHeaderProps> = () => {
             textChildren="멘토"
             iconWeight="normal"
             textVariant="heading6"
+            className="justify-center"
           />
         </th>
         <th className="w-5/12">
@@ -35,6 +34,7 @@ const TableHeader: React.FC<TableHeaderProps> = () => {
             textChildren="멘티"
             iconWeight="normal"
             textVariant="heading6"
+            className="justify-center"
           />
         </th>
         <th className="w-2/12">
@@ -44,6 +44,7 @@ const TableHeader: React.FC<TableHeaderProps> = () => {
             textChildren="학교"
             iconWeight="normal"
             textVariant="heading6"
+            className="justify-center"
           />
         </th>
         <th className="w-2/12">
@@ -53,6 +54,7 @@ const TableHeader: React.FC<TableHeaderProps> = () => {
             textChildren="기간"
             iconWeight="normal"
             textVariant="heading6"
+            className="justify-center"
           />
         </th>
         <th className="w-1/12">
@@ -63,6 +65,7 @@ const TableHeader: React.FC<TableHeaderProps> = () => {
             buttonVariant="default"
             buttonSize="sm"
             buttonChildren="삭제"
+            className="pe-2"
           ></InputButton>
         </th>
       </tr>
