@@ -13,7 +13,7 @@ export interface AccordionContentProps {
   descriptionText?: string;
   labelVariant?: TextVariant;
   valueVariant?: TextVariant;
-  answerVariant?: TextVariant; // 정답 텍스트 스타일
+  answerVariant?: TextVariant;
   descriptionVariant?: TextVariant;
 }
 
