@@ -2,7 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import Icon, { IconName } from './Icon';
 
-export type TabVariant = 'default' | 'filled';
+export type TabVariant = 'default' | 'filled' | 'special';
 
 export interface TabProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   iconName: IconName;
@@ -17,6 +17,8 @@ const variantStyles: Record<TabVariant, string> = {
   default:
     'bg-white border border-b-0 border-primary text-primary hover:bg-tertiary hover:border-tertiary',
   filled:
+    'bg-primary border border-b-0 border-primary text-white hover:bg-primaryDark hover:border-primaryDark',
+  special:
     'bg-secondary border border-b-0 border-secondary text-white hover:bg-secondaryDark hover:border-secondaryDark',
 };
 
