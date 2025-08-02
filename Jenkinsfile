@@ -29,7 +29,10 @@ pipeline {
                         if ! java -version 2>&1 | grep -q "21\\."; then
                             echo "Installing Java 21..."
                             cd /tmp
-                            wget -q https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.tar.gz
+                            
+                            # wget 대신 curl 사용
+                            curl -L -o jdk-21_linux-x64_bin.tar.gz https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.tar.gz
+                            
                             tar -xzf jdk-21_linux-x64_bin.tar.gz
                             mkdir -p /usr/lib/jvm
                             mv jdk-21.* /usr/lib/jvm/java-21-oracle
