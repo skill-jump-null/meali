@@ -20,15 +20,50 @@ pipeline {
             }
         }
         
+        stage('☕ Java Setup') {
+            steps {
+                echo '=== Java Setup ==='
+                script {
+                    sh '''
+                        # Java 21 확인
+                        if ! java -version 2>&1 | grep -q "21\\."; then
+                            echo "Installing Java 21..."
+                            cd /tmp
+                            wget -q https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.tar.gz
+                            tar -xzf jdk-21_linux-x64_bin.tar.gz
+                            mkdir -p /usr/lib/jvm
+                            mv jdk-21.* /usr/lib/jvm/java-21-oracle
+                            update-alternatives --install /usr/bin/java java /usr/lib/jvm/java-21-oracle/bin/java 1
+                            update-alternatives --install /usr/bin/javac javac /usr/lib/jvm/java-21-oracle/bin/javac 1
+                            export JAVA_HOME=/usr/lib/jvm/java-21-oracle
+                            export PATH=$JAVA_HOME/bin:$PATH
+                        fi
+                        java -version
+                    '''
+                }
+            }
+        }
+        
         stage('🏗️ Build') {
             steps {
                 echo '=== Gradle Build ==='
                 dir("meali_be") {
                     script {
                         sh 'pwd && ls -la'
+                        // Java 21 환경 설정
+                        sh '''
+                            export JAVA_HOME=/usr/lib/jvm/java-21-oracle
+                            export PATH=$JAVA_HOME/bin:$PATH
+                            java -version
+                        '''
                         // gradlew 실행 권한 부여
                         sh 'chmod +x ./gradlew'
-                        sh './gradlew clean build -x test'
+                        // Gradle 빌드 (Java 21 환경에서)
+                        sh '''
+                            export JAVA_HOME=/usr/lib/jvm/java-21-oracle
+                            export PATH=$JAVA_HOME/bin:$PATH
+                            ./gradlew clean build -x test
+                        '''
                         echo 'Build completed successfully'
                     }
                 }
