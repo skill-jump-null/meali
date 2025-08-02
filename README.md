@@ -18,3 +18,4 @@
 > **단일 페이지로 끝-to-끝 협업이 가능한 사내 업무 허브**, 기대해 주세요!
 # Test credential store
 # Auto authentication test
+# Update to use access token
