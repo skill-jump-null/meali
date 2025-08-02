@@ -124,7 +124,7 @@ pipeline {
                         
                         # 1. 새 이미지 빌드
                         echo 'Building new Docker image...'
-                        docker-compose -f docker-compose.prod.yml build --no-cache
+                        docker compose -f docker-compose.prod.yml build --no-cache
                         
                         # 2. 새 컨테이너를 다른 포트로 실행 (Green)
                         echo 'Starting new container on port 8082...'
@@ -132,7 +132,7 @@ pipeline {
                         sed -i 's/meali_be_app_1/meali_be_app_green/g' docker-compose.green.yml
                         
                         # Green 컨테이너 시작
-                        docker-compose -f docker-compose.green.yml up -d
+                        docker compose -f docker-compose.green.yml up -d
                         
                         # 3. Health Check (Green)
                         echo 'Performing health check on Green environment...'
@@ -153,14 +153,14 @@ pipeline {
                         
                         # 4. 트래픽 전환 (Blue -> Green)
                         echo 'Switching traffic from Blue to Green...'
-                        docker-compose -f docker-compose.prod.yml down
+                        docker compose -f docker-compose.prod.yml down
                         
                         # Green을 Blue 포트로 변경
                         docker stop meali_be_app_green || true
                         docker rm meali_be_app_green || true
                         
                         # 새 이미지로 원래 컨테이너 시작
-                        docker-compose -f docker-compose.prod.yml up -d
+                        docker compose -f docker-compose.prod.yml up -d
                         
                         # 임시 파일 정리
                         rm -f docker-compose.green.yml
@@ -219,13 +219,13 @@ pipeline {
                         echo "Rolling back to: $LATEST_BACKUP"
                         
                         # 현재 컨테이너 중지
-                        docker-compose -f docker-compose.prod.yml down || true
+                        docker compose -f docker-compose.prod.yml down || true
                         
                         # 백업 이미지를 현재 태그로 복원
                         docker tag $LATEST_BACKUP meali_be_app:latest
                         
                         # 롤백된 이미지로 컨테이너 시작
-                        docker-compose -f docker-compose.prod.yml up -d
+                        docker compose -f docker-compose.prod.yml up -d
                         echo '🔄 Rollback completed'
                     else
                         echo '⚠️ No backup image found for rollback'
