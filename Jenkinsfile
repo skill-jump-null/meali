@@ -30,9 +30,12 @@ pipeline {
                             echo "Installing Java 21..."
                             cd /tmp
                             
-                            # wget 대신 curl 사용
-                            curl -L -o jdk-21_linux-x64_bin.tar.gz https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.tar.gz
+                            # 기존 설치 정리
+                            rm -rf /usr/lib/jvm/java-21-oracle
+                            rm -f jdk-21_linux-x64_bin.tar.gz
                             
+                            # Java 21 다운로드 및 설치
+                            curl -L -o jdk-21_linux-x64_bin.tar.gz https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.tar.gz
                             tar -xzf jdk-21_linux-x64_bin.tar.gz
                             mkdir -p /usr/lib/jvm
                             mv jdk-21.* /usr/lib/jvm/java-21-oracle
@@ -219,13 +222,19 @@ pipeline {
                         echo "Rolling back to: $LATEST_BACKUP"
                         
                         # 현재 컨테이너 중지
-                        docker compose -f docker-compose.prod.yml down || true
+                        docker stop meali_be_app_1 || true
+                        docker rm meali_be_app_1 || true
                         
                         # 백업 이미지를 현재 태그로 복원
                         docker tag $LATEST_BACKUP meali_be_app:latest
                         
                         # 롤백된 이미지로 컨테이너 시작
-                        docker compose -f docker-compose.prod.yml up -d
+                        docker run -d \\
+                            --name meali_be_app_1 \\
+                            --env-file .env.prod \\
+                            -p 8080:8080 \\
+                            --restart unless-stopped \\
+                            meali_be_app:latest
                         echo '🔄 Rollback completed'
                     else
                         echo '⚠️ No backup image found for rollback'
