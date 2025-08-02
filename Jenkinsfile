@@ -96,10 +96,11 @@ pipeline {
                 echo '=== Pre-Deploy Setup ==='
                 script {
                     sh '''
-                        cd /home/ubuntu/app/meali_be
+                        # 마운트된 호스트 경로 사용
+                        cd /host_app/meali_be
                         
                         # 백업 디렉토리 생성
-                        mkdir -p /home/ubuntu/backup
+                        mkdir -p /tmp/backup
                         
                         # 현재 실행중인 이미지 백업
                         CURRENT_IMAGE=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep meali_be_app | head -1)
@@ -118,7 +119,8 @@ pipeline {
                 echo '=== Blue-Green Deployment ==='
                 script {
                     sh '''
-                        cd /home/ubuntu/app/meali_be
+                        # 마운트된 호스트 경로 사용
+                        cd /host_app/meali_be
                         
                         # 1. 새 이미지 빌드
                         echo 'Building new Docker image...'
@@ -207,7 +209,8 @@ pipeline {
             echo '❌ Deployment failed! Starting rollback...'
             script {
                 sh '''
-                    cd /home/ubuntu/app/meali_be || exit 0
+                    # 마운트된 호스트 경로 사용
+                    cd /host_app/meali_be || exit 0
                     
                     # 롤백 수행
                     LATEST_BACKUP=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'meali_be_app:backup_' | head -1)
