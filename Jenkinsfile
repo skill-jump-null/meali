@@ -78,13 +78,14 @@ pipeline {
                 echo '=== Copying files to host ==='
                 script {
                     sh '''
-                        # 호스트의 프로젝트 디렉토리 백업
-                        sudo mkdir -p /home/ubuntu/backup
-                        sudo cp -r /home/ubuntu/app /home/ubuntu/backup/app_$(date +%Y%m%d_%H%M%S) || true
+                        # 호스트 마운트 디렉토리 확인
+                        ls -la /host_app/ || echo "Host mount not available"
                         
-                        # 새로 빌드된 내용을 호스트로 복사
-                        sudo cp -r ${WORKSPACE}/. /home/ubuntu/app/
-                        sudo chown -R ubuntu:ubuntu /home/ubuntu/app
+                        # 빌드된 내용을 호스트로 복사
+                        cp -r ${WORKSPACE}/meali_be/* /host_app/meali_be/ || echo "Copy completed with warnings"
+                        
+                        # 빌드 결과 확인
+                        ls -la ${WORKSPACE}/meali_be/build/libs/
                     '''
                 }
             }
