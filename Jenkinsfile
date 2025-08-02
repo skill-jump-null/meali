@@ -26,6 +26,8 @@ pipeline {
                 dir("meali_be") {
                     script {
                         sh 'pwd && ls -la'
+                        // gradlew 실행 권한 부여
+                        sh 'chmod +x ./gradlew'
                         sh './gradlew clean build -x test'
                         echo 'Build completed successfully'
                     }
