@@ -19,3 +19,4 @@
 # Test credential store
 # Auto authentication test
 # Update to use access token
+# Token authentication test
