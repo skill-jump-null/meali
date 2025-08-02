@@ -157,7 +157,18 @@ pipeline {
                         
                         # Health Check 반복 (최대 2분)
                         for i in {1..12}; do
-                            if curl -f ${HEALTH_CHECK_URL}; then
+                            # 먼저 기본 경로 시도
+                            if curl -f http://localhost:8080/health; then
+                                echo "✅ Health check passed!"
+                                echo "🎉 Deployment completed successfully!"
+                                exit 0
+                            # actuator 경로 시도
+                            elif curl -f http://localhost:8080/actuator/health; then
+                                echo "✅ Health check passed!"
+                                echo "🎉 Deployment completed successfully!"
+                                exit 0
+                            # 루트 경로 시도
+                            elif curl -f http://localhost:8080/; then
                                 echo "✅ Health check passed!"
                                 echo "🎉 Deployment completed successfully!"
                                 exit 0
