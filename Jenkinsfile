@@ -236,10 +236,11 @@ pipeline {
                         # 백업 이미지를 현재 태그로 복원
                         docker tag $LATEST_BACKUP ${APP_NAME}:latest
                         
-                        # 롤백된 이미지로 컨테이너 시작
+                        # 롤백된 이미지로 컨테이너 시작 (MySQL 네트워크 연결)
                         docker run -d \\
                             --name ${APP_NAME}_1 \\
                             --env-file .env.prod \\
+                            --network meali_be_default \\
                             -p 8080:8080 \\
                             --restart unless-stopped \\
                             ${APP_NAME}:latest
