@@ -13,7 +13,6 @@ pipeline {
                 script {
                     sh 'pwd && ls -la'
                     sh 'git status'
-                    echo 'Using Jenkins workspace for build'
                 }
             }
         }
@@ -23,16 +22,11 @@ pipeline {
                 echo '=== Java Setup ==='
                 script {
                     sh '''
-                        # Java 21 확인
                         if ! java -version 2>&1 | grep -q "21\\."; then
                             echo "Installing Java 21..."
                             cd /tmp
-                            
-                            # 기존 설치 정리
                             rm -rf /usr/lib/jvm/java-21-oracle
                             rm -f jdk-21_linux-x64_bin.tar.gz
-                            
-                            # Java 21 다운로드 및 설치
                             curl -L -o jdk-21_linux-x64_bin.tar.gz https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.tar.gz
                             tar -xzf jdk-21_linux-x64_bin.tar.gz
                             mkdir -p /usr/lib/jvm
@@ -40,8 +34,6 @@ pipeline {
                             update-alternatives --install /usr/bin/java java /usr/lib/jvm/java-21-oracle/bin/java 1
                             update-alternatives --install /usr/bin/javac javac /usr/lib/jvm/java-21-oracle/bin/javac 1
                         fi
-                        
-                        # Java 21 환경 설정
                         export JAVA_HOME=/usr/lib/jvm/java-21-oracle
                         export PATH=$JAVA_HOME/bin:$PATH
                         java -version
@@ -56,18 +48,12 @@ pipeline {
                 dir("meali_be") {
                     script {
                         sh '''
-                            # Java 21 환경 설정
                             export JAVA_HOME=/usr/lib/jvm/java-21-oracle
                             export PATH=$JAVA_HOME/bin:$PATH
-                            
-                            # gradlew 권한 설정 및 빌드
                             chmod +x ./gradlew
                             ./gradlew clean build -x test
-                            
-                            # 빌드 결과 확인
                             ls -la build/libs/
                         '''
-                        echo 'Build completed successfully'
                     }
                 }
             }
@@ -78,56 +64,145 @@ pipeline {
                 echo '=== Copying build files to host ==='
                 script {
                     sh '''
-                        # 호스트 마운트 확인
-                        ls -la /host_app/
-                        
-                        # 빌드된 파일들을 호스트로 복사
                         cp -r ${WORKSPACE}/meali_be/* /host_app/meali_be/
-                        
-                        # 복사 완료 확인
                         ls -la /host_app/meali_be/build/libs/
                     '''
                 }
             }
         }
         
-        stage('⚙️ Environment Setup') {
+        stage('🐳 Pre-Deploy Setup') {
             steps {
-                echo '=== Database Environment Setup ==='
+                echo '=== Pre-Deploy Setup ==='
                 script {
                     sh '''
                         cd /host_app/meali_be
+                        mkdir -p ${BACKUP_DIR}
+                        CURRENT_IMAGE=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep ${APP_NAME} | head -1)
+                        if [ ! -z "$CURRENT_IMAGE" ]; then
+                            TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+                            docker tag $CURRENT_IMAGE ${APP_NAME}:backup_$TIMESTAMP
+                            echo "Current image backed up as: ${APP_NAME}:backup_$TIMESTAMP"
+                        fi
+                    '''
+                }
+            }
+        }
+        
+        stage('🚀 Deploy') {
+            steps {
+                echo '=== Docker Deployment ==='
+                script {
+                    sh '''
+                        cd /host_app/meali_be
+                        echo "Building new Docker image..."
+                        docker build -t ${APP_NAME}:latest .
                         
-                        # 완전한 .env.prod 파일 생성
-                        cat > .env.prod << 'EOF'
-# ==============================
-# 운영환경 MySQL 설정
-# ==============================
-MYSQL_ROOT_PASSWORD=HfdGMQh9PFEk2CB7/7LHKt3+4mxOLWV+wqOemcSwPM8=
-MYSQL_DATABASE=meali_db
-
-# ==============================
-# Spring Boot Database 설정
-# ==============================
-SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/meali_db
-SPRING_DATASOURCE_USERNAME=root
-SPRING_DATASOURCE_PASSWORD=HfdGMQh9PFEk2CB7/7LHKt3+4mxOLWV+wqOemcSwPM8=
-SPRING_DATASOURCE_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
-
-# ==============================
-# JPA/Hibernate 설정
-# ==============================
-SPRING_JPA_HIBERNATE_DDL_AUTO=update
-SPRING_JPA_SHOW_SQL=false
-SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.MySQL8Dialect
-
-# ==============================
-# 운영환경 JWT 설정
-# ==============================
-JWT_SECRET=KBbqHe/c64ap1EAp8ta703Qh3VQYAjwxvt2MnvuL/cCxBjGkmwCs0t+8qTIGqmw+n0LFwn0vEDVdZRhJOxkmxA==
-
-# ==============================
-# 기타 설정
-# ==============================
-SPRING_PROFILES_ACTIVE=prod
-SERVER_PORT=8080
+                        echo "Stopping existing container..."
+                        docker stop ${APP_NAME}_1 || true
+                        docker rm ${APP_NAME}_1 || true
+                        
+                        echo "Starting new container with host network..."
+                        docker run -d \\
+                            --name ${APP_NAME}_1 \\
+                            --env-file .env.prod \\
+                            --network host \\
+                            --restart unless-stopped \\
+                            ${APP_NAME}:latest
+                        
+                        echo "Container started successfully"
+                    '''
+                }
+            }
+        }
+        
+        stage('🔍 Health Check') {
+            steps {
+                echo '=== Health Check ==='
+                script {
+                    sh '''
+                        echo "Waiting for application to start..."
+                        sleep 30
+                        
+                        for i in {1..12}; do
+                            echo "Health check attempt $i/12..."
+                            if curl -f http://localhost:8080/actuator/health 2>/dev/null; then
+                                echo "✅ Health check passed!"
+                                echo "🎉 Deployment completed successfully!"
+                                exit 0
+                            elif curl -s http://localhost:8080/ 2>/dev/null; then
+                                echo "✅ Application is responding!"
+                                echo "🎉 Deployment completed successfully!"
+                                exit 0
+                            fi
+                            echo "Retrying in 10 seconds..."
+                            sleep 10
+                        done
+                        
+                        echo "❌ Health check failed"
+                        docker logs --tail 20 ${APP_NAME}_1
+                        exit 1
+                    '''
+                }
+            }
+        }
+        
+        stage('🧹 Cleanup') {
+            steps {
+                echo '=== Cleanup ==='
+                script {
+                    sh '''
+                        OLD_IMAGES=$(docker images --format "{{.Repository}}:{{.Tag}}" | grep "${APP_NAME}:backup_" | tail -n +4)
+                        if [ ! -z "$OLD_IMAGES" ]; then
+                            echo "Removing old backup images..."
+                            echo "$OLD_IMAGES" | xargs docker rmi || true
+                        fi
+                        docker image prune -f
+                    '''
+                }
+            }
+        }
+    }
+    
+    post {
+        success {
+            echo '🎉 Deployment completed successfully!'
+            script {
+                def commitHash = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+                def commitMsg = sh(script: 'git log -1 --pretty=%B', returnStdout: true).trim()
+                echo "✅ Successfully deployed commit: ${commitHash}"
+                echo "📝 Commit message: ${commitMsg}"
+            }
+        }
+        
+        failure {
+            echo '❌ Deployment failed! Starting rollback...'
+            script {
+                sh '''
+                    cd /host_app/meali_be || exit 0
+                    LATEST_BACKUP=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep '${APP_NAME}:backup_' | head -1)
+                    if [ ! -z "$LATEST_BACKUP" ]; then
+                        echo "🔄 Rolling back to: $LATEST_BACKUP"
+                        docker stop ${APP_NAME}_1 || true
+                        docker rm ${APP_NAME}_1 || true
+                        docker tag $LATEST_BACKUP ${APP_NAME}:latest
+                        docker run -d \\
+                            --name ${APP_NAME}_1 \\
+                            --env-file .env.prod \\
+                            --network host \\
+                            --restart unless-stopped \\
+                            ${APP_NAME}:latest
+                        echo "🔄 Rollback completed"
+                    else
+                        echo "⚠️ No backup image found"
+                    fi
+                '''
+            }
+        }
+        
+        always {
+            echo '=== Pipeline Completed ==='
+            sh 'docker ps'
+        }
+    }
+}
