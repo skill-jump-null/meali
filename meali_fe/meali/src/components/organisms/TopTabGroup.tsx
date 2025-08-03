@@ -39,7 +39,7 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className, onTabCha
   return (
     <div className={clsx('w-full', className)}>
       {/* 탭 헤더 */}
-      <div className="flex justify-between bg-gray-50 px-6 py-2">
+      <div className="flex justify-between bg-gray-50 px-6 pt-2">
         {/* 왼쪽 탭들 (처음 3개) */}
         <div className="flex gap-2">
           {tabs.slice(0, 3).map((tab) => (
