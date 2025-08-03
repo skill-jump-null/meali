@@ -8,7 +8,7 @@ export interface InformationBoxProps {
   titleText: string;
   descriptionText?: string;
   iconName?: IconName;
-  variant?: 'info' | 'warning';
+  informationVariant?: 'info' | 'warning';
   className?: string;
 }
 
@@ -16,7 +16,7 @@ const InformationBox: React.FC<InformationBoxProps> = ({
   titleText,
   descriptionText,
   iconName,
-  variant = 'info',
+  informationVariant = 'info',
   className,
 }) => {
   // variant에 따른 스타일 설정
@@ -31,7 +31,9 @@ const InformationBox: React.FC<InformationBoxProps> = ({
   };
 
   return (
-    <div className={clsx('border-l-4 p-4 rounded-r-lg', variantStyles[variant], className)}>
+    <div
+      className={clsx('border-l-4 p-4 rounded-r-lg', variantStyles[informationVariant], className)}
+    >
       {/* 제목 영역 */}
       <div className="mb-3">
         {/* 아이콘이 있을 때 */}
@@ -42,13 +44,13 @@ const InformationBox: React.FC<InformationBoxProps> = ({
             iconSize="md"
             textVariant="body"
             gap="lg"
-            className={clsx(iconColors[variant], 'font-medium text-gray-800')}
+            className={clsx(iconColors[informationVariant], 'font-medium text-gray-800')}
           />
         ) : (
           // 아이콘이 없을 때
           <Text
             textVariant="body"
-            className={clsx(iconColors[variant], 'font-medium text-gray-800')}
+            className={clsx(iconColors[informationVariant], 'font-medium text-gray-800')}
           >
             {titleText}
           </Text>
