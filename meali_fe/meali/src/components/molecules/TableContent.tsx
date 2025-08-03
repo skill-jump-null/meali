@@ -26,24 +26,25 @@ const TableContent: React.FC<TableContentProps> = ({
   phone = '010-3537-7628',
   startAt = '2022-02-02',
   expiredAt = '2022-02-02',
-  // TableHeader.tsx와 마찬가지로 수정필요!!
+  // TableHeader.tsx와 마찬가지로 어느 페이지에서 사용되었나에 따라 수정필요!!
+  // 방식도 동일하다.
 }) => {
   return (
-    <thead className="items-center">
-      <tr className="w-full">
-        <th className="w-2/12 py-5">
+    <tbody className="items-center w-full">
+      <tr className="w-full border-t border-stroke">
+        <td className="w-2/12 py-5 text-center">
           <Text textVariant="title">{mentor}</Text>
-        </th>
-        <th className="w-5/12">
+        </td>
+        <td className="w-5/12 text-center">
           <Text textVariant="title">{email}</Text>
-        </th>
-        <th className="w-2/12">
+        </td>
+        <td className="w-2/12 text-center">
           <Text textVariant="title">{mentees.join(', ')}</Text>
-        </th>
-        <th className="w-2/12">
+        </td>
+        <td className="w-2/12 text-center">
           <Text textVariant="title">{school}</Text>
-        </th>
-        <th className="w-1/12">
+        </td>
+        <td className="w-1/12 text-center">
           <InputButton
             inputVariant="checkboxRadio"
             type="checkbox"
@@ -53,9 +54,9 @@ const TableContent: React.FC<TableContentProps> = ({
             buttonChildren="수정"
             className="pe-2"
           ></InputButton>
-        </th>
+        </td>
       </tr>
-    </thead>
+    </tbody>
   );
 };
 
