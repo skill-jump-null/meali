@@ -20,6 +20,7 @@ const config: Config = {
         dark: '#111928',
         gray: '#F3F4F6',
         red: '#F23030',
+        background: '#FBF9F5',
         primary: '#8646F4',
         primaryDark: '#6D28D9',
         tertiary: '#EDE9FE',
