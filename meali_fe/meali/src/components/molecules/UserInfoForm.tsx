@@ -12,12 +12,12 @@ export interface UserInfoFormProps {
 }
 
 export interface UserFormData {
-  role: '멘토' | '멘티';
+  role: 'mentor' | 'mentee';
   name: string;
   phone: string;
-  gender: '남자' | '여자';
+  gender: 'M' | 'F';
   birthDate: string;
-  postcode: string;
+  postCode: string;
   address: string;
   detailAddress: string;
   school: string;
@@ -31,11 +31,11 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
   onAddressSearch,
   className,
 }) => {
-  const handleRoleChange = (role: '멘토' | '멘티') => {
+  const handleRoleChange = (role: 'mentor' | 'mentee') => {
     onFormDataChange({ ...formData, role });
   };
 
-  const handleGenderChange = (gender: '남자' | '여자') => {
+  const handleGenderChange = (gender: 'M' | 'F') => {
     onFormDataChange({ ...formData, gender });
   };
 
@@ -72,18 +72,18 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
           <div className="flex gap-2">
             <Button
               type="button"
-              buttonVariant={formData.role === '멘토' ? 'filled' : 'default'}
+              buttonVariant={formData.role === 'mentor' ? 'filled' : 'default'}
               buttonSize="md"
-              onClick={() => handleRoleChange('멘토')}
+              onClick={() => handleRoleChange('mentor')}
               className="flex-1"
             >
               멘토
             </Button>
             <Button
               type="button"
-              buttonVariant={formData.role === '멘티' ? 'filled' : 'default'}
+              buttonVariant={formData.role === 'mentee' ? 'filled' : 'default'}
               buttonSize="md"
-              onClick={() => handleRoleChange('멘티')}
+              onClick={() => handleRoleChange('mentee')}
               className="flex-1"
             >
               멘티
@@ -124,18 +124,18 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
           <div className="flex gap-2">
             <Button
               type="button"
-              buttonVariant={formData.gender === '남자' ? 'filled' : 'default'}
+              buttonVariant={formData.gender === 'M' ? 'filled' : 'default'}
               buttonSize="md"
-              onClick={() => handleGenderChange('남자')}
+              onClick={() => handleGenderChange('M')}
               className="flex-1"
             >
               남자
             </Button>
             <Button
               type="button"
-              buttonVariant={formData.gender === '여자' ? 'filled' : 'default'}
+              buttonVariant={formData.gender === 'F' ? 'filled' : 'default'}
               buttonSize="md"
-              onClick={() => handleGenderChange('여자')}
+              onClick={() => handleGenderChange('F')}
               className="flex-1"
             >
               여자
@@ -166,8 +166,8 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
           <InputField
             inputPlaceholder="우편번호"
             inputProps={{
-              value: formData.postcode,
-              onChange: handleInputChange('postcode'),
+              value: formData.postCode,
+              onChange: handleInputChange('postCode'),
             }}
             className="flex-1"
           />

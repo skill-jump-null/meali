@@ -1,84 +1,93 @@
-import React, { useState, ChangeEvent } from 'react';
-import IconText from '../molecules/IconText';
-import InputField from '../molecules/InputField';
+import React, { useState } from 'react';
+import UserInfoForm, { UserFormData } from '../molecules/UserInfoForm';
+import GuardianInfoForm, { GuardianFormData } from '../molecules/GuardianInfoForm';
+import TeacherInfoForm, { TeacherFormData } from '../molecules/TeacherInfoForm';
+import LoginInfoForm, { LoginFormData } from '../molecules/LoginInfoForm';
 import Button from '../atoms/Button';
-import Input from '../atoms/Input';
-import InputButton from '../molecules/InputButton';
+import IconText from '../molecules/IconText';
 
 export interface SignupFormProps {
+  onSubmit?: (data: any) => void;
   className?: string;
-  onSubmit?: (data: SignupFormData) => void;
   onCancel?: () => void;
 }
 
-export interface SignupFormData {
-  role: 'mentor' | 'mentee';
-  name: string;
-  birthday: string;
-  gender: 'male' | 'female';
-  postCode: string; // 이게 아닌데.... 내 맘은 이게 아닌데....
-  address: string;
-  detailAddress: string;
-  school: string;
-  grade: string;
-  email: string;
-  password: string;
-  parentName: string;
-  parentPhone: string;
-  guardianName: string;
-  guardianPhone: string;
-}
+const SignupForm: React.FC<SignupFormProps> = ({
+  onSubmit,
+  className,
+  onCancel,
+}) => {
+  const [userFormData, setUserFormData] = useState<UserFormData>({
+    role: 'mentee',
+    name: '',
+    phone: '',
+    gender: 'M',
+    birthDate: '',
+    postCode: '',
+    address: '',
+    detailAddress: '',
+    school: '',
+    grade: '',
+  });
 
-const SignupForm: React.FC<SignupFormProps> = ({ className, onSubmit, onCancel }) => {
-  // 기본 정보
-  const [role, setRole] = useState<'mentor' | 'mentee'>('mentee');
-  const [name, setName] = useState('');
-  const [birthday, setBirthday] = useState('');
-  const [gender, setGender] = useState<'male' | 'female'>('male');
+  const [guardianFormData, setGuardianFormData] = useState<GuardianFormData>({
+    name: '',
+    phone: '',
+    relationship: '',
+  });
 
-  // 주소 정보
-  const [postCode, setPostCode] = useState('');
-  const [address, setAddress] = useState('');
-  const [detailAddress, setDetailAddress] = useState('');
+  const [teacherFormData, setTeacherFormData] = useState<TeacherFormData>({
+    name: '',
+    phone: '',
+  });
 
-  // 학교 정보
-  const [school, setSchool] = useState('');
-  const [grade, setGrade] = useState('');
+  const [loginFormData, setLoginFormData] = useState<LoginFormData>({
+    email: '',
+    password: '',
+  });
 
-  // 로그인 정보
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  // API 스펙에 맞는 데이터 변환 함수
+  const convertToApiFormat = (userData: any, guardianData: any, teacherData: any, loginData: any) => {
+    const apiData: any = {
+      email: loginData.email,
+      password: loginData.password,
+      name: userData.name,
+      phoneNumber: userData.phone,
+      school: userData.school,
+      grade: userData.grade,
+      birth: userData.birthDate,
+      sex: userData.gender === '남자' ? 'M' : 'F',
+      role: userData.role === '멘토' ? 'mentor' : 'mentee',
+    };
 
-  // 보호자 정보
-  const [parentName, setParentName] = useState('');
-  const [parentPhone, setParentPhone] = useState('');
+    // 멘티인 경우 보호자와 담당교사 정보 추가
+    if (userData.role === '멘티') {
+      apiData.parent = {
+        name: guardianData.name,
+        phoneNumber: guardianData.phone,
+        relation: guardianData.relationship,
+      };
+      apiData.teacher = {
+        name: teacherData.name,
+        phoneNumber: teacherData.phone,
+      };
+    }
 
-  // 담당교사 정보
-  const [guardianName, setGuardianName] = useState('');
-  const [guardianPhone, setGuardianPhone] = useState('');
+    return apiData;
+  };
 
-  const handleSubmit = () => {
-    onSubmit?.({
-      role,
-      name,
-      birthday,
-      gender,
-      postCode,
-      address,
-      detailAddress,
-      school,
-      grade,
-      email,
-      password,
-      parentName,
-      parentPhone,
-      guardianName,
-      guardianPhone,
-    });
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (onSubmit) {
+      // API 스펙에 맞는 데이터로 변환해서 전달
+      const apiFormattedData = convertToApiFormat(userFormData, guardianFormData, teacherFormData, loginFormData);
+      onSubmit(apiFormattedData);
+    }
   };
 
   return (
-    <div className="w-full p-8 space-y-8">
+    // 회원가입
+    <div className={`w-full p-8 space-y-8 ${className || ''}`}>
       <IconText
         iconName="UserIcon"
         textChildren="회원가입"
@@ -86,255 +95,65 @@ const SignupForm: React.FC<SignupFormProps> = ({ className, onSubmit, onCancel }
         className="mb-8 text-dark"
       />
 
-      <div className="border-t border-stroke pt-6 mb-6">
-        <h2 className="text-lg font-semibold text-dark">기본 인적사항</h2>
-      </div>
-      <div className="space-y-6">
-        <div className="flex gap-4">
-          <div className="flex-1 space-y-2">
-            <label className="block font-medium text-text-primary">
-              역할<span className="text-red ml-1">*</span>
-            </label>
-            <div className="flex gap-4">
-              <Button
-                buttonVariant={role === 'mentor' ? 'filled' : 'default'}
-                buttonSize="md"
-                onClick={() => setRole('mentor')}
-                className="w-full"
-              >
-                멘토
-              </Button>
-              <Button
-                buttonVariant={role === 'mentee' ? 'filled' : 'default'}
-                buttonSize="md"
-                onClick={() => setRole('mentee')}
-                className="w-full"
-              >
-                멘티
-              </Button>
+      {/* 기본 인적사항 소제목 */}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="border-t border-stroke pt-4 mb-2">
+          <h2 className="text-lg font-semibold text-dark">기본 인적사항</h2>
+        </div>
+
+        
+        <UserInfoForm
+          formData={userFormData}
+          onFormDataChange={setUserFormData}
+        />
+
+        <div className="border-t border-stroke pt-4 mb-2">
+          <h2 className="text-lg font-semibold text-dark">로그인 정보</h2>
+        </div>
+        <LoginInfoForm
+          formData={loginFormData}
+          onFormDataChange={setLoginFormData}
+        />
+
+        {userFormData.role === 'mentee' && (
+          <>
+            <div className="border-t border-stroke pt-4 mb-2">
+              <h2 className="text-lg font-semibold text-dark">보호자 정보</h2>
             </div>
-          </div>
+            <GuardianInfoForm
+              formData={guardianFormData}
+              onFormDataChange={setGuardianFormData}
+            />
 
-          <div className="flex-1 space-y-2">
-            <label className="block font-medium">
-              성별<span className="text-red ml-1">*</span>
-            </label>
-            <div className="flex gap-4">
-              <Button
-                buttonVariant={gender === 'male' ? 'filled' : 'default'}
-                buttonSize="md"
-                onClick={() => setGender('male')}
-                className="w-full"
-              >
-                남자
-              </Button>
-              <Button
-                buttonVariant={gender === 'female' ? 'filled' : 'default'}
-                buttonSize="md"
-                onClick={() => setGender('female')}
-                className="w-full"
-              >
-                여자
-              </Button>
+            <div className="border-t border-stroke pt-4 mb-2">
+              <h2 className="text-lg font-semibold text-dark">담당교사 정보</h2>
             </div>
-          </div>
+            <TeacherInfoForm
+              formData={teacherFormData}
+              onFormDataChange={setTeacherFormData}
+            />
+          </>
+        )}
+
+        <div className="flex gap-4 pt-4">
+          <Button 
+            buttonVariant="default" 
+            buttonSize="lg" 
+            className="flex-1 bg-gray hover:bg-stroke text-text-primary" 
+            onClick={onCancel}
+          >
+            취소
+          </Button>
+          <Button 
+            buttonVariant="filled" 
+            buttonSize="lg" 
+            className="flex-1 bg-primary hover:bg-primaryDark text-white" 
+            onClick={handleSubmit}
+          >
+            회원가입
+          </Button>
         </div>
-
-        <div className="flex gap-4">
-          <InputField
-            labelText="이름"
-            inputVariant="defaultText"
-            inputPlaceholder="이름을 입력해 주세요"
-            isRequired
-            inputProps={{
-              value: name,
-              onChange: (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value),
-            }}
-            className="flex-1"
-          />
-
-          <InputField
-            labelText="생년월일"
-            inputType="date"
-            isRequired
-            inputProps={{
-              value: birthday,
-              onChange: (e: ChangeEvent<HTMLInputElement>) => setBirthday(e.target.value),
-            }}
-            className="flex-1"
-          />
-        </div>
-      </div>
-
-      {/* 주소 */}
-      <div className="space-y-4">
-        <div className="flex-1">
-          <label className="block font-medium mb-2">
-            우편번호<span className="text-red ml-1">*</span>
-          </label>
-          <InputButton
-            inputVariant="defaultText"
-            inputPlaceholder="우편번호 검색하기"
-            inputClassName="flex-1"
-            buttonVariant="default"
-            buttonSize="md"
-            buttonChildren="주소 검색"
-            buttonClassName="whitespace-nowrap"
-            className="w-full"
-            type="text"
-            value={postCode}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPostCode(e.target.value)}
-            onButtonClick={() => {
-              /* 주소 검색 로직 */
-            }}
-          />
-        </div>
-        <div className="flex-1">
-          <Input
-            inputVariant="defaultText"
-            inputPlaceholder="주소"
-            className="w-full mb-4"
-            value={address}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setAddress(e.target.value)}
-          />
-          <Input
-            inputVariant="defaultText"
-            inputPlaceholder="상세주소 입력하기"
-            className="w-full"
-            value={detailAddress}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setDetailAddress(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {/* 학교 정보 */}
-      <div className="flex gap-4">
-        <InputField
-          labelText="학교"
-          inputVariant="defaultText"
-          inputPlaceholder="학교명"
-          isRequired
-          inputProps={{
-            value: school,
-            onChange: (e: ChangeEvent<HTMLInputElement>) => setSchool(e.target.value),
-          }}
-          className="flex-1"
-        />
-        <InputField
-          labelText="학년"
-          inputVariant="defaultText"
-          inputPlaceholder="학년"
-          isRequired
-          inputProps={{
-            value: grade,
-            onChange: (e: ChangeEvent<HTMLInputElement>) => setGrade(e.target.value),
-          }}
-          className="flex-1"
-        />
-      </div>
-
-      <div className="border-t border-stroke pt-6 mb-6">
-        <h2 className="text-lg font-semibold text-dark">로그인 정보</h2>
-      </div>
-      <div className="flex gap-4">
-        <InputField
-          labelText="이메일"
-          inputType="email"
-          inputPlaceholder="이메일을 입력해 주세요"
-          isRequired
-          inputProps={{
-            value: email,
-            onChange: (e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value),
-          }}
-          className="flex-1"
-        />
-        <InputField
-          labelText="비밀번호"
-          inputType="password"
-          inputPlaceholder="비밀번호를 변경하기"
-          isRequired
-          inputProps={{
-            value: password,
-            onChange: (e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value),
-          }}
-          className="flex-1"
-        />
-      </div>
-
-      <div className="border-t border-stroke pt-6 mb-6">
-        <h2 className="text-lg font-semibold text-dark">보호자 정보</h2>
-      </div>
-      <div className="space-y-6 mb-6">
-        <div className="flex gap-4">
-          <InputField
-            labelText="보호자 이름"
-            inputVariant="defaultText"
-            inputPlaceholder="보호자 이름"
-            isRequired={role !== 'mentor'}
-            inputProps={{
-              value: parentName,
-              onChange: (e: ChangeEvent<HTMLInputElement>) => setParentName(e.target.value),
-              disabled: (role === 'mentor'),
-              className: role === 'mentor' ? 'bg-gray' : ''
-            }}
-            className="flex-1"
-          />
-          <InputField
-            labelText="보호자 휴대전화"
-            inputVariant="defaultText"
-            inputPlaceholder="010-0000-0000"
-            isRequired={role !== 'mentor'}
-            inputProps={{
-              value: parentPhone,
-              onChange: (e: ChangeEvent<HTMLInputElement>) => setParentPhone(e.target.value),
-              disabled: (role === 'mentor'),
-              className: role === 'mentor' ? 'bg-gray' : ''
-            }}
-            className="flex-1"
-          />
-        </div>
-        <div className="border-t border-stroke pt-6 mb-6">
-        <h2 className="text-lg font-semibold text-dark">담당교사 정보</h2>
-      </div>
-        <div className="flex gap-4  mb-6">
-          <InputField
-            labelText="담당교사 이름"
-            inputVariant="defaultText"
-            inputPlaceholder="담당교사 이름"
-            isRequired={role !== 'mentor'}
-            inputProps={{
-              value: guardianName,
-              onChange: (e: ChangeEvent<HTMLInputElement>) => setGuardianName(e.target.value),
-              disabled: (role === 'mentor'),
-              className: role === 'mentor' ? 'bg-gray' : ''
-            }}
-            className="flex-1"
-          />
-          <InputField
-            labelText="담당교사 휴대전화"
-            inputVariant="defaultText"
-            inputPlaceholder="010-0000-0000"
-            isRequired={role !== 'mentor'}
-            inputProps={{
-              value: guardianPhone,
-              onChange: (e: ChangeEvent<HTMLInputElement>) => setGuardianPhone(e.target.value),
-              disabled: (role === 'mentor'),
-              className: role === 'mentor' ? 'bg-gray' : ''
-            }}
-            className="flex-1"
-          />
-        </div>
-      </div>
-
-      {/* 버튼 영역 */}
-      <div className="flex gap-4 pt-4">
-        <Button buttonVariant="default" buttonSize="lg" className="flex-1 bg-gray hover:bg-stroke text-text-primary" onClick={onCancel}>
-          취소
-        </Button>
-        <Button buttonVariant="filled" buttonSize="lg" className="flex-1 bg-primary hover:bg-primaryDark text-white" onClick={handleSubmit}>
-          회원가입
-        </Button>
-      </div>
+      </form>
     </div>
   );
 };
