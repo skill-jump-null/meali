@@ -2,87 +2,76 @@ pipeline {
     agent any
     
     environment {
-        BACKUP_DIR = '/tmp/backup'
-        APP_NAME = 'meali_be_app'
+        JAVA_HOME = tool('Java21')
+        PATH = "${JAVA_HOME}/bin:${PATH}"
     }
     
     stages {
         stage('🔍 Checkout') {
             steps {
-                echo '=== Git Checkout Completed ==='
-                script {
-                    sh 'pwd && ls -la'
-                    sh 'git status'
-                }
+                checkout scm
+                echo "Git 코드 체크아웃 완료"
             }
         }
         
         stage('☕ Java Setup') {
             steps {
-                echo '=== Java Setup ==='
                 script {
-                    sh '''
-                        if ! java -version 2>&1 | grep -q "21\\."; then
-                            echo "Installing Java 21..."
-                            cd /tmp
-                            rm -rf /usr/lib/jvm/java-21-oracle
-                            rm -f jdk-21_linux-x64_bin.tar.gz
-                            curl -L -o jdk-21_linux-x64_bin.tar.gz https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.tar.gz
-                            tar -xzf jdk-21_linux-x64_bin.tar.gz
-                            mkdir -p /usr/lib/jvm
-                            mv jdk-21.* /usr/lib/jvm/java-21-oracle
-                            update-alternatives --install /usr/bin/java java /usr/lib/jvm/java-21-oracle/bin/java 1
-                            update-alternatives --install /usr/bin/javac javac /usr/lib/jvm/java-21-oracle/bin/javac 1
-                        fi
-                        export JAVA_HOME=/usr/lib/jvm/java-21-oracle
-                        export PATH=$JAVA_HOME/bin:$PATH
-                        java -version
-                    '''
+                    def javaInstaller = tool name: 'Java21', type: 'jdk'
+                    env.JAVA_HOME = javaInstaller
+                    env.PATH = "${javaInstaller}/bin:${env.PATH}"
                 }
+                sh 'java -version'
+                echo "Java 21 환경 설정 완료"
             }
         }
         
         stage('🏗️ Build') {
             steps {
-                echo '=== Gradle Build ==='
-                dir("meali_be") {
-                    script {
-                        sh '''
-                            export JAVA_HOME=/usr/lib/jvm/java-21-oracle
-                            export PATH=$JAVA_HOME/bin:$PATH
-                            chmod +x ./gradlew
-                            ./gradlew clean build -x test
-                            ls -la build/libs/
-                        '''
-                    }
+                dir('meali_be') {
+                    sh './gradlew clean build -x test'
+                    echo "Gradle 빌드 완료"
                 }
             }
         }
         
         stage('📦 Copy to Host') {
             steps {
-                echo '=== Copying build files to host ==='
                 script {
+                    // 기존 파일 백업
                     sh '''
-                        cp -r ${WORKSPACE}/meali_be/* /host_app/meali_be/
-                        ls -la /host_app/meali_be/build/libs/
+                        if [ -d "/home/ubuntu/app/meali_be" ]; then
+                            sudo rm -rf /home/ubuntu/app/meali_be_backup
+                            sudo cp -r /home/ubuntu/app/meali_be /home/ubuntu/app/meali_be_backup
+                        fi
                     '''
+                    
+                    // workspace 파일을 host로 복사
+                    sh '''
+                        sudo rm -rf /home/ubuntu/app/meali_be
+                        sudo cp -r ${WORKSPACE}/meali_be /home/ubuntu/app/
+                    '''
+                    
+                    // 🔧 소유권 수정 (핵심 추가 부분)
+                    sh '''
+                        sudo chown -R ubuntu:ubuntu /home/ubuntu/app/meali_be
+                        sudo chmod -R 755 /home/ubuntu/app/meali_be
+                    '''
+                    
+                    echo "파일 복사 및 소유권 설정 완료"
                 }
             }
         }
         
         stage('🐳 Pre-Deploy Setup') {
             steps {
-                echo '=== Pre-Deploy Setup ==='
                 script {
+                    // 현재 실행 중인 이미지 백업
                     sh '''
-                        cd /host_app/meali_be
-                        mkdir -p ${BACKUP_DIR}
-                        CURRENT_IMAGE=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep ${APP_NAME} | head -1)
-                        if [ ! -z "$CURRENT_IMAGE" ]; then
+                        if docker images | grep -q "meali_be_app:latest"; then
                             TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-                            docker tag $CURRENT_IMAGE ${APP_NAME}:backup_$TIMESTAMP
-                            echo "Current image backed up as: ${APP_NAME}:backup_$TIMESTAMP"
+                            docker tag meali_be_app:latest meali_be_app:backup-${TIMESTAMP}
+                            echo "현재 이미지를 backup-${TIMESTAMP}로 백업"
                         fi
                     '''
                 }
@@ -91,73 +80,78 @@ pipeline {
         
         stage('🚀 Deploy') {
             steps {
-                echo '=== Docker Deployment ==='
-                script {
-                    sh '''
-                        cd /host_app/meali_be
-                        echo "Building new Docker image..."
-                        docker build -t ${APP_NAME}:latest .
-                        
-                        echo "Stopping existing container..."
-                        docker stop ${APP_NAME}_1 || true
-                        docker rm ${APP_NAME}_1 || true
-                        
-                        echo "Starting new container with host network..."
-                        docker run -d \\
-                            --name ${APP_NAME}_1 \\
-                            --env-file .env.prod \\
-                            --network host \\
-                            --restart unless-stopped \\
-                            ${APP_NAME}:latest
-                        
-                        echo "Container started successfully"
-                    '''
+                dir('/home/ubuntu/app/meali_be') {
+                    script {
+                        try {
+                            // 기존 컨테이너 정지 및 제거
+                            sh '''
+                                if docker ps -q -f name=meali_be_app_1; then
+                                    docker stop meali_be_app_1 || true
+                                    docker rm meali_be_app_1 || true
+                                fi
+                            '''
+                            
+                            // Docker 빌드 및 실행
+                            sh '''
+                                docker-compose -f docker-compose.prod.yml build --no-cache
+                                docker-compose -f docker-compose.prod.yml up -d
+                            '''
+                            
+                            echo "Docker 배포 완료"
+                        } catch (Exception e) {
+                            echo "배포 실패: ${e.getMessage()}"
+                            throw e
+                        }
+                    }
                 }
             }
         }
         
         stage('🔍 Health Check') {
             steps {
-                echo '=== Health Check ==='
                 script {
-                    sh '''
-                        echo "Waiting for application to start..."
-                        sleep 30
-                        
-                        for i in {1..12}; do
-                            echo "Health check attempt $i/12..."
-                            if curl -f http://localhost:8080/actuator/health 2>/dev/null; then
-                                echo "✅ Health check passed!"
-                                echo "🎉 Deployment completed successfully!"
-                                exit 0
-                            elif curl -s http://localhost:8080/ 2>/dev/null; then
-                                echo "✅ Application is responding!"
-                                echo "🎉 Deployment completed successfully!"
-                                exit 0
-                            fi
-                            echo "Retrying in 10 seconds..."
-                            sleep 10
-                        done
-                        
-                        echo "❌ Health check failed"
-                        docker logs --tail 20 ${APP_NAME}_1
-                        exit 1
-                    '''
+                    // Health Check
+                    def maxRetries = 12
+                    def retryCount = 0
+                    def healthCheckPassed = false
+                    
+                    while (retryCount < maxRetries && !healthCheckPassed) {
+                        try {
+                            sleep(10)
+                            def response = sh(
+                                script: 'curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator/health',
+                                returnStdout: true
+                            ).trim()
+                            
+                            if (response == '200') {
+                                echo "Health Check 성공 (응답 코드: ${response})"
+                                healthCheckPassed = true
+                            } else {
+                                echo "Health Check 대기 중... (응답 코드: ${response}, 시도: ${retryCount + 1}/${maxRetries})"
+                            }
+                        } catch (Exception e) {
+                            echo "Health Check 대기 중... (시도: ${retryCount + 1}/${maxRetries})"
+                        }
+                        retryCount++
+                    }
+                    
+                    if (!healthCheckPassed) {
+                        error "Health Check 실패 - 애플리케이션이 정상적으로 시작되지 않았습니다"
+                    }
                 }
             }
         }
         
         stage('🧹 Cleanup') {
             steps {
-                echo '=== Cleanup ==='
                 script {
+                    // 오래된 백업 이미지 정리 (최근 3개만 보관)
                     sh '''
-                        OLD_IMAGES=$(docker images --format "{{.Repository}}:{{.Tag}}" | grep "${APP_NAME}:backup_" | tail -n +4)
-                        if [ ! -z "$OLD_IMAGES" ]; then
-                            echo "Removing old backup images..."
-                            echo "$OLD_IMAGES" | xargs docker rmi || true
+                        BACKUP_IMAGES=$(docker images | grep "meali_be_app:backup-" | wc -l)
+                        if [ $BACKUP_IMAGES -gt 3 ]; then
+                            docker images | grep "meali_be_app:backup-" | tail -n +4 | awk '{print $1":"$2}' | xargs -r docker rmi
+                            echo "오래된 백업 이미지 정리 완료"
                         fi
-                        docker image prune -f
                     '''
                 }
             }
@@ -165,44 +159,36 @@ pipeline {
     }
     
     post {
-        success {
-            echo '🎉 Deployment completed successfully!'
-            script {
-                def commitHash = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
-                def commitMsg = sh(script: 'git log -1 --pretty=%B', returnStdout: true).trim()
-                echo "✅ Successfully deployed commit: ${commitHash}"
-                echo "📝 Commit message: ${commitMsg}"
-            }
-        }
-        
         failure {
-            echo '❌ Deployment failed! Starting rollback...'
             script {
+                echo "배포 실패 - 이전 버전으로 롤백 시도"
+                
+                // 최신 백업 이미지로 롤백
                 sh '''
-                    cd /host_app/meali_be || exit 0
-                    LATEST_BACKUP=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep '${APP_NAME}:backup_' | head -1)
+                    LATEST_BACKUP=$(docker images | grep "meali_be_app:backup-" | head -n 1 | awk '{print $1":"$2}')
                     if [ ! -z "$LATEST_BACKUP" ]; then
-                        echo "🔄 Rolling back to: $LATEST_BACKUP"
-                        docker stop ${APP_NAME}_1 || true
-                        docker rm ${APP_NAME}_1 || true
-                        docker tag $LATEST_BACKUP ${APP_NAME}:latest
-                        docker run -d \\
-                            --name ${APP_NAME}_1 \\
-                            --env-file .env.prod \\
-                            --network host \\
-                            --restart unless-stopped \\
-                            ${APP_NAME}:latest
-                        echo "🔄 Rollback completed"
+                        echo "롤백 대상: $LATEST_BACKUP"
+                        
+                        # 실패한 컨테이너 정리
+                        docker stop meali_be_app_1 || true
+                        docker rm meali_be_app_1 || true
+                        
+                        # 백업 이미지를 latest로 태깅
+                        docker tag $LATEST_BACKUP meali_be_app:latest
+                        
+                        # 컨테이너 재시작
+                        cd /home/ubuntu/app/meali_be
+                        docker-compose -f docker-compose.prod.yml up -d
+                        
+                        echo "이전 버전으로 롤백 완료"
                     else
-                        echo "⚠️ No backup image found"
+                        echo "롤백할 백업 이미지가 없습니다"
                     fi
                 '''
             }
         }
-        
         always {
-            echo '=== Pipeline Completed ==='
-            sh 'docker ps'
+            echo "빌드 파이프라인 완료"
         }
     }
 }
