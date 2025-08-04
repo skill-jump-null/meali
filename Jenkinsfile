@@ -1,3 +1,4 @@
+cat > /home/ubuntu/app/Jenkinsfile << 'EOF'
 pipeline {
     agent any
     
@@ -65,10 +66,11 @@ pipeline {
                 script {
                     sh '''
                         cp -r ${WORKSPACE}/meali_be/* /host_app/meali_be/
-
-	                chown -R ubuntu:ubuntu /host_app/meali_be/
-	                chmod -R 755 /host_app/meali_be/
-			
+                        
+                        # 🔧 UID:GID 숫자로 소유권 변경 (ubuntu는 보통 1000:1000)
+                        chown -R 1000:1000 /host_app/meali_be/
+                        chmod -R 755 /host_app/meali_be/
+                        
                         ls -la /host_app/meali_be/build/libs/
                     '''
                 }
