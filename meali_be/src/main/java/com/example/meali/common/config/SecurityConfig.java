@@ -94,6 +94,7 @@ public class SecurityConfig {
                         .requestMatchers("/test/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()  // 업로드된 파일 접근 허용
 
                         // === 2. 관리자 전용 (관리자 권한) ===
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

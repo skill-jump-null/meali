@@ -107,8 +107,17 @@ public class JwtTokenProvider {
      */
     public String getRoleFromToken(String token) {
         try {
+            log.debug("getRoleFromToken 시작 - 토큰 길이: {}", token.length());
             Claims claims = parseTokenClaims(token);
-            return claims.get("role", String.class);
+            log.debug("Claims 파싱 성공 - 전체 Claims: {}", claims);
+
+            String role = claims.get("role", String.class);
+            log.debug("role claim 추출 결과: '{}'", role);
+
+            // Claims의 모든 키를 확인
+            log.debug("Claims에 있는 모든 키: {}", claims.keySet());
+
+            return role;
         } catch (Exception e) {
             log.error("토큰에서 역할 추출 실패: {}", e.getMessage());
             throw new CustomException(ErrorCode.AUTH_009);
