@@ -41,6 +41,8 @@ public enum ErrorCode {
     ADMIN_002(HttpStatus.NOT_FOUND, "ADMIN_002", "존재하지 않는 멘토입니다."),
     ADMIN_003(HttpStatus.NOT_FOUND, "ADMIN_003", "존재하지 않는 멘티입니다."),
     ADMIN_004(HttpStatus.BAD_REQUEST, "ADMIN_004", "대학생이 아닌 사용자를 멘토로 지정할 수 없습니다."),
+    ADMIN_005(HttpStatus.CONFLICT, "ADMIN_005", "이미 방에 참여 중인 사용자입니다."),
+    ADMIN_006(HttpStatus.NOT_FOUND, "ADMIN_006", "방에 참여하지 않은 사용자입니다."),
 
     /* ============================
        ROOM (방 관련)

@@ -26,10 +26,10 @@ public class FileUploadService {
     // 최대 파일 크기 (5MB)
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-    @Value("${file.upload.directory:${user.home}/meali/uploads}")
+    @Value("${file.upload.directory:uploads}")
     private String uploadDirectory;
 
-    @Value("${file.upload.base-url:http://localhost:8080/uploads}")
+    @Value("${file.upload.base-url:http://localhost:8080}")
     private String baseUrl;
 
     /**
@@ -73,7 +73,7 @@ public class FileUploadService {
         }
 
         // 접근 URL 생성
-        String fileUrl = baseUrl + "/profile/" + fileName;
+        String fileUrl = baseUrl + "/uploads/profile/" + fileName;
 
         log.info("프로필 이미지 업로드 완료: userId={}, fileName={}, url={}",
                 userId, fileName, fileUrl);

@@ -1,6 +1,8 @@
 package com.example.meali.user.repository;
 
 import com.example.meali.user.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -65,7 +67,60 @@ public interface UserRepository extends JpaRepository<User, String> {
     @Query("SELECT u FROM User u WHERE u.role = :role AND u.name LIKE %:name%")
     List<User> findByRoleAndNameContaining(@Param("role") String role, @Param("name") String name);
 
+    // ----- 관리자 기능 추가 -----
 
+    /**
+     * 이름 또는 이메일로 사용자 검색 (페이징) - 관리자용
+     * 기존 findByNameOrEmailContaining을 페이징으로 확장
+     * API 명세서: GET /api/admin/users/search
+     */
+    @Query("SELECT u FROM User u WHERE u.name LIKE %:keyword% OR u.email LIKE %:keyword% ORDER BY u.name ASC")
+    Page<User> searchByNameOrEmail(@Param("keyword") String keyword, Pageable pageable);
 
+    /**
+     * 이름으로만 사용자 검색 (페이징)
+     */
+    @Query("SELECT u FROM User u WHERE u.name LIKE %:name% ORDER BY u.name ASC")
+    Page<User> searchByName(@Param("name") String name, Pageable pageable);
+
+    /**
+     * 이메일로만 사용자 검색 (페이징)
+     */
+    @Query("SELECT u FROM User u WHERE u.email LIKE %:email% ORDER BY u.name ASC")
+    Page<User> searchByEmail(@Param("email") String email, Pageable pageable);
+
+    /**
+     * 역할별 사용자 검색 (페이징)
+     */
+    @Query("SELECT u FROM User u WHERE u.role = :role ORDER BY u.name ASC")
+    Page<User> searchByRole(@Param("role") String role, Pageable pageable);
+
+    /**
+     * 역할 + 키워드로 사용자 검색 (페이징)
+     */
+    @Query("SELECT u FROM User u WHERE u.role = :role AND (u.name LIKE %:keyword% OR u.email LIKE %:keyword%) ORDER BY u.name ASC")
+    Page<User> searchByRoleAndKeyword(@Param("role") String role, @Param("keyword") String keyword, Pageable pageable);
+
+    /**
+     * 사용자 ID 목록으로 사용자 조회 (방 멤버 추가 시 사용)
+     */
+    @Query("SELECT u FROM User u WHERE u.id IN :userIds ORDER BY u.name ASC")
+    List<User> findByIdIn(@Param("userIds") List<String> userIds);
+
+    /**
+     * 방에 속하지 않은 사용자 검색 (방 멤버 추가 시 사용)
+     */
+    @Query("SELECT u FROM User u WHERE (u.name LIKE %:keyword% OR u.email LIKE %:keyword%) " +
+            "AND u.id NOT IN (SELECT rm.user.id FROM RoomMember rm WHERE rm.room.id = :roomId) " +
+            "ORDER BY u.name ASC")
+    List<User> searchUsersNotInRoom(@Param("keyword") String keyword, @Param("roomId") String roomId);
+
+    /**
+     * 특정 역할이면서 방에 속하지 않은 사용자 검색
+     */
+    @Query("SELECT u FROM User u WHERE u.role = :role " +
+            "AND u.id NOT IN (SELECT rm.user.id FROM RoomMember rm WHERE rm.room.id = :roomId) " +
+            "ORDER BY u.name ASC")
+    List<User> searchUsersByRoleNotInRoom(@Param("role") String role, @Param("roomId") String roomId);
 
 }

@@ -1,11 +1,17 @@
 package com.example.meali.user.controller;
 
-import com.example.meali.common.exception.CustomException;
-import com.example.meali.common.exception.ErrorCode;
 import com.example.meali.common.response.ApiResponse;
+import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
+import com.example.meali.user.dto.request.admin.AdminRoomMemberRequest;
+import com.example.meali.user.dto.request.admin.AdminRoomUpdateRequest;
 import com.example.meali.user.dto.request.auth.SignUpRequest;
+import com.example.meali.user.dto.response.admin.AdminRoomCreateResponse;
+import com.example.meali.user.dto.response.admin.AdminRoomListResponse;
+import com.example.meali.user.dto.response.admin.AdminRoomMemberResponse;
+import com.example.meali.user.dto.response.admin.AdminUserSearchResponse;
 import com.example.meali.user.dto.response.auth.AuthResponse;
 import com.example.meali.user.entity.User;
+import com.example.meali.user.service.AdminService;
 import com.example.meali.user.service.AuthService;
 import com.example.meali.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,15 +19,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDate;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 관리자 전용 사용자 관리 API Controller
@@ -38,6 +40,7 @@ public class AdminController {
     private final AuthService authService;
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
+    private final AdminService adminService;
 
     // 관리자 권한 회원가입
     @Operation(summary = "관리자 회원가입", description = "관리자 권한으로 새로운 사용자를 등록합니다.")
@@ -59,4 +62,137 @@ public class AdminController {
                 ApiResponse.success(message, response)
         );
     }
+
+    // 사용자 검색 (이름/이메일 기반)
+    // @return 방 목록과 페이징 정보
+    @GetMapping("users/search")
+    public ResponseEntity<ApiResponse<AdminUserSearchResponse>> searchUsers(
+            @Valid @RequestParam String query,
+            @RequestParam String type,
+            @RequestParam String role,
+            @RequestParam int page,
+            @RequestParam int size) {
+
+        log.info("사용자 검색 요청: query={}, type={}, role={}, page={}, size={}",
+                query, type, role, page, size);
+
+        // 페이지 번호는 0부터 시작(사용자는 1부터 ㄱㄱ)
+        int adjustedPage = Math.max(0, page - 1);
+
+        // AdminService에서 Page<User> 반환받음
+        Page<User> userPage = adminService.searchUsers(query, type, role, adjustedPage, size);
+
+        // AdminUserSearchResponse로 변환
+        AdminUserSearchResponse response = AdminUserSearchResponse.from(userPage);
+
+        log.info("사용자 검색 완료: totalElements={}, totalPages={}, mentorCount={}, menteeCount={}",
+                userPage.getTotalElements(),
+                userPage.getTotalPages(),
+                userPage.getContent().stream().mapToInt(u -> "MENTOR".equals(u.getRole()) ? 1 : 0).sum(),
+                userPage.getContent().stream().mapToInt(u -> "MENTEE".equals(u.getRole()) ? 1 : 0).sum());
+
+        return ResponseEntity.ok(ApiResponse.success("사용자 검색 성공.", response));
+    }
+
+    // 전체 방 목록 조회
+    @GetMapping("/rooms")
+    public ResponseEntity<ApiResponse<AdminRoomListResponse>> getAllrooms(
+            @RequestParam int page,
+            @RequestParam int size,
+            @RequestParam String status) {  // status : 방 상태 (active/expired/all)
+
+        log.info("전체 방 목록 조회 요청: page={}, size={}, status={}", page, size, status);
+
+        // 페이지 번호를 0부터 시작하도록 조정
+        int adjustedPage = Math.max(0, page - 1);
+
+        AdminRoomListResponse response = adminService.getAllRooms(adjustedPage,size,status);
+
+        log.info("전체 방 목록 조회 완료: totalElements={}, totalPages={}",
+                response.getPagination().getTotal(), response.getPagination().getTotalPages());
+
+        return ResponseEntity.ok(ApiResponse.success("방 목록 조회 완료", response));
+    }
+
+    /* 새 멘토링 방 생성
+     * @param request 방 생성 요청 정보 (제목, 멘토ID, 멘티ID 목록, 만료일 등)
+     * @return 생성된 방 정보 (멘토/멘티 상세 정보 포함) */
+    @PostMapping("/rooms")
+    public ResponseEntity<ApiResponse<AdminRoomCreateResponse>> createRoom(
+            @Valid @RequestBody AdminRoomCreateRequest request) {
+
+        log.info("방 생성 요청: title={}, mentorId={}, menteeCount={}",
+                request.getTitle(), request.getMentorId(), request.getMenteeids().size());
+
+        AdminRoomCreateResponse response = adminService.createRoom(request);
+
+        log.info("방 생성 완료: roomId={}, participantCount={}",
+                response.getRoom().getId(), response.getRoom().getParticipantCount());
+
+        return ResponseEntity.ok(ApiResponse.success("멘토링 방 생성 성공.",response));
+    }
+
+    @PatchMapping("/rooms/{roomId}")
+    public ResponseEntity<ApiResponse<AdminRoomCreateResponse>> updateRoom(
+            @PathVariable String roomId,
+            @Valid @RequestBody AdminRoomUpdateRequest request) {
+
+        log.info("방 정보 수정 요청: roomId={}, expiredAt={}",
+                roomId, request.getExpiredAt());
+
+        // AdminService의 updateRoom은 AdminRoomCreateRequest로 변환
+        AdminRoomCreateRequest convertedRequest = AdminRoomCreateRequest.builder()
+                .expiredAt(request.getExpiredAt())
+                .build();
+
+        AdminRoomCreateResponse response = adminService.updateRoom(roomId, convertedRequest);
+
+        log.info("방 정보 수정 완료: roomId={}", roomId);
+
+        return ResponseEntity.ok(ApiResponse.success("빙 수정 성공",response));
+    }
+
+    // 방 삭제
+    @DeleteMapping("/rooms/{roomId}")
+    public ResponseEntity<ApiResponse<Void>> deleteRoom(@PathVariable String roomId) {
+
+        log.info("방 삭제 요청: roomId={}", roomId);
+
+        adminService.deleteRoom(roomId);
+
+        log.info("방 삭제 완료: roomId={}", roomId);
+
+        return ResponseEntity.ok(ApiResponse.success("방 삭제 성공",null));
+    }
+
+    // 방에 멤버 추가
+    @PostMapping("rooms/{roomId}/members")
+    public ResponseEntity<ApiResponse<AdminRoomMemberResponse>> addRoomMembers(
+            @PathVariable String roomId,
+            @Valid @RequestBody AdminRoomMemberRequest request) {
+
+        log.info("방 멤버 추가 요청: roomId={}, memberCount={}",roomId,request.getUserIds().size());
+
+        AdminRoomMemberResponse response = adminService.addRoomMembers(roomId, request);
+
+        log.info("방 멤버 추가 완료: roomId={}, memberCount={}",roomId,request.getUserIds().size());
+
+        return ResponseEntity.ok(ApiResponse.success("방 멤버 추가 성공",response));
+    }
+    
+    // 방에서 멤버 삭제
+    @DeleteMapping("rooms/{roomId}/members/{userId}")
+    public  ResponseEntity<ApiResponse<Void>> deleteRoomMember(
+            @PathVariable String roomId,
+            @PathVariable String userId) {
+        
+        log.info("방에서 멤버 제거 요청: roomId={}, memberId={}",roomId,userId);
+        
+        adminService.removeRoomMember(roomId, userId);
+        
+        log.info("방에서 멤버 제거 완료: roomId={}, memberId={}",roomId,userId);
+
+        return ResponseEntity.ok(ApiResponse.success("멤버 제거 성공.",null));
+    }
+
 }
