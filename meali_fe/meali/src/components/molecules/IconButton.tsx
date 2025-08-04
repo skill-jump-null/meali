@@ -11,10 +11,10 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   buttonSize?: ButtonSize;
   buttonJustify?: ButtonJustify;
   textVariant?: TextVariant;
-  rightTextVariant?: TextVariant;
-  className?: string;
-  children?: React.ReactNode;
   rightText?: string;
+  rightTextVariant?: TextVariant;
+  children?: React.ReactNode;
+  className?: string;
 }
 
 // 버튼 크기에 따른 아이콘 크기 매핑
@@ -46,15 +46,15 @@ const iconTextPadding: Record<ButtonSize, string> = {
 
 const IconButton: React.FC<IconButtonProps> = ({
   iconName,
-  buttonVariant = 'filled', // 기본 variant는 'filled'
-  buttonSize = 'lg', // 기본 크기는 'lg'
-  buttonJustify = 'center', // 기본 정렬은 'center'
   iconWeight = 'normal',
-  textVariant = 'body', // 기본 텍스트 variant는 'body'
-  rightTextVariant, // 기본값은 textVariant와 동일하게 설정
-  className,
-  children,
+  buttonVariant = 'filled',
+  buttonSize = 'lg',
+  buttonJustify = 'center',
+  textVariant = 'body',
   rightText,
+  rightTextVariant,
+  children,
+  className,
   ...props
 }) => {
   // 텍스트 유무에 따라 패딩 결정 (children 또는 rightText가 있으면 텍스트 패딩 사용)

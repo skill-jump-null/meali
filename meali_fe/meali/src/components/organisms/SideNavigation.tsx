@@ -11,7 +11,7 @@ export interface SideNavigationProps {
 
 const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
   // 사이드 네비 열림/닫힘 상태 관리
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true); // 초기값: 닫힌 상태
   const handleToggle = () => {
     setIsCollapsed(!isCollapsed);
   };
@@ -25,23 +25,27 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
 
   return (
     <>
-      {/* 오버레이 - 사이드바가 열려있을 때 배경 어둡게 */}
+      {/* 오버레이 */}
       {!isCollapsed && (
         <div className="fixed inset-0 bg-black bg-opacity-20 z-40 transition-opacity duration-300" />
       )}
 
+      {/* 사이드바 */}
       <div className="fixed left-0 top-0 z-50 flex items-center min-h-screen">
-        {/* 사이드바 */}
         <div
           className={clsx(
-            'bg-white h-[80vh] flex flex-col transition-all duration-300 ease-out rounded-r-2xl shadow-lg relative',
+            'bg-white h-[80vh] flex flex-col transition-all duration-300 ease-out rounded-r-xl shadow-lg relative',
             isCollapsed ? 'w-0 overflow-hidden opacity-0' : 'w-72 opacity-100',
             className,
           )}
         >
           {/* 내용물 컨테이너 - 최소 너비 보장 */}
           <div
-            className={clsx('min-w-72 flex flex-col h-full', isCollapsed && 'pointer-events-none')}
+            className={clsx(
+              'flex flex-col h-full transition-all duration-300 ease-out',
+              isCollapsed ? 'w-0 opacity-0' : 'w-72 opacity-100',
+              isCollapsed && 'pointer-events-none',
+            )}
           >
             {/* 헤더: 로고 */}
             <div className="p-6 flex justify-center">
@@ -57,10 +61,9 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
                   buttonVariant="default"
                   buttonJustify="start"
                   buttonSize="md"
-                  className="w-full"
-                  textVariant="body"
-                  rightTextVariant="caption"
                   rightText={menti.school}
+                  rightTextVariant="caption"
+                  className="w-full"
                 >
                   {menti.name}
                 </IconButton>
