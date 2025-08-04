@@ -9,12 +9,15 @@ export interface InputButtonProps {
   inputPlaceholder?: string;
   type?: string;
   inputClassName?: string;
+  value?: string;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   // Button props
   buttonVariant?: 'default' | 'filled';
   buttonSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   buttonWeight?: 'regular' | 'medium' | 'semibold' | 'bold';
   buttonChildren?: React.ReactNode;
   buttonClassName?: string;
+  onButtonClick?: () => void;
   // Common props
   className?: string;
 }
@@ -27,12 +30,15 @@ const InputButton: React.FC<InputButtonProps> = ({
   inputPlaceholder = 'Enter text...',
   type = 'text',
   inputClassName,
+  value,
+  onChange,
   // Button props
   buttonVariant = 'default',
   buttonSize = 'md',
   buttonWeight = 'medium',
   buttonChildren = 'Submit',
   buttonClassName,
+  onButtonClick,
   // InputButton props
   className,
 }) => {
@@ -43,12 +49,15 @@ const InputButton: React.FC<InputButtonProps> = ({
         inputPlaceholder={inputPlaceholder}
         type={type}
         className={inputClassName}
+        value={value}
+        onChange={onChange}
       />
       <Button
         buttonVariant={buttonVariant}
         buttonSize={buttonSize}
         buttonWeight={buttonWeight}
         className={buttonClassName}
+        onClick={onButtonClick}
       >
         {buttonChildren}
       </Button>

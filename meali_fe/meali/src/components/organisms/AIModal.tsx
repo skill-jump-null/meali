@@ -13,7 +13,7 @@ export interface AIModalProps {
 }
 
 const baseStyles =
-  'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg p-6 shadow-lg w-[500px]';
+  'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-background rounded-lg p-6 shadow-lg w-[500px]';
 
 const AIModal: React.FC<AIModalProps> = ({ className, onClose, onFileChange, onGenerate }) => {
   return (
@@ -49,7 +49,7 @@ const AIModal: React.FC<AIModalProps> = ({ className, onClose, onFileChange, onG
             accept="image/*"
             // inputPlaceholder="사진을 업로드 해주세요"
             // 이거 구현하는거 너무 어렵습니다. 차라리 안하는게 나을 정도
-            // 방법은 MDN input type=file에 잘 나와있음
+            // 방법은 MDN input type=file에 잘나와있음
             className="w-full file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:bg-gray file:text-black hover:file:bg-gray"
             onChange={onFileChange}
           />
