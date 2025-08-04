@@ -4,6 +4,7 @@ pipeline {
     environment {
         BACKUP_DIR = '/tmp/backup'
         APP_NAME = 'meali_be_app'
+        DEPLOY_DIR = '/opt/deployments/meali_be'
     }
     
     stages {
@@ -59,18 +60,22 @@ pipeline {
             }
         }
         
-        stage('📦 Copy to Host') {
+        stage('📦 Copy to Deployment Directory') {
             steps {
-                echo '=== Copying build files to host ==='
+                echo '=== Copying build files to deployment directory ==='
                 script {
                     sh '''
-                        cp -r ${WORKSPACE}/meali_be/* /host_app/meali_be/
+                        # Git 저장소와 완전히 분리된 배포 디렉토리 사용
+                        rm -rf ${DEPLOY_DIR}/*
+                        cp -r ${WORKSPACE}/meali_be/* ${DEPLOY_DIR}/
                         
-                        # 🔧 UID:GID 숫자로 소유권 변경 (ubuntu는 보통 1000:1000)
-                        chown -R 1000:1000 /host_app/meali_be/
-                        chmod -R 755 /host_app/meali_be/
+                        # 소유권 설정 (1000:1000은 ubuntu UID:GID)
+                        chown -R 1000:1000 ${DEPLOY_DIR}/
+                        chmod -R 755 ${DEPLOY_DIR}/
                         
-                        ls -la /host_app/meali_be/build/libs/
+                        echo "=== Deployment directory contents ==="
+                        ls -la ${DEPLOY_DIR}/
+                        ls -la ${DEPLOY_DIR}/build/libs/
                     '''
                 }
             }
@@ -81,7 +86,7 @@ pipeline {
                 echo '=== Pre-Deploy Setup ==='
                 script {
                     sh '''
-                        cd /host_app/meali_be
+                        cd ${DEPLOY_DIR}
                         mkdir -p ${BACKUP_DIR}
                         CURRENT_IMAGE=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep ${APP_NAME} | head -1)
                         if [ ! -z "$CURRENT_IMAGE" ]; then
@@ -99,7 +104,7 @@ pipeline {
                 echo '=== Docker Deployment ==='
                 script {
                     sh '''
-                        cd /host_app/meali_be
+                        cd ${DEPLOY_DIR}
                         echo "Building new Docker image..."
                         docker build -t ${APP_NAME}:latest .
                         
@@ -184,7 +189,7 @@ pipeline {
             echo '❌ Deployment failed! Starting rollback...'
             script {
                 sh '''
-                    cd /host_app/meali_be || exit 0
+                    cd ${DEPLOY_DIR} || exit 0
                     LATEST_BACKUP=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep '${APP_NAME}:backup_' | head -1)
                     if [ ! -z "$LATEST_BACKUP" ]; then
                         echo "🔄 Rolling back to: $LATEST_BACKUP"
