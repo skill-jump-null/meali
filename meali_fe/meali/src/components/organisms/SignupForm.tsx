@@ -236,7 +236,7 @@ const SignupForm: React.FC<SignupFormProps> = ({ className, onSubmit, onCancel }
       <div className="border-t border-stroke pt-6 mb-6">
         <h2 className="text-lg font-semibold text-dark">로그인 정보</h2>
       </div>
-      <div className="flex gap-6">
+      <div className="flex gap-4">
         <InputField
           labelText="이메일"
           inputType="email"
@@ -296,7 +296,7 @@ const SignupForm: React.FC<SignupFormProps> = ({ className, onSubmit, onCancel }
         <div className="border-t border-stroke pt-6 mb-6">
         <h2 className="text-lg font-semibold text-dark">담당교사 정보</h2>
       </div>
-        <div className="flex gap-6  mb-6">
+        <div className="flex gap-4  mb-6">
           <InputField
             labelText="담당교사 이름"
             inputVariant="defaultText"
