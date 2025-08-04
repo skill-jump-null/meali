@@ -150,7 +150,10 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onSubmit, onCancel, className, 
       )}
 
       {/* 버튼 영역 */}
-      <div className="flex justify-center pt-4">
+      <div className="flex justify-center pt-4 space-x-6">
+        <Button type="submit" buttonVariant="default" buttonSize="lg" className="px-12">
+          취소
+        </Button>
         <Button type="submit" buttonVariant="filled" buttonSize="lg" className="px-12">
           글 작성
         </Button>
