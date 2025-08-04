@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import clsx from 'clsx';
 import Tab from '../atoms/Tab';
 
-export type UserRole = 'admin' | 'mentor' | 'mentee';
+export type UserRole = 'admin' | 'member';
 
 export interface TopTabGroupProps {
   userRole: UserRole;

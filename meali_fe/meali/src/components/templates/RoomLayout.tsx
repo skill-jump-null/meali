@@ -16,7 +16,7 @@ const RoomLayout: React.FC<RoomLayoutProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`min-h-screen bg-background ${className}`}>
+    <div className={`min-h-screen min-w-[500px] bg-background ${className}`}>
       {/* 상단 TopTabGroup */}
       <div className="relative z-30">
         <TopTabGroup userRole={userRole} onTabChange={onTabChange} />
