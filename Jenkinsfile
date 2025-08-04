@@ -4,7 +4,7 @@ pipeline {
     environment {
         BACKUP_DIR = '/tmp/backup'
         APP_NAME = 'meali_be_app'
-        DEPLOY_DIR = '/opt/deployments/meali_be'
+        DEPLOY_DIR = '/host_app/jenkins_deploy/meali_be'
     }
     
     stages {
