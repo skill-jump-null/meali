@@ -1,0 +1,26 @@
+server:
+  port: 8081
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: chat-service-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: latest
+
+chat:
+  main-server:
+    url: http://localhost:8080
+  topics:
+    chat-message: chat.message
+    chat-broadcast: chat.broadcast
+
+logging:
+  level:
+    com.example.chatservice: DEBUG
+    org.springframework.kafka: INFO
