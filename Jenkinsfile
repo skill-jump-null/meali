@@ -1,4 +1,3 @@
-cat > /home/ubuntu/app/Jenkinsfile << 'EOF'
 pipeline {
     agent any
     
