@@ -1,5 +1,6 @@
 package com.example.chatservice.config;
 
+import com.example.chatservice.handler.GlobalWebSocketHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
