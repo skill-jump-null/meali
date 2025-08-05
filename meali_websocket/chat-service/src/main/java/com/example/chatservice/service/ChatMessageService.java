@@ -1,10 +1,12 @@
 package com.example.chatservice.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @Service
@@ -14,6 +16,7 @@ public class ChatMessageService {
 
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final String CHAT_MESSAGE_TOPIC = "chat.message";
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public void handleSendMessage(String userId, Map<String, Object> payload) {
         try {
@@ -25,11 +28,11 @@ public class ChatMessageService {
                     "userId", userId,
                     "roomId", roomId,
                     "content", messageData.get("content"),
-                    "originMessageId", messageData.get("originMessageId")
+                    "originMessageId", messageData.get("originMessageId") !=null ? messageData.get("originMessageId") : ""
             );
 
             // 카프카로 메인 서버에 메시지 저장 요청
-            kafkaTemplate.send(CHAT_MESSAGE_TOPIC, roomId, kafkaMessage.toString());
+            kafkaTemplate.send(CHAT_MESSAGE_TOPIC, roomId, objectMapper.writeValueAsString(kafkaMessage));
             log.info("채팅 메시지 카프카 전송 완료 - 사용자: {}, 방: {}", userId, roomId);
 
         } catch (Exception e) {
