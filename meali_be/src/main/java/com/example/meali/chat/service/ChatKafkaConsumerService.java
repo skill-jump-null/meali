@@ -38,7 +38,7 @@ public class ChatKafkaConsumerService {
             Map<String, Object> broadcastData = Map.of(
                     "roomId", roomId,
                     "senderId", userId,
-                    "chatMessageId", savedMessage.getChatMessageId(),
+                    "chatMessageId", savedMessage.getChatMessageId() != null ? savedMessage.getChatMessageId() : "",
                     "userName", savedMessage.getUserName(),
                     "content", savedMessage.getContent(),
                     "createdAt", savedMessage.getCreatedAt(),
