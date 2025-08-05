@@ -1,6 +1,6 @@
 package com.example.meali.room.dto.response;
 
-import com.example.meali.notice.dto.response.NoticeResponseDto;
+import com.example.meali.notice.dto.response.NoticeInfo;
 import com.example.meali.room.dto.RoomInfo;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,7 +15,7 @@ import java.util.List;
 @AllArgsConstructor
 public class RoomInitResponse {
     private RoomInfo roomInfo;
-    private List<NoticeResponseDto> notices;
+    private List<NoticeInfo> notices;
     private boolean hasNewChatMessage; // 간단한 불린 값으로 처리
     private List<RoomMemberResponseDto> members;
 }

@@ -1,4 +1,4 @@
-package com.example.meali.chat.dto.response;
+package com.example.meali.common.dto;
 
 import lombok.Builder;
 import lombok.Getter;

@@ -1,19 +1,22 @@
 package com.example.meali.notice.service;
 
-
+import com.example.meali.common.dto.PageRequestDto;
+import com.example.meali.common.dto.PageResponse;
 import com.example.meali.common.exception.CustomException;
+import com.example.meali.common.exception.ErrorCode;
 import com.example.meali.notice.dto.request.NoticeRequestDto;
-import com.example.meali.notice.dto.response.NoticeResponseDto;
+import com.example.meali.notice.dto.response.NoticeInfo;
 import com.example.meali.notice.entity.Notice;
 import com.example.meali.notice.repository.NoticeRepository;
 import com.example.meali.room.entity.Room;
-import com.example.meali.room.repository.RoomRepository;
+import com.example.meali.room.service.RoomService;
 import com.example.meali.user.entity.User;
-import com.example.meali.user.repository.UserRepository;
-import org.springframework.transaction.annotation.Transactional;  //
-
+import com.example.meali.user.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -26,16 +29,15 @@ import static com.example.meali.common.exception.ErrorCode.*;
 @RequiredArgsConstructor
 public class NoticeService {
     private final NoticeRepository repository;
-    private final RoomRepository roomRepository;
-    private final UserRepository userRepository;
+    private final RoomService roomService;
+    private final UserService userService;
 
+    public NoticeInfo createNotice(String currentUserId, String roomId, NoticeRequestDto dto) {
+        // 권한 검증
+        validateRoomMemberAndUser(roomId, currentUserId);
 
-    public NoticeResponseDto createNotice(String roomId, String userId, NoticeRequestDto dto) {
-        Room room = roomRepository.findById(roomId)
-                .orElseThrow(() -> new CustomException(ROOM_001));
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(USER_001));
+        Room room = roomService.getRoomById(roomId);
+        User user = userService.getUserById(currentUserId);
 
         Notice notice = Notice.builder()
                 .room(room)
@@ -48,77 +50,82 @@ public class NoticeService {
                 .build();
 
         Notice saved = repository.save(notice);
-
-        return NoticeResponseDto.builder()
-                .noticeId(saved.getId())
-                .roomId(room.getId())
-                .title(saved.getTitle())
-                .content(saved.getContent())
-                .startDate(saved.getStartDate() != null ? saved.getStartDate().toString() : null)
-                .endDate(saved.getEndDate() != null ? saved.getEndDate().toString() : null)
-                .file(saved.getFile())
-                .createdAt(saved.getCreatedAt().toString())
-                .updatedAt(saved.getUpdatedAt().toString())
-                .userId(user.getId())
-                .build();
+        return toResponseDto(saved);
     }
-    public NoticeResponseDto updateNotice(String roomId, String noticeId, String userId, NoticeRequestDto dto) {
+
+    public NoticeInfo updateNotice(String currentUserId, String roomId, String noticeId, NoticeRequestDto dto) {
+        // 권한 검증
+        validateRoomMemberAndUser(roomId, currentUserId);
+
         Notice notice = findNotice(roomId, noticeId);
-        validateUserPermission(notice, userId);
+        validateNoticeAuthor(notice, currentUserId);
         updateFields(notice, dto);
 
         return toResponseDto(repository.save(notice));
     }
 
+    public void deleteNotice(String currentUserId, String roomId, String noticeId) {
+        // 권한 검증
+        validateRoomMemberAndUser(roomId, currentUserId);
 
-    public void deleteNotice(String roomId, String noticeId, String userId) {
         Notice notice = findNotice(roomId, noticeId);
-        validateUserPermission(notice, userId);
+        validateNoticeAuthor(notice, currentUserId);
         repository.delete(notice);
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<NoticeInfo> getNoticesByPage(String currentUserId, String roomId, PageRequestDto pageRequest) {
+        // 권한 검증
+        validateRoomMemberAndUser(roomId, currentUserId);
+
+        // 페이징 처리 (최신순 정렬)
+        Sort sort = Sort.by(Sort.Direction.DESC, "createdAt");
+        Page<Notice> noticePage = repository.findByRoomId(roomId, pageRequest.toPageable(sort));
+
+        // DTO 변환
+        Page<NoticeInfo> noticeInfoPage = noticePage.map(this::toResponseDto);
+
+        return PageResponse.from(noticeInfoPage);
+    }
 
     @Transactional(readOnly = true)
-    public List<NoticeResponseDto> getNotices(String id) {
+    public List<NoticeInfo> getNotices(String roomId) {
+        // 방 존재 확인 (RoomService 통해)
+        roomService.validateRoomExists(roomId);
 
-        return repository.findByRoomIdOrderByCreatedAtDesc(id).orElseThrow(() -> new CustomException(ROOM_001))
+        return repository.findByRoomIdOrderByCreatedAtDesc(roomId)
+                .orElseThrow(() -> new CustomException(ROOM_001))
                 .stream()
-                .map(notice -> NoticeResponseDto.builder()
-                        .noticeId(notice.getId())
-                        .roomId(notice.getRoom().getId())
-                        .title(notice.getTitle())
-                        .startDate(notice.getStartDate().toString())
-                        .endDate(notice.getEndDate().toString())
-                        .userId(notice.getUser().getId())
-                        .build())
+                .map(this::toResponseDto)
                 .toList();
-
     }
 
     @Transactional(readOnly = true)
-    public NoticeResponseDto getNotice(String roomId,String noticeId) {
-        Notice notice = repository.findByIdAndRoomId(noticeId, roomId).orElseThrow(() -> new CustomException(NOTICE_002));
-        return NoticeResponseDto.builder()
-                .noticeId(notice.getId())
-                .roomId(notice.getRoom().getId())
-                .title(notice.getTitle())
-                .content(notice.getContent())
-                .startDate(notice.getStartDate().toString())
-                .endDate(notice.getEndDate().toString())
-                .file(notice.getFile())
-                .createdAt(notice.getCreatedAt().toString())
-                .updatedAt(notice.getUpdatedAt().toString())
-                .userId(notice.getUser().getId())
-                .build();
+    public NoticeInfo getNotice(String currentUserId, String roomId, String noticeId) {
+        // 권한 검증
+        validateRoomMemberAndUser(roomId, currentUserId);
+
+        Notice notice = findNotice(roomId, noticeId);
+        return toResponseDto(notice);
     }
+
     private Notice findNotice(String roomId, String noticeId) {
         return repository.findByIdAndRoomId(noticeId, roomId)
                 .orElseThrow(() -> new CustomException(NOTICE_002));
     }
 
-    private void validateUserPermission(Notice notice, String userId) {
+    private void validateRoomMemberAndUser(String roomId, String currentUserId) {
+        // 방 멤버 검증 (RoomService 통해)
+        roomService.validateRoomMember(roomId, currentUserId);
 
-        if (!notice.getUser().getId().equals(userId)) {
+        // 사용자 존재 확인 (UserService 통해)
+        if (!userService.existsById(currentUserId)) {
+            throw new CustomException(USER_001);
+        }
+    }
+
+    private void validateNoticeAuthor(Notice notice, String currentUserId) {
+        if (!notice.getUser().getId().equals(currentUserId)) {
             throw new CustomException(AUTH_002);
         }
     }
@@ -131,8 +138,8 @@ public class NoticeService {
         Optional.ofNullable(dto.getFile()).ifPresent(notice::setFile);
     }
 
-    private NoticeResponseDto toResponseDto(Notice notice) {
-        return NoticeResponseDto.builder()
+    private NoticeInfo toResponseDto(Notice notice) {
+        return NoticeInfo.builder()
                 .noticeId(notice.getId())
                 .roomId(notice.getRoom().getId())
                 .title(notice.getTitle())
