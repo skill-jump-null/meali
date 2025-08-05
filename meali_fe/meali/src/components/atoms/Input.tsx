@@ -20,19 +20,28 @@ const variantStyles: Record<InputVariant, string> = {
   checkboxRadio: ['h-5 w-5 border-primary text-primary', 'focus:ring-primary'].join(' '),
 };
 
-const Input: React.FC<InputProps> = ({
-  inputVariant = 'defaultText',
-  inputPlaceholder = 'default placeholder',
-  type = 'text',
-  className,
-  ...props
-}) => (
-  <input
-    type={type}
-    className={clsx(baseStyles, variantStyles[inputVariant], className)}
-    {...props}
-    placeholder={inputPlaceholder}
-  />
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  (
+    {
+      inputVariant = 'defaultText',
+      inputPlaceholder = 'default placeholder',
+      type = 'text',
+      className,
+      ...props
+    },
+    ref,
+  ) => (
+    <input
+      ref={ref}
+      type={type}
+      className={clsx(baseStyles, variantStyles[inputVariant], className)}
+      {...props}
+      placeholder={inputPlaceholder}
+      autoComplete={type === 'password' ? 'current-password' : type === 'email' ? 'email' : 'off'}
+    />
+  ),
 );
+
+Input.displayName = 'Input';
 
 export default Input;

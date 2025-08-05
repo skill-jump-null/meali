@@ -1,0 +1,34 @@
+// API 설정 상수들
+export const API_CONFIG = {
+  BASE_URL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
+  ENDPOINTS: {
+    AUTH: {
+      LOGOUT: '/api/auth/signout',
+      LOGIN: '/api/auth/signin',
+      REFRESH: '/api/auth/refresh-access',
+    },
+    NOTICE: {
+      LIST: '/api/notices',
+      CREATE: '/api/notices',
+      UPDATE: (id: string) => `/api/notices/${id}`,
+      DELETE: (id: string) => `/api/notices/${id}`,
+    },
+  },
+  HEADERS: {
+    'Content-Type': 'application/json',
+  },
+} as const;
+
+// API URL 생성 헬퍼 함수
+export const createApiUrl = (endpoint: string): string => {
+  return `${API_CONFIG.BASE_URL}${endpoint}`;
+};
+
+// 인증 헤더 생성 함수
+export const createAuthHeaders = (): Record<string, string> => {
+  const token = sessionStorage.getItem('accessToken');
+  return {
+    ...API_CONFIG.HEADERS,
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+};
