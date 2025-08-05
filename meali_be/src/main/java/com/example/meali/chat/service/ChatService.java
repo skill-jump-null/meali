@@ -8,9 +8,13 @@ import com.example.meali.chat.entity.ChattingMessage;
 import com.example.meali.chat.handler.ChatWebSocketHandler;
 import com.example.meali.chat.repository.ChatReadStatusRepository;
 import com.example.meali.chat.repository.ChattingMessageRepository;
+import com.example.meali.common.dto.PageRequestDto;
+import com.example.meali.common.dto.PaginationInfo;
 import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
 import com.example.meali.room.service.RoomValidator;
+import com.example.meali.user.entity.User;
+import com.example.meali.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +22,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -37,7 +42,7 @@ public class ChatService {
     private final ChattingMessageRepository chattingMessageRepository;
     private final ChatReadStatusRepository chatReadStatusRepository;
     private final RoomValidator roomValidator;
-//    private final UserService userService;
+    private final UserService userService;
     @Lazy
     private ChatWebSocketHandler chatWebSocketHandler; // 순환 참조 방지를 위해 @Lazy 주입 필요
 
@@ -130,15 +135,13 @@ public class ChatService {
 
     @Transactional(readOnly = true)
     public ChatSearchResponse searchChatsByKeyword(String roomId, String userId, String keyword,
-                                                   String filterUserId, Integer page, Integer size) {
+                                                   String filterUserId, PageRequestDto pageRequest) {
         validateKeyword(keyword);
-        validatePageAndSize(page, size);
         roomValidator.validateRoomMember(roomId, userId);
 
-        int pageNumber = page != null ? page - 1 : 0; // 0-based indexing
-        int pageSize = size != null ? size : 20;
-
-        Pageable pageable = PageRequest.of(pageNumber, pageSize);
+        // PageRequestDto를 Pageable로 변환 (최신순 정렬)
+        Sort sort = Sort.by(Sort.Direction.DESC, "createdAt");
+        Pageable pageable = pageRequest.toPageable(sort);
 
         Page<ChattingMessage> messagePage = chattingMessageRepository.searchByKeyword(
                 roomId, keyword, filterUserId, pageable);
@@ -150,12 +153,12 @@ public class ChatService {
                 })
                 .toList();
 
-        // PaginationInfo 생성
+        // PaginationInfo 생성 (1-based 페이지)
         PaginationInfo paginationInfo = PaginationInfo.of(
-                page != null ? page : 1,
+                messagePage.getNumber() + 1, // 0-based를 1-based로 변환
                 messagePage.getTotalPages(),
                 messagePage.getTotalElements(),
-                pageSize
+                messagePage.getSize()
         );
 
         // SearchInfo 생성
@@ -228,21 +231,13 @@ public class ChatService {
     }
 
     private UserInfo getUserInfo(String userId) {
-//        User user = userService.getUser(userId);
-//        if(user == null){
-//            throw new CustomException(ErrorCode.) //존재하지 않는 유저입니다.
-//        }
-//        return UserInfo.builder()
-//                .id(userId)
-//                .name(user.getName())
-//                .profileImage(user.getProfileImage())
-//                .role(user.getRole())
-//                .build();
+        User user = userService.getUserById(userId);
+
         return UserInfo.builder()
                 .id(userId)
-                .name("임시사용자")
-                .profileImage("https://example.com/profile.jpg")
-                .role("STUDENT")
+                .name(user.getName())
+                .profileImage(user.getProfileImage())
+                .role(user.getRole())
                 .build();
     }
 
@@ -288,15 +283,6 @@ public class ChatService {
     private void validateKeyword(String keyword) {
         if (!StringUtils.hasText(keyword) || keyword.trim().length() < 2) {
             throw new CustomException(ErrorCode.CHAT_004);
-        }
-    }
-
-    private void validatePageAndSize(Integer page, Integer size) {
-        if (page != null && page < 1) {
-            throw new CustomException(ErrorCode.CHAT_007); // 페이지는 1 이상이어야 함
-        }
-        if (size != null && (size < 1 || size > 50)) {
-            throw new CustomException(ErrorCode.CHAT_007); // 사이즈는 1-50 사이
         }
     }
 

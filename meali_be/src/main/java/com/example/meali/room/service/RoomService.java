@@ -4,7 +4,7 @@ package com.example.meali.room.service;
 import com.example.meali.chat.service.ChatService;
 import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
-import com.example.meali.notice.dto.response.NoticeResponseDto;
+import com.example.meali.notice.dto.response.NoticeInfo;
 import com.example.meali.notice.service.NoticeService;
 import com.example.meali.room.dto.RoomInfo;
 import com.example.meali.room.dto.response.RoomInitResponse;
@@ -14,10 +14,8 @@ import com.example.meali.room.entity.Room;
 import com.example.meali.room.entity.RoomMember;
 import com.example.meali.room.repository.RoomMemberRepository;
 import com.example.meali.room.repository.RoomRepository;
-import com.example.meali.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,7 +46,7 @@ public class RoomService {
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_001));
 
         // 공지사항 목록
-        List<NoticeResponseDto> notices = noticeService.getNotices(roomId);
+        List<NoticeInfo> notices = noticeService.getNotices(roomId);
 
         // 멤버 목록
         List<RoomMemberResponseDto> members = getRoomMembers(roomId, userId);

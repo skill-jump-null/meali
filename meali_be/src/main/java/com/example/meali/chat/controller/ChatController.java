@@ -3,6 +3,7 @@ package com.example.meali.chat.controller;
 import com.example.meali.chat.dto.request.SendChatMessageRequest;
 import com.example.meali.chat.dto.response.*;
 import com.example.meali.chat.service.ChatService;
+import com.example.meali.common.dto.PageRequestDto;
 import com.example.meali.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -61,7 +62,8 @@ public class ChatController {
             Principal principal) {
 
         String currentUserId = principal.getName();
-        ChatSearchResponse response = chatService.searchChatsByKeyword(roomId, currentUserId, q, userId, page, size);
+        PageRequestDto pageRequest = PageRequestDto.of(page, size);
+        ChatSearchResponse response = chatService.searchChatsByKeyword(roomId, currentUserId, q, userId, pageRequest);
 
         return ResponseEntity.ok(ApiResponse.success("채팅 검색 성공", response));
     }

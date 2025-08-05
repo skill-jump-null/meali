@@ -10,7 +10,7 @@ import lombok.Getter;
 @Builder
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class NoticeResponseDto {
+public class NoticeInfo {
     private String noticeId;
     private String roomId;
     private String title;
