@@ -10,6 +10,7 @@ import com.example.meali.user.dto.response.auth.AuthResponse;
 import com.example.meali.user.dto.response.auth.TokenResponse;
 import com.example.meali.user.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -52,6 +53,7 @@ public class AuthController {
 
     // 로그아웃
     @Operation(summary = "로그아웃", description = "현재 사용자를 로그아웃합니다.")
+    @SecurityRequirement(name = "Bearer Authentication")
     @PostMapping("/signout")
     public ResponseEntity<ApiResponse<Object>> signout(HttpServletRequest request) {
 
