@@ -10,9 +10,13 @@ import com.example.meali.notice.entity.Notice;
 import com.example.meali.notice.repository.NoticeRepository;
 import com.example.meali.room.entity.Room;
 import com.example.meali.room.service.RoomService;
+import com.example.meali.room.service.RoomValidator;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.service.UserService;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -26,18 +30,26 @@ import static com.example.meali.common.exception.ErrorCode.*;
 
 @Transactional
 @Service
-@RequiredArgsConstructor
 public class NoticeService {
     private final NoticeRepository repository;
+    private final RoomValidator roomValidator;
     private final RoomService roomService;
     private final UserService userService;
 
-    public NoticeInfo createNotice(String currentUserId, String roomId, NoticeRequestDto dto) {
-        // 권한 검증
-        validateRoomMemberAndUser(roomId, currentUserId);
+    @Autowired
+    public NoticeService(NoticeRepository repository, RoomValidator roomValidator, @Lazy RoomService roomService, UserService userService){
+        this.repository = repository;
+        this.roomValidator = roomValidator;
+        this.roomService = roomService;
+        this.userService = userService;
+    }
 
+    public NoticeInfo createNotice(String userId, String roomId, NoticeRequestDto dto) {
+        // 권한 검증
+        validateRoomMemberAndUser(roomId, userId);
+        roomValidator.validateRoomMember(roomId, userId);
         Room room = roomService.getRoomById(roomId);
-        User user = userService.getUserById(currentUserId);
+        User user = userService.getUserById(userId);
 
         Notice notice = Notice.builder()
                 .room(room)
