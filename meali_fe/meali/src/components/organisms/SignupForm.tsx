@@ -12,11 +12,7 @@ export interface SignupFormProps {
   onCancel?: () => void;
 }
 
-const SignupForm: React.FC<SignupFormProps> = ({
-  onSubmit,
-  className,
-  onCancel,
-}) => {
+const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, className, onCancel }) => {
   const [userFormData, setUserFormData] = useState<UserFormData>({
     role: 'mentee',
     name: '',
@@ -30,6 +26,11 @@ const SignupForm: React.FC<SignupFormProps> = ({
     grade: '',
   });
 
+  const [loginFormData, setLoginFormData] = useState<LoginFormData>({
+    email: '',
+    password: '',
+  });
+
   const [guardianFormData, setGuardianFormData] = useState<GuardianFormData>({
     name: '',
     phone: '',
@@ -41,13 +42,13 @@ const SignupForm: React.FC<SignupFormProps> = ({
     phone: '',
   });
 
-  const [loginFormData, setLoginFormData] = useState<LoginFormData>({
-    email: '',
-    password: '',
-  });
-
   // API 스펙에 맞는 데이터 변환 함수
-  const convertToApiFormat = (userData: any, guardianData: any, teacherData: any, loginData: any) => {
+  const convertToApiFormat = (
+    userData: any,
+    loginData: any,
+    guardianData: any,
+    teacherData: any,
+  ) => {
     const apiData: any = {
       email: loginData.email,
       password: loginData.password,
@@ -76,12 +77,43 @@ const SignupForm: React.FC<SignupFormProps> = ({
     return apiData;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (onSubmit) {
-      // API 스펙에 맞는 데이터로 변환해서 전달
-      const apiFormattedData = convertToApiFormat(userFormData, guardianFormData, teacherFormData, loginFormData);
-      onSubmit(apiFormattedData);
+
+    try {
+      // API 스펙에 맞는 데이터로 변환
+      const apiFormattedData = convertToApiFormat(
+        userFormData,
+        guardianFormData,
+        teacherFormData,
+        loginFormData,
+      );
+
+      // API 요청 보내기
+      const response = await fetch('http://i13a407.p.ssafy.io:8080/api/admin/users/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(apiFormattedData),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log('회원가입 성공:', result);
+
+        // 성공 시 onSubmit 콜백 호출 (부모 컴포넌트에서 후속 처리)
+        if (onSubmit) {
+          onSubmit(result);
+        }
+      } else {
+        const errorData = await response.json();
+        console.error('회원가입 실패:', errorData);
+        // 에러 처리 로직 추가 가능 (예: 에러 메시지 표시)
+      }
+    } catch (error) {
+      console.error('네트워크 오류:', error);
+      // 네트워크 에러 처리 로직 추가 가능
     }
   };
 
@@ -101,53 +133,40 @@ const SignupForm: React.FC<SignupFormProps> = ({
           <h2 className="text-lg font-semibold text-dark">기본 인적사항</h2>
         </div>
 
-        
-        <UserInfoForm
-          formData={userFormData}
-          onFormDataChange={setUserFormData}
-        />
+        <UserInfoForm formData={userFormData} onFormDataChange={setUserFormData} />
 
         <div className="border-t border-stroke pt-4 mb-2">
           <h2 className="text-lg font-semibold text-dark">로그인 정보</h2>
         </div>
-        <LoginInfoForm
-          formData={loginFormData}
-          onFormDataChange={setLoginFormData}
-        />
+        <LoginInfoForm formData={loginFormData} onFormDataChange={setLoginFormData} />
 
         {userFormData.role === 'mentee' && (
           <>
             <div className="border-t border-stroke pt-4 mb-2">
               <h2 className="text-lg font-semibold text-dark">보호자 정보</h2>
             </div>
-            <GuardianInfoForm
-              formData={guardianFormData}
-              onFormDataChange={setGuardianFormData}
-            />
+            <GuardianInfoForm formData={guardianFormData} onFormDataChange={setGuardianFormData} />
 
             <div className="border-t border-stroke pt-4 mb-2">
               <h2 className="text-lg font-semibold text-dark">담당교사 정보</h2>
             </div>
-            <TeacherInfoForm
-              formData={teacherFormData}
-              onFormDataChange={setTeacherFormData}
-            />
+            <TeacherInfoForm formData={teacherFormData} onFormDataChange={setTeacherFormData} />
           </>
         )}
 
         <div className="flex gap-4 pt-4">
-          <Button 
-            buttonVariant="default" 
-            buttonSize="lg" 
-            className="flex-1 bg-gray hover:bg-stroke text-text-primary" 
+          <Button
+            buttonVariant="default"
+            buttonSize="lg"
+            className="flex-1 bg-gray hover:bg-stroke text-text-primary"
             onClick={onCancel}
           >
             취소
           </Button>
-          <Button 
-            buttonVariant="filled" 
-            buttonSize="lg" 
-            className="flex-1 bg-primary hover:bg-primaryDark text-white" 
+          <Button
+            buttonVariant="filled"
+            buttonSize="lg"
+            className="flex-1 bg-primary hover:bg-primaryDark text-white"
             onClick={handleSubmit}
           >
             회원가입
