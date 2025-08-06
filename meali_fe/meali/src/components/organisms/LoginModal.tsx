@@ -26,7 +26,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
   className,
 }) => {
   const loginMutation = useLogin();
-  const { goToDashboard } = useAppNavigate();
+  const navigate = useAppNavigate();
   const queryClient = useQueryClient();
 
   const {
@@ -59,9 +59,13 @@ const LoginModal: React.FC<LoginModalProps> = ({
       onSuccess?.(); // 성공 콜백 호출
       onClose?.(); // 모달 닫기
 
-      // 3. 대시보드로 이동 (약간의 지연을 둠)
+      // 사용자 역할에 따른 리다이렉트
       setTimeout(() => {
-        goToDashboard(response.data.user.userId);
+        if (response.data.user.role === 'ADMIN') {
+          navigate.admin.goToRooms();
+        } else {
+          navigate.goToDashboard(response.data.user.userId);
+        }
       }, 100);
     } catch (error) {
       console.error('로그인 실패: ', error);

@@ -40,7 +40,8 @@ const SearchMentorModal: React.FC<SearchMentorModalProps> = ({
       setSearchResults(results);
     } catch (err) {
       console.error('멘토 검색 오류:', err);
-      setError('멘토 검색 중 오류가 발생했습니다.');
+      const errorMessage = err instanceof Error ? err.message : '멘토 검색 중 오류가 발생했습니다.';
+      setError(errorMessage);
       setSearchResults([]);
     } finally {
       setIsLoading(false);
