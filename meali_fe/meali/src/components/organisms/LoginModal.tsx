@@ -1,6 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLogin } from '../../api/auth';
 import { useAppNavigate } from '../../router/hooks';
 import Button from '../atoms/Button';
@@ -26,6 +27,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
 }) => {
   const loginMutation = useLogin();
   const { goToDashboard } = useAppNavigate();
+  const queryClient = useQueryClient();
 
   const {
     // react-hook-form 설정
@@ -44,6 +46,9 @@ const LoginModal: React.FC<LoginModalProps> = ({
   // 폼 제출 처리
   const onSubmit = async (data: LoginFormData) => {
     try {
+      queryClient.clear(); // 로그인 전 기존 캐시 초기화
+
+      // 로그인 실행
       const response = await loginMutation.mutateAsync({
         email: data.email,
         password: data.password,
@@ -53,9 +58,13 @@ const LoginModal: React.FC<LoginModalProps> = ({
       reset(); // 폼 초기화
       onSuccess?.(); // 성공 콜백 호출
       onClose?.(); // 모달 닫기
-      goToDashboard(response.data.user.userId); // 대시보드로 이동
+
+      // 3. 대시보드로 이동 (약간의 지연을 둠)
+      setTimeout(() => {
+        goToDashboard(response.data.user.userId);
+      }, 100);
     } catch (error) {
-      console.error(error);
+      console.error('로그인 실패: ', error);
     }
   };
 
