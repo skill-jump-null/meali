@@ -2,7 +2,7 @@ import { useAuthStore } from '../store/authStore';
 
 // API 설정 상수들
 export const API_CONFIG = {
-  BASE_URL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
+  BASE_URL: import.meta.env.PROD ? 'http://i13a407.p.ssafy.io:8080' : '', // 개발 시에는 프록시 사용
   ENDPOINTS: {
     AUTH: {
       LOGOUT: '/api/auth/signout',

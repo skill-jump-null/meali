@@ -158,6 +158,7 @@ export const searchUsersApi = async (params: SearchUsersRequest): Promise<Search
   const response = await fetch(createApiUrl(`/admin/users/search?${queryParams}`), {
     method: 'GET',
     headers: createAuthHeaders(),
+    credentials: 'include',
   });
 
   if (!response.ok) {

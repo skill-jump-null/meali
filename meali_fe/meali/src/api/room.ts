@@ -35,7 +35,7 @@ export const fetchRoomsApi = async (): Promise<RoomsResponse> => {
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ROOM.LIST), {
     method: 'GET',
     headers: createAuthHeaders(),
-    // credentials: 'include', // withCredentials: true와 동일
+    credentials: 'include',
   });
 
   const data = await response.json();

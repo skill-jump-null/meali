@@ -80,10 +80,6 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
       case 'mentees':
         navigate.admin.goToMentees();
         break;
-      case 'notice':
-        // 임시로 레거시 네비게이션 사용
-        navigate.legacy.goToNotices();
-        break;
       case 'AIproblem':
         // 임시로 console.log로 대체
         console.log('AI 문제 페이지로 이동');
