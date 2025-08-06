@@ -7,8 +7,8 @@ import { UserData } from './user';
 export interface Room {
   roomId: string;
   participantCount: number;
-  created_at: string;
-  expired_at: string;
+  createdAt: string;
+  expiredAt: string;
   mentor: RoomMentor | null;
   mentees: RoomMentee[] | null;
 }
@@ -49,13 +49,17 @@ export const fetchRoomsApi = async (): Promise<RoomsResponse> => {
 
 // useRooms - 방 목록 조회
 export const useRooms = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const userId = user?.userId;
 
   return useQuery<RoomsResponse, Error>({
-    queryKey: ['rooms'],
-    queryFn: fetchRoomsApi,
-    enabled: isAuthenticated, // 인증된 사용자만 조회
-    staleTime: 2 * 60 * 1000, // 2분간 fresh 상태 유지
+    queryKey: ['rooms', userId], // 사용자 ID 포함
+    queryFn: () => {
+      console.log('🚀 Starting rooms fetch...');
+      return fetchRoomsApi();
+    },
+    enabled: isAuthenticated && !!userId, // 사용자 ID가 있을 때만 실행
+    staleTime: 2 * 60 * 1000,
     retry: 1,
   });
 };
