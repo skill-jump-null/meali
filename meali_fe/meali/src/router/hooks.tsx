@@ -15,6 +15,7 @@ export const useAppNavigate = () => {
     // Dashboard 네비게이션
     goToDashboard: (userId: string, options?: NavigationOptions) => {
       navigate(routes.dashboard(userId), options);
+    },
 
     // 관리자 네비게이션
     admin: {
