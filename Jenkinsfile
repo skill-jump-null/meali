@@ -106,7 +106,7 @@ pipeline {
 
                     // 인프라 서비스 실행 (Redis, Kafka)
                     sh '''
-                        cd /home/ubuntu/app/meali_be
+                        cd ${WORKSPACE}
 
                         # 네트워크 생성 (없으면 생성)
                         docker network create meali_network || true
