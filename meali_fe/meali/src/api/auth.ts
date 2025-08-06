@@ -1,6 +1,7 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { API_CONFIG, createApiUrl } from '../config/api';
 import { useAuthStore } from '../store/authStore';
+import { useAppNavigate } from '../router/hooks';
 
 // 로그인 요청 데이터 타입
 export interface LoginRequest {
@@ -84,19 +85,14 @@ export const useLogin = () => {
 // useLogout
 export const useLogout = () => {
   const logout = useAuthStore((state) => state.logout);
+  const queryClient = useQueryClient();
+  const { goHome } = useAppNavigate();
 
-  return useMutation<void, Error, void>({
-    mutationFn: logoutApi,
-    onSuccess: () => {
-      // 서버 로그아웃 성공 후 로컬 상태 클리어
-      logout();
-    },
-    onError: (error) => {
-      console.error('로그아웃 실패:', error);
-      // 서버 로그아웃 실패해도 로컬 상태는 클리어
-      logout();
-    },
-  });
+  return () => {
+    logout(); // Zustand store 초기화
+    queryClient.clear(); // React Query 캐시 모두 초기화
+    goHome({ replace: true }); // 랜딩페이지로 리다이렉트
+  };
 };
 
 // useAuth - 인증 상태

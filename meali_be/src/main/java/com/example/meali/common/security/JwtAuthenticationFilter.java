@@ -115,8 +115,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private String extractTokenFromCookie(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
+//        System.out.println("cookies: " + cookies);  // 쿠키 디버깅
         if (cookies != null) {
             for (Cookie cookie : cookies) {
+//                System.out.println("cookie: " + cookie.getName());
                 if ("accessToken".equals(cookie.getName())) {
                     log.debug("쿠키에서 토큰 추출");
                     return cookie.getValue();

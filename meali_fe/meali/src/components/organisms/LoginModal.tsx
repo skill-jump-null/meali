@@ -1,6 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLogin } from '../../api/auth';
 import { useAppNavigate } from '../../router/hooks';
 import Button from '../atoms/Button';
@@ -25,7 +26,8 @@ const LoginModal: React.FC<LoginModalProps> = ({
   className,
 }) => {
   const loginMutation = useLogin();
-  const { goToDashboard, admin } = useAppNavigate();
+  const { goToDashboard } = useAppNavigate();
+  const queryClient = useQueryClient();
 
   const {
     // react-hook-form 설정
@@ -44,6 +46,9 @@ const LoginModal: React.FC<LoginModalProps> = ({
   // 폼 제출 처리
   const onSubmit = async (data: LoginFormData) => {
     try {
+      queryClient.clear(); // 로그인 전 기존 캐시 초기화
+
+      // 로그인 실행
       const response = await loginMutation.mutateAsync({
         email: data.email,
         password: data.password,
@@ -54,14 +59,12 @@ const LoginModal: React.FC<LoginModalProps> = ({
       onSuccess?.(); // 성공 콜백 호출
       onClose?.(); // 모달 닫기
 
-      // 사용자 role에 따라 다른 페이지로 리다이렉트
-      if (response.data.user.role === 'ADMIN') {
-        admin.goToRooms(); // ADMIN이면 /admin/rooms로 이동
-      } else {
-        goToDashboard(response.data.user.userId); // 일반 사용자는 대시보드로 이동
-      }
+      // 3. 대시보드로 이동 (약간의 지연을 둠)
+      setTimeout(() => {
+        goToDashboard(response.data.user.userId);
+      }, 100);
     } catch (error) {
-      console.error(error);
+      console.error('로그인 실패: ', error);
     }
   };
 
