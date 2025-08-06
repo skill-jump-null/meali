@@ -123,11 +123,11 @@ public class AuthController {
     // 토큰 -> HttpOnly 쿠키로 설정
     private void setTokenCookies(HttpServletResponse httpResponse, String accessToken, String refreshToken) {
 /*      // 원 방식 addCookie : 브라우저가 기본 SameSite=Lax로 처리함 → Cross-origin 요청 시 쿠키 안 붙음
-        boolean isSecure = false;  // 개발할 때에는 trueㄱㄱ
+        boolean isSecure = false;  // 개발할 때에는 true로 해야 함
         Cookie accessCookie = new Cookie("accessToken", accessToken);
         accessCookie.setHttpOnly(true);
         accessCookie.setPath("/");
-        accessCookie.setMaxAge(60 * 60);  // 1시간 -> 15분으로 변경ㄱㄱ
+        accessCookie.setMaxAge(60 * 60);  // 1시간 -> 15분으로 변경
         accessCookie.setSecure(isSecure);  // 배포할때에는 ture
 //        httpResponse.addCookie(accessCookie);
 
@@ -135,9 +135,10 @@ public class AuthController {
         refreshCookie.setHttpOnly(true);
         refreshCookie.setPath("/api/auth");
         refreshCookie.setMaxAge(7 * 24 * 60 * 60);
-        refreshCookie.setSecure(isSecure);  // 배포할때에는 true ㄱㄱ
+        refreshCookie.setSecure(isSecure);
 //        httpResponse.addCookie(refreshCookie);*/
 
+        // setHeader로 실행
         boolean isSecure = false; // 개발환경
 
         if (isSecure) {
