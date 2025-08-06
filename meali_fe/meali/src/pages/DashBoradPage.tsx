@@ -1,13 +1,25 @@
 import React from 'react';
-import { useLogout } from '../api/auth';
+import { useParams, Navigate } from 'react-router-dom';
+import { useLogout, useAuth } from '../api/auth';
 import { useProfile } from '../api/user';
 import { useRooms } from '../api/room';
 import { useAppNavigate } from '../router/hooks';
+import { useDateFormat } from '../hooks/useDateFormat';
 import DashboardLayout from '../components/templates/DashBoradLayout';
 
 const DashboardPage: React.FC = () => {
+  const { userId: urlUserId } = useParams<{ userId: string }>();
+  const { isAuthenticated, user } = useAuth();
   const logout = useLogout();
   const { goToRoom } = useAppNavigate();
+  const { formatToKoreanDate } = useDateFormat();
+
+  // 사용자 검증
+  if (isAuthenticated && user && urlUserId !== user.userId) {
+    // 올바른 사용자 대시보드로 리다이렉트
+    return <Navigate to={`/dashboard/${user.userId}`} replace />;
+  }
+
   const { data: profileData, isLoading: profileLoading, error: profileError } = useProfile();
   const { data: roomsData, isLoading: roomsLoading, error: roomsError } = useRooms();
 
@@ -82,22 +94,8 @@ const DashboardPage: React.FC = () => {
       id: room.roomId,
       roomTitle,
       participantInfo,
-      startDate: new Date(room.created_at)
-        .toLocaleDateString('ko-KR', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-        })
-        .replace(/\./g, '년 ')
-        .replace(/ $/, '일'),
-      endDate: new Date(room.expired_at)
-        .toLocaleDateString('ko-KR', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-        })
-        .replace(/\./g, '년 ')
-        .replace(/ $/, '일'),
+      startDate: formatToKoreanDate(room.createdAt),
+      endDate: formatToKoreanDate(room.expiredAt),
     };
   });
 
