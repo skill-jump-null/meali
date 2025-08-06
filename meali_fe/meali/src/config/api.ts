@@ -23,6 +23,7 @@ export const API_CONFIG = {
     },
     ADMIN: {
       SIGNUP: '/api/admin/users/signup',
+      CREATE_ROOM: '/api/admin/rooms',
     },
   },
   HEADERS: {
