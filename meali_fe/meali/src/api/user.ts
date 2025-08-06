@@ -31,6 +31,28 @@ export interface Teacher {
   phoneNumber: string;
 } // 선생님 정보 타입
 
+// 검색 모달에서 사용할 간단한 사용자 데이터 타입 (UserProfile 기반)
+export interface UserData {
+  id: string;
+  name: string;
+  email: string;
+  profileImage?: string | null;
+  school?: string;
+  grade?: string;
+  role?: 'MENTEE' | 'MENTOR' | 'ADMIN';
+}
+
+// UserProfile을 UserData로 변환하는 함수
+export const convertUserProfileToUserData = (profile: UserProfile): UserData => ({
+  id: profile.userId,
+  name: profile.name,
+  email: profile.email,
+  profileImage: profile.profileImage,
+  school: profile.school,
+  grade: profile.grade,
+  role: profile.role,
+});
+
 // API 응답 타입
 export interface ProfileResponse {
   success: boolean;
@@ -68,4 +90,129 @@ export const useProfile = () => {
     staleTime: 5 * 60 * 1000, // 5분간 fresh 상태 유지
     retry: 1,
   });
+};
+
+// 사용자 검색 API 요청 타입
+export interface SearchUsersRequest {
+  query: string; // 검색어 (이름 또는 이메일)
+  type: 'name' | 'email'; // 검색 타입
+  role: 'MENTOR' | 'MENTEE' | 'ALL'; // 사용자 역할
+  page: number; // 페이지 번호 (1부터 시작)
+  size: number; // 페이지 크기
+}
+
+// 검색 API 응답의 사용자 정보 타입 (UserProfile과 유사하지만 API 스펙에 맞게)
+export interface SearchUserInfo {
+  id: string;
+  email: string;
+  name: string;
+  profileImage: string | null;
+  phoneNumber: string;
+  school: string;
+  grade: string;
+  birth: string;
+  sex: 'M' | 'F';
+  role: 'MENTOR' | 'MENTEE';
+  parentId: string | null;
+  teacherId: string | null;
+}
+
+export interface PaginationInfo {
+  page: number;
+  size: number;
+  total: number;
+  totalPages: number;
+}
+
+// 검색 API 응답 타입
+export interface SearchUsersResponse {
+  success: boolean;
+  message: string;
+  data: {
+    users: SearchUserInfo[];
+    pagination: PaginationInfo;
+  };
+}
+
+// 검색 API 응답을 UserData로 변환하는 함수
+export const convertSearchUserInfoToUserData = (userInfo: SearchUserInfo): UserData => ({
+  id: userInfo.id,
+  name: userInfo.name,
+  email: userInfo.email,
+  profileImage: userInfo.profileImage,
+  school: userInfo.school,
+  grade: userInfo.grade,
+  role: userInfo.role,
+});
+
+// 사용자 검색 API 함수
+export const searchUsersApi = async (params: SearchUsersRequest): Promise<SearchUsersResponse> => {
+  const queryParams = new URLSearchParams({
+    query: params.query,
+    type: params.type,
+    role: params.role,
+    page: params.page.toString(),
+    size: params.size.toString(),
+  });
+
+  const response = await fetch(createApiUrl(`/admin/users/search?${queryParams}`), {
+    method: 'GET',
+    headers: createAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    throw new Error(`사용자 검색 실패: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+};
+
+// 멘토 검색 전용 함수
+export const searchMentorsApi = async (
+  query: string,
+  type: 'name' | 'email' = 'name',
+): Promise<UserData[]> => {
+  try {
+    const response = await searchUsersApi({
+      query,
+      type,
+      role: 'MENTOR',
+      page: 1,
+      size: 1000,
+    });
+
+    if (response.success) {
+      return response.data.users.map(convertSearchUserInfoToUserData);
+    } else {
+      throw new Error(response.message);
+    }
+  } catch (error) {
+    console.error('멘토 검색 중 오류:', error);
+    throw error;
+  }
+};
+
+// 멘티 검색 전용 함수
+export const searchMenteesApi = async (
+  query: string,
+  type: 'name' | 'email' = 'name',
+): Promise<UserData[]> => {
+  try {
+    const response = await searchUsersApi({
+      query,
+      type,
+      role: 'MENTEE',
+      page: 1,
+      size: 1000,
+    });
+
+    if (response.success) {
+      return response.data.users.map(convertSearchUserInfoToUserData);
+    } else {
+      throw new Error(response.message);
+    }
+  } catch (error) {
+    console.error('멘티 검색 중 오류:', error);
+    throw error;
+  }
 };
