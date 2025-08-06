@@ -1,6 +1,7 @@
 package com.example.meali.user.dto.request.auth;
 
 import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -10,6 +11,7 @@ import lombok.NoArgsConstructor;
  */
 @Getter
 @NoArgsConstructor
+@AllArgsConstructor
 public class TokenRefreshRequest {
 
     @NotBlank(message = "Refresh Token을 입력해주세요.")

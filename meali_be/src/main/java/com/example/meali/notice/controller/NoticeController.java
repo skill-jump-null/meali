@@ -7,6 +7,8 @@ import com.example.meali.notice.dto.request.NoticeRequestDto;
 import com.example.meali.notice.dto.response.NoticeInfo;
 import com.example.meali.notice.service.NoticeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 
 @Tag(name = "공지사항", description = "공지사항 관련 API")
+@SecurityRequirement(name = "Bearer Authentication")
 @RestController
 @RequestMapping("/api/rooms/{roomId}/notices")
 @RequiredArgsConstructor
@@ -25,9 +28,9 @@ public class NoticeController {
     @Operation(summary = "공지사항 목록 조회", description = "방의 공지사항 목록을 조회합니다.")
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<NoticeInfo>>> getNotices(
-            @PathVariable String roomId,
-            @RequestParam(required = false) Integer page,
-            @RequestParam(required = false) Integer size,
+            @Parameter(description = "방 ID") @PathVariable String roomId,
+            @Parameter(description = "페이지 번호") @RequestParam(required = false) Integer page,
+            @Parameter(description = "페이지 크기") @RequestParam(required = false) Integer size,
             Principal principal) {
 
         String currentUserId = principal.getName();
@@ -40,8 +43,8 @@ public class NoticeController {
     @Operation(summary = "공지사항 상세 조회", description = "특정 공지사항의 상세 내용을 조회합니다.")
     @GetMapping("/{noticeId}")
     public ResponseEntity<ApiResponse<NoticeInfo>> getNotice(
-            @PathVariable String roomId,
-            @PathVariable String noticeId,
+            @Parameter(description = "방 ID") @PathVariable String roomId,
+            @Parameter(description = "공지사항 ID") @PathVariable String noticeId,
             Principal principal) {
 
         String currentUserId = principal.getName();
@@ -52,7 +55,7 @@ public class NoticeController {
     @Operation(summary = "공지사항 작성", description = "새로운 공지사항을 작성합니다.")
     @PostMapping
     public ResponseEntity<ApiResponse<NoticeInfo>> createNotice(
-            @PathVariable String roomId,
+            @Parameter(description = "방 ID") @PathVariable String roomId,
             @RequestBody NoticeRequestDto requestDto,
             Principal principal) {
 
@@ -65,8 +68,8 @@ public class NoticeController {
     @Operation(summary = "공지사항 수정", description = "기존 공지사항을 수정합니다.")
     @PutMapping("/{noticeId}")
     public ResponseEntity<ApiResponse<NoticeInfo>> updateNotice(
-            @PathVariable String roomId,
-            @PathVariable String noticeId,
+            @Parameter(description = "방 ID") @PathVariable String roomId,
+            @Parameter(description = "공지사항 ID") @PathVariable String noticeId,
             @RequestBody NoticeRequestDto requestDto,
             Principal principal) {
 
@@ -79,8 +82,8 @@ public class NoticeController {
     @Operation(summary = "공지사항 삭제", description = "공지사항을 삭제합니다.")
     @DeleteMapping("/{noticeId}")
     public ResponseEntity<ApiResponse<Void>> deleteNotice(
-            @PathVariable String roomId,
-            @PathVariable String noticeId,
+            @Parameter(description = "방 ID") @PathVariable String roomId,
+            @Parameter(description = "공지사항 ID") @PathVariable String noticeId,
             Principal principal) {
 
         String currentUserId = principal.getName();

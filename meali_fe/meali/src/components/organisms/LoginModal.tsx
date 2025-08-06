@@ -1,6 +1,7 @@
 import React from 'react';
-import { useForm } from 'react-hook-form';
 import clsx from 'clsx';
+import { useForm } from 'react-hook-form';
+import { useLogin } from '../../api/auth';
 import Button from '../atoms/Button';
 import InputField from '../molecules/InputField';
 
@@ -12,26 +13,25 @@ interface LoginFormData {
 export interface LoginModalProps {
   isOpen?: boolean;
   onClose?: () => void;
-  onLogin?: (email: string, password: string) => void;
-  isLoading?: boolean;
+  onSuccess?: () => void; // 로그인 성공 시 콜백
   className?: string;
 }
 
 const LoginModal: React.FC<LoginModalProps> = ({
   isOpen = false,
   onClose,
-  onLogin,
-  isLoading = false,
+  onSuccess,
   className,
 }) => {
-  // react-hook-form 설정
+  const loginMutation = useLogin();
   const {
+    // react-hook-form 설정
     register,
     handleSubmit,
     formState: { errors, isValid },
     reset,
   } = useForm<LoginFormData>({
-    mode: 'onChange', // 실시간 유효성 검사
+    mode: 'onChange',
     defaultValues: {
       email: '',
       password: '',
@@ -39,8 +39,19 @@ const LoginModal: React.FC<LoginModalProps> = ({
   });
 
   // 폼 제출 처리
-  const onSubmit = (data: LoginFormData) => {
-    onLogin?.(data.email, data.password);
+  const onSubmit = async (data: LoginFormData) => {
+    try {
+      await loginMutation.mutateAsync({
+        email: data.email,
+        password: data.password,
+      });
+      // 로그인 성공 시
+      reset(); // 폼 초기화
+      onSuccess?.(); // 성공 콜백 호출
+      onClose?.(); // 모달 닫기
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   // 모달이 닫힐 때 폼 초기화
@@ -57,14 +68,14 @@ const LoginModal: React.FC<LoginModalProps> = ({
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className={clsx('bg-background rounded-lg p-8 w-full max-w-sm', className)}>
-        {/* 제목 */}
+        {/* 로고 영역 */}
         <div className="text-center mb-8">
           <img src="/src/asset/logo.png" alt="로고" className="mx-auto h-12 w-auto" />
         </div>
 
-        {/* 로그인 폼 */}
+        {/* 로그인 폼 영역 */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* 이메일 입력 */}
+          {/* 이메일 */}
           <div>
             <InputField
               labelText="이메일"
@@ -83,7 +94,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
             />
           </div>
 
-          {/* 비밀번호 입력 */}
+          {/* 비밀번호 */}
           <div>
             <InputField
               labelText="비밀번호"
@@ -102,16 +113,16 @@ const LoginModal: React.FC<LoginModalProps> = ({
             />
           </div>
 
-          {/* 로그인 버튼 */}
+          {/* 로그인 버튼 영역 */}
           <div>
             <Button
               type="submit"
               buttonVariant="filled"
               buttonSize="lg"
-              disabled={isLoading || !isValid}
+              disabled={loginMutation.isPending || !isValid}
               className="w-full"
             >
-              {isLoading ? '로그인 중...' : '로그인'}
+              {loginMutation.isPending ? '로그인 중' : '로그인'}
             </Button>
           </div>
         </form>

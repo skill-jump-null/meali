@@ -5,31 +5,35 @@ import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomMemberRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomUpdateRequest;
 import com.example.meali.user.dto.request.auth.SignUpRequest;
-import com.example.meali.user.dto.response.admin.AdminRoomCreateResponse;
-import com.example.meali.user.dto.response.admin.AdminRoomListResponse;
-import com.example.meali.user.dto.response.admin.AdminRoomMemberResponse;
-import com.example.meali.user.dto.response.admin.AdminUserSearchResponse;
+import com.example.meali.user.dto.response.admin.*;
 import com.example.meali.user.dto.response.auth.AuthResponse;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.service.AdminService;
 import com.example.meali.user.service.AuthService;
+import com.example.meali.user.service.CsvSignupService;
 import com.example.meali.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 관리자 전용 사용자 관리 API Controller
  * - 관리자 권한으로 회원가입 처리
  */
 @Tag(name = "관리자", description = "관리자 전용 API")
+@SecurityRequirement(name = "Bearer Authentication")
 @Slf4j
 @RestController
 @RequestMapping("/api/admin")
@@ -41,6 +45,7 @@ public class AdminController {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final AdminService adminService;
+    private final CsvSignupService csvSignupService;
 
     // 관리자 권한 회원가입
     @Operation(summary = "관리자 회원가입", description = "관리자 권한으로 새로운 사용자를 등록합니다.")
@@ -63,15 +68,54 @@ public class AdminController {
         );
     }
 
+    // CSV 파일 기반 일괄 회원가입 API
+    @PostMapping(value = "/users/csv-signup", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation( summary = "CSV 파일 기반 일괄 회원가입",
+            description = "CSV 파일을 업로드하여 여러 사용자를 한번에 회원가입 처리합니다. " +
+                    "중복된 이메일은 자동으로 건너뛰고, 성공/실패 결과를 상세히 제공합니다."
+    )
+    public ResponseEntity<ApiResponse<CsvUploadResultResponse>> uploadCsv(
+            @RequestParam("csvFile") MultipartFile csvFile, @RequestParam("role") String role
+    ) {
+        log.info("CSV 파일 기반 회원가입 요청 - 파일명: {}, 역할: {}", csvFile.getOriginalFilename(), role);
+
+        // CSV 파일 처리 및 회원가입 수행
+        CsvUploadResultResponse result = csvSignupService.processCsvSignup(csvFile);
+
+        // 결과에 따른 응답 생성
+        String responseMessage;
+        HttpStatus httpStatus;
+
+        if (result.getFailureCount() == 0){
+            responseMessage = "모든 사용자가 성공적으로 가입";
+            httpStatus = HttpStatus.OK;
+        } else if (result.getSuccessCount() > 0){
+            // 일부 성공, 일부 실패
+            responseMessage = String.format("일부 사용자 가입 완료. (성공:%d명 실패:%d명)",
+                    result.getSuccessCount(), result.getFailureCount());
+            httpStatus = HttpStatus.OK;
+        } else {
+            responseMessage = "모든 사용자 가입이 실패함.";
+            httpStatus = HttpStatus.BAD_REQUEST;
+        }
+
+        log.info("CSV 파일 처리 완료 - 총 {}개 행 중 성공: {}개, 실패: {}개",
+                result.getTotalRows(), result.getSuccessCount(), result.getFailureCount());
+
+        return ResponseEntity.status(httpStatus)
+                .body(ApiResponse.success(responseMessage, result));
+    }
+
     // 사용자 검색 (이름/이메일 기반)
     // @return 방 목록과 페이징 정보
+    @Operation(summary = "사용자 검색", description = "이름 또는 이메일로 사용자를 검색합니다.")
     @GetMapping("users/search")
     public ResponseEntity<ApiResponse<AdminUserSearchResponse>> searchUsers(
-            @Valid @RequestParam String query,
-            @RequestParam String type,
-            @RequestParam String role,
-            @RequestParam int page,
-            @RequestParam int size) {
+            @Parameter(description = "검색어 (이름 또는 이메일)") @Valid @RequestParam String query,
+            @Parameter(description = "검색 타입 (name/email)") @RequestParam String type,
+            @Parameter(description = "사용자 역할 (MENTOR/MENTEE/ALL)") @RequestParam String role,
+            @Parameter(description = "페이지 번호 (1부터 시작)") @RequestParam int page,
+            @Parameter(description = "페이지 크기") @RequestParam int size) {
 
         log.info("사용자 검색 요청: query={}, type={}, role={}, page={}, size={}",
                 query, type, role, page, size);
@@ -95,11 +139,12 @@ public class AdminController {
     }
 
     // 전체 방 목록 조회
+    @Operation(summary = "전체 방 목록 조회", description = "모든 방의 목록을 조회합니다.")
     @GetMapping("/rooms")
     public ResponseEntity<ApiResponse<AdminRoomListResponse>> getAllrooms(
-            @RequestParam int page,
-            @RequestParam int size,
-            @RequestParam String status) {  // status : 방 상태 (active/expired/all)
+            @Parameter(description = "페이지 번호 (1부터 시작)") @RequestParam int page,
+            @Parameter(description = "페이지 크기") @RequestParam int size,
+            @Parameter(description = "방 상태 (active/expired/all)") @RequestParam String status) {  // status : 방 상태 (active/expired/all)
 
         log.info("전체 방 목록 조회 요청: page={}, size={}, status={}", page, size, status);
 
@@ -117,6 +162,7 @@ public class AdminController {
     /* 새 멘토링 방 생성
      * @param request 방 생성 요청 정보 (제목, 멘토ID, 멘티ID 목록, 만료일 등)
      * @return 생성된 방 정보 (멘토/멘티 상세 정보 포함) */
+    @Operation(summary = "방 생성", description = "새로운 방을 생성합니다.")
     @PostMapping("/rooms")
     public ResponseEntity<ApiResponse<AdminRoomCreateResponse>> createRoom(
             @Valid @RequestBody AdminRoomCreateRequest request) {
@@ -132,9 +178,10 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("멘토링 방 생성 성공.",response));
     }
 
+    @Operation(summary = "방 정보 수정", description = "기존 방의 정보를 수정합니다.")
     @PatchMapping("/rooms/{roomId}")
     public ResponseEntity<ApiResponse<AdminRoomCreateResponse>> updateRoom(
-            @PathVariable String roomId,
+            @Parameter(description = "방 ID") @PathVariable String roomId,
             @Valid @RequestBody AdminRoomUpdateRequest request) {
 
         log.info("방 정보 수정 요청: roomId={}, expiredAt={}",
@@ -153,8 +200,9 @@ public class AdminController {
     }
 
     // 방 삭제
+    @Operation(summary = "방 삭제", description = "방을 삭제합니다.")
     @DeleteMapping("/rooms/{roomId}")
-    public ResponseEntity<ApiResponse<Void>> deleteRoom(@PathVariable String roomId) {
+    public ResponseEntity<ApiResponse<Void>> deleteRoom(@Parameter(description = "방 ID") @PathVariable String roomId) {
 
         log.info("방 삭제 요청: roomId={}", roomId);
 
@@ -166,9 +214,10 @@ public class AdminController {
     }
 
     // 방에 멤버 추가
+    @Operation(summary = "방 멤버 추가", description = "방에 새로운 멤버를 추가합니다.")
     @PostMapping("rooms/{roomId}/members")
     public ResponseEntity<ApiResponse<AdminRoomMemberResponse>> addRoomMembers(
-            @PathVariable String roomId,
+            @Parameter(description = "방 ID") @PathVariable String roomId,
             @Valid @RequestBody AdminRoomMemberRequest request) {
 
         log.info("방 멤버 추가 요청: roomId={}, memberCount={}",roomId,request.getUserIds().size());
@@ -181,10 +230,11 @@ public class AdminController {
     }
     
     // 방에서 멤버 삭제
+    @Operation(summary = "방 멤버 삭제", description = "방에서 멤버를 제거합니다.")
     @DeleteMapping("rooms/{roomId}/members/{userId}")
     public  ResponseEntity<ApiResponse<Void>> deleteRoomMember(
-            @PathVariable String roomId,
-            @PathVariable String userId) {
+            @Parameter(description = "방 ID") @PathVariable String roomId,
+            @Parameter(description = "사용자 ID") @PathVariable String userId) {
         
         log.info("방에서 멤버 제거 요청: roomId={}, memberId={}",roomId,userId);
         

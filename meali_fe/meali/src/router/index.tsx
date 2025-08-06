@@ -1,5 +1,6 @@
-import { createBrowserRouter, Navigate, useParams } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import LandingPage from '../pages/LandingPage';
+import DashboardPage from '../pages/DashBoradPage';
 import NoticeListPage from '../pages/NoticeListPage';
 import NoticeFormPage from '../pages/NoticeFormPage';
 import AdminSignupPage from '../pages/AdminSignupPage';
@@ -8,33 +9,30 @@ import AdminMentorPage from '../pages/AdminMentorPage';
 import AdminMenteePage from '../pages/AdminMenteePage';
 import AdminCreateRoomPage from '../pages/AdminCreateRoomPage';
 
-// 리다이렉트 컴포넌트
-const RoomRedirect = () => {
-  const { roomId } = useParams();
-  return <Navigate to={`/room/${roomId}/notices`} replace />;
-};
-
 // Router 구성
 export const router = createBrowserRouter([
-  // 랜딩 페이지
   {
-    path: '/',
+    path: '/', // 랜딩 페이지
     element: <LandingPage />,
   },
   {
-    path: '/room/:roomId',
+    path: '/dashboard/:userId', // 대시보드 페이지
+    element: <DashboardPage />,
+  },
+  {
+    path: '/room/:roomId', // 공지사항 목록 페이지로 리다이렉트
     element: <Navigate to="notices" replace />,
   },
   {
-    path: '/room/:roomId/notices',
+    path: '/room/:roomId/notices', // 공지사항 목록 페이지
     element: <NoticeListPage />,
   },
   {
-    path: '/room/:roomId/notices/create',
+    path: '/room/:roomId/notices/create', // 공지사항 작성 페이지
     element: <NoticeFormPage />,
   },
   {
-    path: '/room/:roomId/notices/:noticeId/edit',
+    path: '/room/:roomId/notices/:noticeId/edit', // 공지사항 수정 페이지
     element: <NoticeFormPage />,
   },
   {
