@@ -59,9 +59,9 @@ const LoginModal: React.FC<LoginModalProps> = ({
       onSuccess?.(); // 성공 콜백 호출
       onClose?.(); // 모달 닫기
 
-      // 3. 대시보드로 이동 (약간의 지연을 둠)
+      // 3. 대시보드로 이동 (JWT 토큰 기반)
       setTimeout(() => {
-        goToDashboard(response.data.user.userId);
+        goToDashboard({ replace: true });
       }, 100);
     } catch (error) {
       console.error('로그인 실패: ', error);
