@@ -57,7 +57,7 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
         />
         <div className="flex flex-col gap-[5px]">
           <Text textVariant="title">{nameText}</Text>
-          <Text textVariant="body">{emailText}</Text>
+          <Text textVariant="caption">{emailText}</Text>
         </div>
       </div>
     );
