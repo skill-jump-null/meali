@@ -1,0 +1,60 @@
+import { useQuery } from '@tanstack/react-query';
+import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
+import { useAuth } from './auth';
+
+// 방 정보 타입
+export interface Room {
+  roomId: string;
+  participantCount: number;
+  created_at: string;
+  expired_at: string;
+  mentor: RoomMentor | null;
+  mentees: RoomMentee[] | null;
+}
+
+export interface RoomMentee {
+  name: string;
+  school: string;
+  grade: string;
+} // 방 목록 - 멘티 정보 타입
+
+export interface RoomMentor {
+  name: string;
+} // 방 목록 - 멘토 정보 타입
+
+// API 응답 타입
+export interface RoomsResponse {
+  success: boolean;
+  message: string;
+  data: Room[];
+}
+
+// 방 목록 조회 API 함수
+export const fetchRoomsApi = async (): Promise<RoomsResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ROOM.LIST), {
+    method: 'GET',
+    headers: createAuthHeaders(),
+    // credentials: 'include', // withCredentials: true와 동일
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || '방 목록 조회에 실패했습니다.');
+  }
+
+  return data;
+};
+
+// useRooms - 방 목록 조회
+export const useRooms = () => {
+  const { isAuthenticated } = useAuth();
+
+  return useQuery<RoomsResponse, Error>({
+    queryKey: ['rooms'],
+    queryFn: fetchRoomsApi,
+    enabled: isAuthenticated, // 인증된 사용자만 조회
+    staleTime: 2 * 60 * 1000, // 2분간 fresh 상태 유지
+    retry: 1,
+  });
+};
