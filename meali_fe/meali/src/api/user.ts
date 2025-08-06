@@ -65,7 +65,7 @@ export interface ProfileResponse {
 export const fetchProfileApi = async (): Promise<ProfileResponse> => {
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.USER.PROFILE), {
     method: 'GET',
-    headers: createAuthHeaders(),
+    // headers: createAuthHeaders(),
     credentials: 'include',
   });
 
@@ -158,13 +158,16 @@ export const searchUsersApi = async (params: SearchUsersRequest): Promise<Search
     size: params.size.toString(),
   });
 
-  const response = await fetch(createApiUrl(`${API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS}?${queryParams}`), {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
+  const response = await fetch(
+    createApiUrl(`${API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS}?${queryParams}`),
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include', // 쿠키 기반 인증 사용
     },
-    credentials: 'include', // 쿠키 기반 인증 사용
-  });
+  );
 
   if (!response.ok) {
     // 응답이 실패한 경우, 응답 내용을 텍스트로 읽어 자세한 오류 정보 제공
@@ -180,7 +183,9 @@ export const searchUsersApi = async (params: SearchUsersRequest): Promise<Search
   } else {
     // JSON이 아닌 응답을 받은 경우
     const responseText = await response.text();
-    throw new Error(`예상치 못한 응답 형식: ${contentType || 'none'} - ${responseText.substring(0, 200)}...`);
+    throw new Error(
+      `예상치 못한 응답 형식: ${contentType || 'none'} - ${responseText.substring(0, 200)}...`,
+    );
   }
 };
 

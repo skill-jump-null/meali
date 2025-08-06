@@ -2,7 +2,8 @@ import { useAuthStore } from '../store/authStore';
 
 // API 설정 상수들
 export const API_CONFIG = {
-  BASE_URL: import.meta.env.PROD ? 'http://i13a407.p.ssafy.io:8080' : '', // 프록시 사용
+  BASE_URL: 'http://70.12.246.155:8080',
+  // BASE_URL: import.meta.env.PROD ? 'http://i13a407.p.ssafy.io:8080' : '', // 프록시 사용
   //   BASE_URL: 'http://i13a407.p.ssafy.io:8080', // 직접 서버 연결
   ENDPOINTS: {
     AUTH: {
