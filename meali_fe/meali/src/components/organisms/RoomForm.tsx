@@ -5,8 +5,9 @@ import Button from '../atoms/Button';
 import IconButton from '../molecules/IconButton';
 import IconText from '../molecules/IconText';
 import InputButton from '../molecules/InputButton';
-import SearchMentorModal, { UserData as MentorData } from './SearchMentorModal';
-import SearchMenteeModal, { UserData as MenteeData } from './SearchMenteeModal';
+import SearchMentorModal from './SearchMentorModal';
+import SearchMenteeModal from './SearchMenteeModal';
+import { UserData } from '../../api/user';
 
 export interface RoomFormProps {
   className?: string;
@@ -49,13 +50,13 @@ const RoomForm: React.FC<RoomFormProps> = ({
     setIsMenteeModalOpen(true);
   };
 
-  const handleMentorSelect = (selectedUsers: MentorData[]) => {
+  const handleMentorSelect = (selectedUsers: UserData[]) => {
     const userNames = selectedUsers.map((user) => user.name);
     setMentorList([...mentorList, ...userNames]);
     setIsMentorModalOpen(false);
   };
 
-  const handleMenteeSelect = (selectedUsers: MenteeData[]) => {
+  const handleMenteeSelect = (selectedUsers: UserData[]) => {
     const userNames = selectedUsers.map((user) => user.name);
     setMenteeList([...menteeList, ...userNames]);
     setIsMenteeModalOpen(false);

@@ -8,6 +8,7 @@ import AdminRoomPage from '../pages/AdminRoomPage';
 import AdminMentorPage from '../pages/AdminMentorPage';
 import AdminMenteePage from '../pages/AdminMenteePage';
 import AdminCreateRoomPage from '../pages/AdminCreateRoomPage';
+import ProtectedRoute from './ProtectedRoute';
 
 // Router 구성
 export const router = createBrowserRouter([
@@ -37,27 +38,51 @@ export const router = createBrowserRouter([
   },
   {
     path: '/admin/rooms',
-    element: <AdminRoomPage />,
+    element: (
+      <ProtectedRoute requiredRole="ADMIN">
+        <AdminRoomPage />
+      </ProtectedRoute>
+    ),
   },
   {
     path: '/admin/rooms/create',
-    element: <AdminCreateRoomPage />,
+    element: (
+      <ProtectedRoute requiredRole="ADMIN">
+        <AdminCreateRoomPage />
+      </ProtectedRoute>
+    ),
   },
   {
     path: '/admin/mentors',
-    element: <AdminMentorPage />,
+    element: (
+      <ProtectedRoute requiredRole="ADMIN">
+        <AdminMentorPage />
+      </ProtectedRoute>
+    ),
   },
   {
     path: '/admin/mentees',
-    element: <AdminMenteePage />,
+    element: (
+      <ProtectedRoute requiredRole="ADMIN">
+        <AdminMenteePage />
+      </ProtectedRoute>
+    ),
   },
   {
     path: '/admin/signup',
-    element: <AdminSignupPage />,
+    element: (
+      <ProtectedRoute requiredRole="ADMIN">
+        <AdminSignupPage />
+      </ProtectedRoute>
+    ),
   },
   {
     path: '/admin/signup/:from',
-    element: <AdminSignupPage />,
+    element: (
+      <ProtectedRoute requiredRole="ADMIN">
+        <AdminSignupPage />
+      </ProtectedRoute>
+    ),
   },
 ]);
 

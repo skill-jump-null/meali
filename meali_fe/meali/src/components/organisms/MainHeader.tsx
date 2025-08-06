@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useAuth, useLogout } from '../../api/auth';
+import { useAuth } from '../../api/auth';
+import { useAuthStore } from '../../store/authStore';
 import Button from '../atoms/Button';
 import LoginModal from './LoginModal';
 import logo from '../../asset/logo.png';
@@ -37,7 +38,7 @@ const MainHeader: React.FC<MainHeaderProps> = ({ activeItem, className = '' }) =
   //     };
   //   }, []);
 
-  const logout = useLogout();
+  const logout = useAuthStore((state) => state.logout);
   const { isAuthenticated } = useAuth();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
 

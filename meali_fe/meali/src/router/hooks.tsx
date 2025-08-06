@@ -28,7 +28,7 @@ export const useAppNavigate = () => {
         navigate(`/admin/signup/${from}`, options),
     },
 
-    // 로그아웃 (인증 관련)
+    // 로그아웃 (인증 관련) //필요없음!
     logout: () => {
       // 토큰 제거
       sessionStorage.removeItem('accessToken');

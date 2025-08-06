@@ -25,7 +25,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
   className,
 }) => {
   const loginMutation = useLogin();
-  const { goToDashboard } = useAppNavigate();
+  const { goToDashboard, admin } = useAppNavigate();
 
   const {
     // react-hook-form 설정
@@ -53,7 +53,13 @@ const LoginModal: React.FC<LoginModalProps> = ({
       reset(); // 폼 초기화
       onSuccess?.(); // 성공 콜백 호출
       onClose?.(); // 모달 닫기
-      goToDashboard(response.data.user.userId); // 대시보드로 이동
+
+      // 사용자 role에 따라 다른 페이지로 리다이렉트
+      if (response.data.user.role === 'ADMIN') {
+        admin.goToRooms(); // ADMIN이면 /admin/rooms로 이동
+      } else {
+        goToDashboard(response.data.user.userId); // 일반 사용자는 대시보드로 이동
+      }
     } catch (error) {
       console.error(error);
     }

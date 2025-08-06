@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLogout } from '../api/auth';
+import { useLogout, logout } from '../api/auth';
 import { useProfile } from '../api/user';
 import { useRooms } from '../api/room';
 import { useAppNavigate } from '../router/hooks';

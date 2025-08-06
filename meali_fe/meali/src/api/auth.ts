@@ -52,6 +52,19 @@ export const loginApi = async (loginData: LoginRequest): Promise<LoginResponse> 
   return data;
 };
 
+// 로그아웃 API 함수
+export const logoutApi = async (): Promise<void> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.AUTH.LOGOUT), {
+    method: 'POST',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('로그아웃에 실패했습니다.');
+  }
+};
+
 // useLogin
 export const useLogin = () => {
   const login = useAuthStore((state) => state.login);
@@ -72,9 +85,18 @@ export const useLogin = () => {
 export const useLogout = () => {
   const logout = useAuthStore((state) => state.logout);
 
-  return () => {
-    logout();
-  };
+  return useMutation<void, Error, void>({
+    mutationFn: logoutApi,
+    onSuccess: () => {
+      // 서버 로그아웃 성공 후 로컬 상태 클리어
+      logout();
+    },
+    onError: (error) => {
+      console.error('로그아웃 실패:', error);
+      // 서버 로그아웃 실패해도 로컬 상태는 클리어
+      logout();
+    },
+  });
 };
 
 // useAuth - 인증 상태
