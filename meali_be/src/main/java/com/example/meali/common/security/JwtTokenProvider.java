@@ -26,7 +26,7 @@ public class JwtTokenProvider {
 
     public JwtTokenProvider(
             @Value("${jwt.secret}") String secret,  // 기본값 제거 - 반드시 설정 필요
-            @Value("${jwt.access-token-validity:3600000}") long accessTokenValidityInMs,    // 1시간
+            @Value("${jwt.access-token-validity:86400000}") long accessTokenValidityInMs,    // 1일 -> 1시간으로 변경해야 함
             @Value("${jwt.refresh-token-validity:604800000}") long refreshTokenValidityInMs  // 7일
     ) {
         // JWT 시크릿 유효성 검증
