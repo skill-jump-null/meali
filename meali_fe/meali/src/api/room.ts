@@ -34,7 +34,7 @@ export interface RoomsResponse {
 export const fetchRoomsApi = async (): Promise<RoomsResponse> => {
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ROOM.LIST), {
     method: 'GET',
-    // headers: createAuthHeaders(),
+    headers: API_CONFIG.HEADERS,
     credentials: 'include',
   });
 

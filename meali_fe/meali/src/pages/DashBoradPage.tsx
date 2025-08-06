@@ -8,7 +8,7 @@ import { useDateFormat } from '../hooks/useDateFormat';
 import DashboardLayout from '../components/templates/DashBoradLayout';
 
 const DashboardPage: React.FC = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const logout = useLogout();
   const { goToRoom } = useAppNavigate();
   const { formatToKoreanDate } = useDateFormat();
