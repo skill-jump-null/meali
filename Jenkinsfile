@@ -99,33 +99,33 @@ pipeline {
             }
         }
 
-        stage('🔧 Setup Infrastructure') {
-            steps {
-                script {
-                    echo "🚀 Starting infrastructure services..."
-
-                    // 인프라 서비스 실행 (Redis, Kafka)
-                    sh '''
-                        cd ${WORKSPACE}
-
-                        # 네트워크 생성 (없으면 생성)
-                        docker network create meali_network || true
-
-                        # 인프라 서비스 실행
-                        docker-compose -f docker-compose.infra.yml up -d
-
-                        # 서비스 헬스체크 대기
-                        echo "⏳ Waiting for services to be healthy..."
-                        sleep 30
-
-                        # Redis 연결 테스트
-                        docker exec meali_redis redis-cli ping
-
-                        # Kafka 연결 테스트
-                        docker exec meali_kafka kafka-broker-api-versions --bootstrap-server localhost:9092 | head -1
-                    '''
-                }
-            }
+//         stage('🔧 Setup Infrastructure') {
+//             steps {
+//                 script {
+//                     echo "🚀 Starting infrastructure services..."
+//
+//                     // 인프라 서비스 실행 (Redis, Kafka)
+//                     sh '''
+//                         cd ${WORKSPACE}
+//
+//                         # 네트워크 생성 (없으면 생성)
+//                         docker network create meali_network || true
+//
+//                         # 인프라 서비스 실행
+//                         COMPOSE_FILE=docker-compose.infra.yml docker compose up --detach
+//
+//                         # 서비스 헬스체크 대기
+//                         echo "⏳ Waiting for services to be healthy..."
+//                         sleep 30
+//
+//                         # Redis 연결 테스트
+//                         docker exec meali_redis redis-cli ping
+//
+//                         # Kafka 연결 테스트
+//                         docker exec meali_kafka kafka-broker-api-versions --bootstrap-server localhost:9092 | head -1
+//                     '''
+//                 }
+//             }
         }
 
         stage('🚀 Deploy') {
