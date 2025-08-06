@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
 import { useAuth } from './auth';
+import { UserData } from './user';
 
 // 방 정보 타입
 export interface Room {
@@ -57,4 +58,78 @@ export const useRooms = () => {
     staleTime: 2 * 60 * 1000, // 2분간 fresh 상태 유지
     retry: 1,
   });
+};
+
+// 방 생성을 위한 타입들 (RoomForm과 호환)
+export interface RoomFormData {
+  startDate: string;
+  endDate: string;
+  mentorList: string[];
+  menteeList: string[];
+}
+
+export interface CreateRoomRequest {
+  title: string;
+  startDate: string;
+  endDate: string;
+  mentorIds: string[];
+  menteeIds: string[];
+}
+
+export interface CreateRoomResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    roomId: string;
+  };
+}
+
+// RoomFormData를 API 요청 형식으로 변환
+export const convertRoomFormToApiFormat = (
+  formData: RoomFormData,
+  title: string,
+): CreateRoomRequest => ({
+  title,
+  startDate: formData.startDate,
+  endDate: formData.endDate,
+  mentorIds: formData.mentorList,
+  menteeIds: formData.menteeList,
+});
+
+// 방 생성 API 함수
+export const createRoomApi = async (data: CreateRoomRequest): Promise<CreateRoomResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.CREATE_ROOM), {
+    method: 'POST',
+    headers: createAuthHeaders(),
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || '방 생성에 실패했습니다.');
+  }
+
+  return result;
+};
+
+// useCreateRoom - 방 생성 훅
+export const useCreateRoom = () => {
+  const queryClient = useQueryClient();
+
+  const createRoomMutation = useMutation<CreateRoomResponse, Error, CreateRoomRequest>({
+    mutationFn: createRoomApi,
+    onSuccess: () => {
+      // 방 목록 캐시 무효화하여 새로운 방이 목록에 반영되도록 함
+      queryClient.invalidateQueries({ queryKey: ['rooms'] });
+    },
+  });
+
+  return {
+    createRoom: createRoomMutation.mutate,
+    createRoomAsync: createRoomMutation.mutateAsync,
+    isLoading: createRoomMutation.isPending,
+    error: createRoomMutation.error,
+    isSuccess: createRoomMutation.isSuccess,
+  };
 };
