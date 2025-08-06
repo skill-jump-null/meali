@@ -111,8 +111,8 @@ public class AdminController {
     @Operation(summary = "사용자 검색", description = "이름 또는 이메일로 사용자를 검색합니다.")
     @GetMapping("users/search")
     public ResponseEntity<ApiResponse<AdminUserSearchResponse>> searchUsers(
-            @Parameter(description = "검색어 (이름 또는 이메일)") @Valid @RequestParam String query,
-            @Parameter(description = "검색 타입 (name/email)") @RequestParam String type,
+            @Parameter(description = "검색어 (이름 또는 이메일)") @Valid @RequestParam(required = false) String query,
+            @Parameter(description = "검색 타입 (name/email)") @RequestParam(required = false) String type,
             @Parameter(description = "사용자 역할 (MENTOR/MENTEE/ALL)") @RequestParam String role,
             @Parameter(description = "페이지 번호 (1부터 시작)") @RequestParam int page,
             @Parameter(description = "페이지 크기") @RequestParam int size) {
