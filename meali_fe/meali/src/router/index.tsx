@@ -3,7 +3,11 @@ import LandingPage from '../pages/LandingPage';
 import DashboardPage from '../pages/DashBoradPage';
 import NoticeListPage from '../pages/NoticeListPage';
 import NoticeFormPage from '../pages/NoticeFormPage';
-import SignupPage from '../pages/SignupPage';
+import AdminSignupPage from '../pages/AdminSignupPage';
+import AdminRoomPage from '../pages/AdminRoomPage';
+import AdminMentorPage from '../pages/AdminMentorPage';
+import AdminMenteePage from '../pages/AdminMenteePage';
+import AdminCreateRoomPage from '../pages/AdminCreateRoomPage';
 
 // Router 구성
 export const router = createBrowserRouter([
@@ -32,8 +36,32 @@ export const router = createBrowserRouter([
     element: <NoticeFormPage />,
   },
   {
-    path: '/signup', // 회원가입 페이지
-    element: <SignupPage />,
+    path: '/:roomId',
+    element: <RoomRedirect />,
+  },
+  {
+    path: '/admin/rooms',
+    element: <AdminRoomPage />,
+  },
+  {
+    path: '/admin/rooms/create',
+    element: <AdminCreateRoomPage />,
+  },
+  {
+    path: '/admin/mentors',
+    element: <AdminMentorPage />,
+  },
+  {
+    path: '/admin/mentees',
+    element: <AdminMenteePage />,
+  },
+  {
+    path: '/admin/signup',
+    element: <AdminSignupPage />,
+  },
+  {
+    path: '/admin/signup/:from',
+    element: <AdminSignupPage />,
   },
 ]);
 

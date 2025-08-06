@@ -5,11 +5,14 @@ import Button from '../atoms/Button';
 import IconButton from '../molecules/IconButton';
 import IconText from '../molecules/IconText';
 import InputButton from '../molecules/InputButton';
+import SearchMentorModal, { UserData as MentorData } from './SearchMentorModal';
+import SearchMenteeModal, { UserData as MenteeData } from './SearchMenteeModal';
 
 export interface RoomFormProps {
   className?: string;
   onSubmit?: (data: RoomFormData) => void;
   onCancel?: () => void;
+  isLoading?: boolean;
 }
 
 export interface RoomFormData {
@@ -19,13 +22,18 @@ export interface RoomFormData {
   menteeList: string[];
 }
 
-const RoomForm: React.FC<RoomFormProps> = ({ className, onSubmit, onCancel }) => {
+const RoomForm: React.FC<RoomFormProps> = ({
+  className,
+  onSubmit,
+  onCancel,
+  isLoading = false,
+}) => {
   const [mentorList, setMentorList] = useState<string[]>([]);
   const [menteeList, setMenteeList] = useState<string[]>([]);
-  const [mentorInput, setMentorInput] = useState('');
-  const [menteeInput, setMenteeInput] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [isMentorModalOpen, setIsMentorModalOpen] = useState(false);
+  const [isMenteeModalOpen, setIsMenteeModalOpen] = useState(false);
   const [errors, setErrors] = useState({
     startDate: false,
     endDate: false,
@@ -34,17 +42,31 @@ const RoomForm: React.FC<RoomFormProps> = ({ className, onSubmit, onCancel }) =>
   });
 
   const handleAddMentor = () => {
-    if (mentorInput.trim()) {
-      setMentorList([...mentorList, mentorInput.trim()]);
-      setMentorInput('');
-    }
+    setIsMentorModalOpen(true);
   };
 
   const handleAddMentee = () => {
-    if (menteeInput.trim()) {
-      setMenteeList([...menteeList, menteeInput.trim()]);
-      setMenteeInput('');
-    }
+    setIsMenteeModalOpen(true);
+  };
+
+  const handleMentorSelect = (selectedUsers: MentorData[]) => {
+    const userNames = selectedUsers.map((user) => user.name);
+    setMentorList([...mentorList, ...userNames]);
+    setIsMentorModalOpen(false);
+  };
+
+  const handleMenteeSelect = (selectedUsers: MenteeData[]) => {
+    const userNames = selectedUsers.map((user) => user.name);
+    setMenteeList([...menteeList, ...userNames]);
+    setIsMenteeModalOpen(false);
+  };
+
+  const handleMentorCancel = () => {
+    setIsMentorModalOpen(false);
+  };
+
+  const handleMenteeCancel = () => {
+    setIsMenteeModalOpen(false);
   };
 
   const handleSubmit = () => {
@@ -54,11 +76,11 @@ const RoomForm: React.FC<RoomFormProps> = ({ className, onSubmit, onCancel }) =>
       mentorList: mentorList.length === 0,
       menteeList: menteeList.length === 0,
     };
-    
+
     setErrors(newErrors);
 
     // 에러가 없는 경우에만 submit
-    if (!Object.values(newErrors).some(error => error)) {
+    if (!Object.values(newErrors).some((error) => error)) {
       onSubmit?.({
         startDate,
         endDate,
@@ -116,20 +138,26 @@ const RoomForm: React.FC<RoomFormProps> = ({ className, onSubmit, onCancel }) =>
             <label className="block font-medium text-text-primary">
               멘토<span className="text-red ml-1">*</span>
             </label>
-            <InputButton
-              inputVariant="defaultText"
-              inputPlaceholder="멘토를 검색해 주세요"
-              inputClassName="flex-1"
-              buttonVariant="filled"
-              buttonSize="md"
-              buttonChildren="추가"
-              buttonClassName="whitespace-nowrap"
-              className="w-full"
-              type="text"
-              value={mentorInput}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setMentorInput(e.target.value)}
-              onButtonClick={handleAddMentor}
-            />
+            <div className="flex gap-2">
+              <div className="flex-1 cursor-pointer" onClick={handleAddMentor}>
+                <Input
+                  inputVariant="defaultText"
+                  inputPlaceholder="멘토를 검색해 주세요"
+                  className="w-full cursor-pointer"
+                  type="text"
+                  value=""
+                  readOnly
+                />
+              </div>
+              <Button
+                buttonVariant="filled"
+                buttonSize="md"
+                className="whitespace-nowrap"
+                onClick={handleAddMentor}
+              >
+                추가
+              </Button>
+            </div>
             {errors.mentorList && (
               <p className="text-red text-sm">멘토를 한 명 이상 추가해주세요.</p>
             )}
@@ -137,20 +165,31 @@ const RoomForm: React.FC<RoomFormProps> = ({ className, onSubmit, onCancel }) =>
         </div>
         {/* 멘토 리스트 */}
         <div className="mt-2">
-          {mentorList.map((mentor, index) => (
-            <div key={index} className="flex items-center justify-between py-2 border-b">
-              <Text textVariant="body">{mentor}</Text>
-              <div className="w-9">
-                <IconButton
-                  iconName="XMarkIcon"
-                  buttonVariant="ghost"
-                  buttonSize="xs"
-                  onClick={() => setMentorList(mentorList.filter((_, i) => i !== index))}
-                  className="hover:bg-gray rounded-full"
-                />
-              </div>
+          {mentorList.length > 0 && (
+            <div className="min-h-[42px] p-3 flex flex-wrap gap-2 items-center">
+              {mentorList.map((mentor, index) => (
+                <div
+                  key={index}
+                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-full text-sm font-medium"
+                >
+                  <span>{mentor}</span>
+                  <button
+                    type="button"
+                    onClick={() => setMentorList(mentorList.filter((_, i) => i !== index))}
+                    className="hover:bg-primary hover:bg-opacity-20 rounded-full p-1 transition-colors"
+                  >
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path
+                        fillRule="evenodd"
+                        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       </div>
 
@@ -161,20 +200,26 @@ const RoomForm: React.FC<RoomFormProps> = ({ className, onSubmit, onCancel }) =>
             <label className="block font-medium text-text-primary">
               멘티<span className="text-red ml-1">*</span>
             </label>
-            <InputButton
-              inputVariant="defaultText"
-              inputPlaceholder="멘티를 검색해 주세요"
-              inputClassName="flex-1"
-              buttonVariant="filled"
-              buttonSize="md"
-              buttonChildren="추가"
-              buttonClassName="whitespace-nowrap"
-              className="w-full"
-              type="text"
-              value={menteeInput}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setMenteeInput(e.target.value)}
-              onButtonClick={handleAddMentee}
-            />
+            <div className="flex gap-2">
+              <div className="flex-1 cursor-pointer" onClick={handleAddMentee}>
+                <Input
+                  inputVariant="defaultText"
+                  inputPlaceholder="멘티를 검색해 주세요"
+                  className="w-full cursor-pointer"
+                  type="text"
+                  value=""
+                  readOnly
+                />
+              </div>
+              <Button
+                buttonVariant="filled"
+                buttonSize="md"
+                className="whitespace-nowrap"
+                onClick={handleAddMentee}
+              >
+                추가
+              </Button>
+            </div>
             {errors.menteeList && (
               <p className="text-red text-sm">멘티를 한 명 이상 추가해주세요.</p>
             )}
@@ -182,32 +227,66 @@ const RoomForm: React.FC<RoomFormProps> = ({ className, onSubmit, onCancel }) =>
         </div>
         {/* 멘티 리스트 */}
         <div className="mt-2">
-          {menteeList.map((mentee, index) => (
-            <div key={index} className="flex items-center justify-between py-2 border-b">
-              <Text textVariant="body">{mentee}</Text>
-              <div className="w-9">
-                <IconButton
-                  iconName="XMarkIcon"
-                  buttonVariant="ghost"
-                  buttonSize="xs"
-                  onClick={() => handleDeleteMentee(index)}
-                  className="hover:bg-gray rounded-full"
-                />
-              </div>
+          {menteeList.length > 0 && (
+            <div className="min-h-[42px] p-3 flex flex-wrap gap-2 items-center">
+              {menteeList.map((mentee, index) => (
+                <div
+                  key={index}
+                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-full text-sm font-medium"
+                >
+                  <span>{mentee}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteMentee(index)}
+                    className="hover:bg-primary hover:bg-opacity-20 rounded-full p-1 transition-colors"
+                  >
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path
+                        fillRule="evenodd"
+                        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       </div>
 
       {/* 버튼 영역 */}
       <div className="flex gap-4 pt-4">
-        <Button buttonVariant="default" buttonSize="lg" className="flex-1 bg-gray hover:bg-stroke text-text-primary" onClick={onCancel}>
+        <Button
+          buttonVariant="default"
+          buttonSize="lg"
+          className="flex-1 bg-gray hover:bg-stroke text-text-primary"
+          onClick={onCancel}
+        >
           취소
         </Button>
-        <Button buttonVariant="filled" buttonSize="lg" className="flex-1 bg-primary hover:bg-primaryDark text-white" onClick={handleSubmit}>
-          방 생성
+        <Button
+          buttonVariant="filled"
+          buttonSize="lg"
+          className="flex-1 bg-primary hover:bg-primaryDark text-white"
+          onClick={handleSubmit}
+          disabled={isLoading}
+        >
+          {isLoading ? '방 생성 중...' : '방 생성'}
         </Button>
       </div>
+
+      {/* 검색 모달들 */}
+      <SearchMentorModal
+        isOpen={isMentorModalOpen}
+        onSelect={handleMentorSelect}
+        onCancel={handleMentorCancel}
+      />
+      <SearchMenteeModal
+        isOpen={isMenteeModalOpen}
+        onSelect={handleMenteeSelect}
+        onCancel={handleMenteeCancel}
+      />
     </div>
   );
 };

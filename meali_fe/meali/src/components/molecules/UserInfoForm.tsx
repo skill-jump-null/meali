@@ -6,13 +6,12 @@ import Label from '../atoms/Label';
 export interface UserInfoFormProps {
   formData: UserFormData;
   onFormDataChange: (formData: UserFormData) => void;
-  onSubmit?: (formData: UserFormData) => void;
   onAddressSearch?: () => void;
   className?: string;
 }
 
 export interface UserFormData {
-  role: 'mentor' | 'mentee';
+  role: 'MENTOR' | 'MENTEE';
   name: string;
   phone: string;
   gender: 'M' | 'F';
@@ -27,11 +26,10 @@ export interface UserFormData {
 const UserInfoForm: React.FC<UserInfoFormProps> = ({
   formData,
   onFormDataChange,
-  onSubmit,
   onAddressSearch,
   className,
 }) => {
-  const handleRoleChange = (role: 'mentor' | 'mentee') => {
+  const handleRoleChange = (role: 'MENTOR' | 'MENTEE') => {
     onFormDataChange({ ...formData, role });
   };
 
@@ -50,19 +48,8 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (onSubmit) {
-      onSubmit(formData);
-    }
-  };
-
   return (
-    <form
-      id="user-info-form"
-      onSubmit={handleSubmit}
-      className={`space-y-6 p-6 ${className || ''}`}
-    >
+    <div className={`space-y-6 p-6 ${className || ''}`}>
       {/* 역할 선택 */}
       <div className="grid grid-cols-2 gap-6">
         <div>
@@ -72,18 +59,18 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
           <div className="flex gap-2">
             <Button
               type="button"
-              buttonVariant={formData.role === 'mentor' ? 'filled' : 'default'}
+              buttonVariant={formData.role === 'MENTOR' ? 'filled' : 'default'}
               buttonSize="md"
-              onClick={() => handleRoleChange('mentor')}
+              onClick={() => handleRoleChange('MENTOR')}
               className="flex-1"
             >
               멘토
             </Button>
             <Button
               type="button"
-              buttonVariant={formData.role === 'mentee' ? 'filled' : 'default'}
+              buttonVariant={formData.role === 'MENTEE' ? 'filled' : 'default'}
               buttonSize="md"
-              onClick={() => handleRoleChange('mentee')}
+              onClick={() => handleRoleChange('MENTEE')}
               className="flex-1"
             >
               멘티
@@ -218,7 +205,7 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
           }}
         />
       </div>
-    </form>
+    </div>
   );
 };
 

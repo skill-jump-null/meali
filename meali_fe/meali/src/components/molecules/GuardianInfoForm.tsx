@@ -4,7 +4,6 @@ import InputField from './InputField';
 export interface GuardianInfoFormProps {
   formData: GuardianFormData;
   onFormDataChange: (formData: GuardianFormData) => void;
-  onSubmit?: (formData: GuardianFormData) => void;
   className?: string;
 }
 
@@ -17,7 +16,6 @@ export interface GuardianFormData {
 const GuardianInfoForm: React.FC<GuardianInfoFormProps> = ({
   formData,
   onFormDataChange,
-  onSubmit,
   className,
 }) => {
   const handleInputChange =
@@ -25,19 +23,8 @@ const GuardianInfoForm: React.FC<GuardianInfoFormProps> = ({
       onFormDataChange({ ...formData, [field]: e.target.value });
     };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (onSubmit) {
-      onSubmit(formData);
-    }
-  };
-
   return (
-    <form
-      id="guardian-info-form"
-      onSubmit={handleSubmit}
-      className={`space-y-6 p-6 ${className || ''}`}
-    >
+    <div className={`space-y-6 p-6 ${className || ''}`}>
       {/* 보호자 이름 및 관계 */}
       <div className="grid grid-cols-2 gap-4">
         <InputField
@@ -69,7 +56,7 @@ const GuardianInfoForm: React.FC<GuardianInfoFormProps> = ({
           }}
         />
       </div>
-    </form>
+    </div>
   );
 };
 

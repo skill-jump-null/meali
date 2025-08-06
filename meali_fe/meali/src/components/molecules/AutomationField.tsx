@@ -35,7 +35,7 @@ const AutomationField: React.FC<AutomationFieldProps> = ({
   };
 
   return (
-    <div className={clsx('bg-white p-6', className)}>
+    <div className={clsx('mb-6', className)}>
       {/* 헤더 */}
       <div className="mb-6">
         <IconText iconName="Cog6ToothIcon" textChildren="방 생성 자동화" textVariant="heading6" />
