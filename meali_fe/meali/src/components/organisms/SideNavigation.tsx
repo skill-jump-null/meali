@@ -49,7 +49,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
           >
             {/* 헤더: 로고 */}
             <div className="p-6 flex justify-center">
-              <img src={logoImage} alt="메아리 로고" className="w-28 h-12" />
+              <img src={logoImage} alt="메아리 로고" className="w-24 h-12" />
             </div>
 
             {/* 메인 메뉴 */}
