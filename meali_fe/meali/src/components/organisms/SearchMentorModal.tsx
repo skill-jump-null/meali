@@ -7,7 +7,7 @@ import { UserData, searchMentorsApi } from '../../api/user';
 
 export interface SearchMentorModalProps {
   className?: string;
-  onSelect?: (selectedUsers: UserData[]) => void;
+  onSelect?: (selectedUser: UserData) => void;
   onCancel?: () => void;
   isOpen?: boolean;
 }
@@ -19,7 +19,7 @@ const SearchMentorModal: React.FC<SearchMentorModalProps> = ({
   isOpen = true,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUsers, setSelectedUsers] = useState<UserData[]>([]);
+  const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
   const [searchResults, setSearchResults] = useState<UserData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,21 +49,23 @@ const SearchMentorModal: React.FC<SearchMentorModalProps> = ({
   };
 
   const handleUserSelect = (user: UserData) => {
-    const isAlreadySelected = selectedUsers.some((u) => u.id === user.id);
+    const isAlreadySelected = selectedUser?.id === user.id;
 
     if (isAlreadySelected) {
-      setSelectedUsers(selectedUsers.filter((u) => u.id !== user.id));
+      setSelectedUser(null);
     } else {
-      setSelectedUsers([...selectedUsers, user]);
+      setSelectedUser(user);
     }
   };
 
   const handleSubmit = () => {
-    onSelect?.(selectedUsers);
+    if (selectedUser) {
+      onSelect?.(selectedUser);
+    }
   };
 
   const handleCancel = () => {
-    setSelectedUsers([]);
+    setSelectedUser(null);
     setSearchQuery('');
     setSearchResults([]);
     setError(null);
@@ -151,7 +153,7 @@ const SearchMentorModal: React.FC<SearchMentorModalProps> = ({
             </div>
           ) : (
             searchResults.map((user) => {
-              const isSelected = selectedUsers.some((u) => u.id === user.id);
+              const isSelected = selectedUser?.id === user.id;
               return (
                 <div
                   key={user.id}
@@ -182,11 +184,11 @@ const SearchMentorModal: React.FC<SearchMentorModalProps> = ({
           )}
         </div>
 
-        {/* 선택된 사용자 수 표시 */}
-        {selectedUsers.length > 0 && (
+        {/* 선택된 멘토 표시 */}
+        {selectedUser && (
           <div className="text-center">
             <Text textVariant="caption" className="text-text-secondary">
-              {selectedUsers.length}명의 멘토가 선택되었습니다
+              {selectedUser.name} 멘토가 선택되었습니다
             </Text>
           </div>
         )}
@@ -206,7 +208,7 @@ const SearchMentorModal: React.FC<SearchMentorModalProps> = ({
             buttonSize="lg"
             className="flex-1 bg-primary hover:bg-primaryDark text-white"
             onClick={handleSubmit}
-            disabled={selectedUsers.length === 0}
+            disabled={!selectedUser}
           >
             추가하기
           </Button>

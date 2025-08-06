@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLogin } from '../../api/auth';
 import { useAppNavigate } from '../../router/hooks';
+import { useAuthStore } from '../../store/authStore';
 import Button from '../atoms/Button';
 import InputField from '../molecules/InputField';
 
@@ -28,6 +29,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
   const loginMutation = useLogin();
   const navigate = useAppNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
 
   const {
     // react-hook-form 설정
@@ -60,14 +62,12 @@ const LoginModal: React.FC<LoginModalProps> = ({
       onClose?.(); // 모달 닫기
 
       // 사용자 역할에 따른 리다이렉트
-      // 3. 대시보드로 이동 (JWT 토큰 기반)
       setTimeout(() => {
         if (response.data.user.role === 'ADMIN') {
           navigate.admin.goToRooms();
         } else {
-          navigate.goToDashboard(response.data.user.userId);
+          navigate.goToDashboard();
         }
-        goToDashboard({ replace: true });
       }, 100);
     } catch (error) {
       console.error('로그인 실패: ', error);

@@ -8,6 +8,7 @@ import InputButton from '../molecules/InputButton';
 import SearchMentorModal from './SearchMentorModal';
 import SearchMenteeModal from './SearchMenteeModal';
 import { UserData } from '../../api/user';
+import { RoomFormData, SelectedUser } from '../../api/room';
 
 export interface RoomFormProps {
   className?: string;
@@ -16,21 +17,14 @@ export interface RoomFormProps {
   isLoading?: boolean;
 }
 
-export interface RoomFormData {
-  startDate: string;
-  endDate: string;
-  mentorList: string[];
-  menteeList: string[];
-}
-
 const RoomForm: React.FC<RoomFormProps> = ({
   className,
   onSubmit,
   onCancel,
   isLoading = false,
 }) => {
-  const [mentorList, setMentorList] = useState<string[]>([]);
-  const [menteeList, setMenteeList] = useState<string[]>([]);
+  const [mentorList, setMentorList] = useState<SelectedUser[]>([]);
+  const [menteeList, setMenteeList] = useState<SelectedUser[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [isMentorModalOpen, setIsMentorModalOpen] = useState(false);
@@ -50,15 +44,21 @@ const RoomForm: React.FC<RoomFormProps> = ({
     setIsMenteeModalOpen(true);
   };
 
-  const handleMentorSelect = (selectedUsers: UserData[]) => {
-    const userNames = selectedUsers.map((user) => user.name);
-    setMentorList([...mentorList, ...userNames]);
+  const handleMentorSelect = (selectedUser: UserData) => {
+    const selectedMentor = {
+      id: selectedUser.id,
+      name: selectedUser.name,
+    };
+    setMentorList([selectedMentor]); // 기존 멘토를 대체 (한 명만 선택 가능)
     setIsMentorModalOpen(false);
   };
 
   const handleMenteeSelect = (selectedUsers: UserData[]) => {
-    const userNames = selectedUsers.map((user) => user.name);
-    setMenteeList([...menteeList, ...userNames]);
+    const selectedMentees = selectedUsers.map((user) => ({
+      id: user.id,
+      name: user.name,
+    }));
+    setMenteeList([...menteeList, ...selectedMentees]);
     setIsMenteeModalOpen(false);
   };
 
@@ -74,7 +74,7 @@ const RoomForm: React.FC<RoomFormProps> = ({
     const newErrors = {
       startDate: !startDate,
       endDate: !endDate,
-      mentorList: mentorList.length === 0,
+      mentorList: mentorList.length !== 1, // 정확히 한 명의 멘토가 있어야 함
       menteeList: menteeList.length === 0,
     };
 
@@ -159,9 +159,7 @@ const RoomForm: React.FC<RoomFormProps> = ({
                 추가
               </Button>
             </div>
-            {errors.mentorList && (
-              <p className="text-red text-sm">멘토를 한 명 이상 추가해주세요.</p>
-            )}
+            {errors.mentorList && <p className="text-red text-sm">멘토를 한 명 선택해주세요.</p>}
           </div>
         </div>
         {/* 멘토 리스트 */}
@@ -173,7 +171,7 @@ const RoomForm: React.FC<RoomFormProps> = ({
                   key={index}
                   className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-full text-sm font-medium"
                 >
-                  <span>{mentor}</span>
+                  <span>{mentor.name}</span>
                   <button
                     type="button"
                     onClick={() => setMentorList(mentorList.filter((_, i) => i !== index))}
@@ -235,7 +233,7 @@ const RoomForm: React.FC<RoomFormProps> = ({
                   key={index}
                   className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-full text-sm font-medium"
                 >
-                  <span>{mentee}</span>
+                  <span>{mentee.name}</span>
                   <button
                     type="button"
                     onClick={() => handleDeleteMentee(index)}

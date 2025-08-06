@@ -1,10 +1,5 @@
 import React from 'react';
-<<<<<<< HEAD
-// import { useLogout, logout } from '../api/auth';
-import { useParams, Navigate } from 'react-router-dom';
-=======
 import { Navigate } from 'react-router-dom';
->>>>>>> 19574aa680dafe0538adf714480f843a6453b4ab
 import { useLogout, useAuth } from '../api/auth';
 import { useProfile } from '../api/user';
 import { useRooms } from '../api/room';
