@@ -103,13 +103,13 @@ public class AuthController {
 
         // 쿠키에서 refresh 토큰 추출
         String refreshToken = extractRefreshToken(httpRequest);
-        if(refreshToken == null) {
+        if (refreshToken == null) {
             throw new CustomException(ErrorCode.AUTH_010);
         }
         // access + refresh 토큰 재발급
         TokenResponse tokenResponse = authService.refreshAccessToken(
                 new TokenRefreshRequest(refreshToken));
-        
+
         // 새 토큰을 쿠키로 ㄱㄱ
         setTokenCookies(httpResponse, tokenResponse.getAccessToken(), tokenResponse.getRefreshToken());
 //        TokenResponse response = authService.refreshAccessToken(httpRequest);
@@ -122,30 +122,43 @@ public class AuthController {
 
     // 토큰 -> HttpOnly 쿠키로 설정
     private void setTokenCookies(HttpServletResponse httpResponse, String accessToken, String refreshToken) {
+/*      // 원 방식 addCookie : 브라우저가 기본 SameSite=Lax로 처리함 → Cross-origin 요청 시 쿠키 안 붙음
         boolean isSecure = false;  // 개발할 때에는 trueㄱㄱ
         Cookie accessCookie = new Cookie("accessToken", accessToken);
         accessCookie.setHttpOnly(true);
         accessCookie.setPath("/");
         accessCookie.setMaxAge(60 * 60);  // 1시간 -> 15분으로 변경ㄱㄱ
         accessCookie.setSecure(isSecure);  // 배포할때에는 ture
-        httpResponse.addCookie(accessCookie);
+//        httpResponse.addCookie(accessCookie);
 
         Cookie refreshCookie = new Cookie("refreshToken", refreshToken);
         refreshCookie.setHttpOnly(true);
         refreshCookie.setPath("/api/auth");
         refreshCookie.setMaxAge(7 * 24 * 60 * 60);
         refreshCookie.setSecure(isSecure);  // 배포할때에는 true ㄱㄱ
-        httpResponse.addCookie(refreshCookie);
+//        httpResponse.addCookie(refreshCookie);*/
 
-//        // SameSite=None 설정 (Cross-origin 지원) -> 직접 헤더를 문자열로 만드는 방식 (도저히 안되면 ㄱㄱ)
-//        httpResponse.addHeader("Set-Cookie",
-//                String.format("accessToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=None",
-//                        accessToken, 15 * 60));
+        boolean isSecure = false; // 개발환경
 
-//        // Refresh Token 쿠키
-//        httpResponse.addHeader("Set-Cookie",
-//                String.format("refreshToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=None",
-//                        refreshToken, 7 * 24 * 60 * 60));
+        if (isSecure) {
+            // 운영환경 (HTTPS): SameSite=None + Secure 필수
+            httpResponse.addHeader("Set-Cookie",
+                    String.format("accessToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=None; Secure",
+                            accessToken, 60 * 60));
+            httpResponse.addHeader("Set-Cookie",
+                    String.format("refreshToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=None; Secure",
+                            refreshToken, 7 * 24 * 60 * 60));
+        } else {
+            // 개발환경 (HTTP): SameSite=Lax 사용 (None은 Secure 없이 사용 불가)
+            httpResponse.addHeader("Set-Cookie",
+                    String.format("accessToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Lax",
+                            accessToken, 60 * 60));
+            httpResponse.addHeader("Set-Cookie",
+                    String.format("refreshToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Lax",
+                            refreshToken, 7 * 24 * 60 * 60));
+        }
+
+        log.info("쿠키 설정 완료 - refreshToken:{}, accessToken:{},\n HTTPS: {}, SameSite: {}", refreshToken, accessToken, isSecure, isSecure ? "None" : "Lax");
     }
 
     // 토큰 쿠키 제거
@@ -160,7 +173,7 @@ public class AuthController {
         }
         return null;
     }
-    
+
     private String extractRefreshToken(HttpServletRequest httpRequest) {
         Cookie[] cookies = httpRequest.getCookies();
         if (cookies != null) {
