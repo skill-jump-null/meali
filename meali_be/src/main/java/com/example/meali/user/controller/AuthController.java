@@ -122,27 +122,30 @@ public class AuthController {
 
     // 토큰 -> HttpOnly 쿠키로 설정
     private void setTokenCookies(HttpServletResponse httpResponse, String accessToken, String refreshToken) {
+        boolean isSecure = false;  // 개발할 때에는 trueㄱㄱ
         Cookie accessCookie = new Cookie("accessToken", accessToken);
         accessCookie.setHttpOnly(true);
         accessCookie.setPath("/");
         accessCookie.setMaxAge(60 * 60);  // 1시간 -> 15분으로 변경ㄱㄱ
+        accessCookie.setSecure(isSecure);  // 배포할때에는 ture
         httpResponse.addCookie(accessCookie);
 
         Cookie refreshCookie = new Cookie("refreshToken", refreshToken);
         refreshCookie.setHttpOnly(true);
         refreshCookie.setPath("/api/auth");
         refreshCookie.setMaxAge(7 * 24 * 60 * 60);
+        refreshCookie.setSecure(isSecure);  // 배포할때에는 true ㄱㄱ
         httpResponse.addCookie(refreshCookie);
 
-        // SameSite=None 설정 (Cross-origin 지원)
-        httpResponse.addHeader("Set-Cookie",
-                String.format("accessToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=None",
-                        accessToken, 15 * 60));
+//        // SameSite=None 설정 (Cross-origin 지원) -> 직접 헤더를 문자열로 만드는 방식 (도저히 안되면 ㄱㄱ)
+//        httpResponse.addHeader("Set-Cookie",
+//                String.format("accessToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=None",
+//                        accessToken, 15 * 60));
 
-        // Refresh Token 쿠키
-        httpResponse.addHeader("Set-Cookie",
-                String.format("refreshToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=None",
-                        refreshToken, 7 * 24 * 60 * 60));
+//        // Refresh Token 쿠키
+//        httpResponse.addHeader("Set-Cookie",
+//                String.format("refreshToken=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=None",
+//                        refreshToken, 7 * 24 * 60 * 60));
     }
 
     // 토큰 쿠키 제거
