@@ -60,12 +60,14 @@ const LoginModal: React.FC<LoginModalProps> = ({
       onClose?.(); // 모달 닫기
 
       // 사용자 역할에 따른 리다이렉트
+      // 3. 대시보드로 이동 (JWT 토큰 기반)
       setTimeout(() => {
         if (response.data.user.role === 'ADMIN') {
           navigate.admin.goToRooms();
         } else {
           navigate.goToDashboard(response.data.user.userId);
         }
+        goToDashboard({ replace: true });
       }, 100);
     } catch (error) {
       console.error('로그인 실패: ', error);

@@ -12,9 +12,9 @@ export const useAppNavigate = () => {
     goBack: () => navigate(-1),
     goHome: (options?: NavigationOptions) => navigate(routes.home, options),
 
-    // Dashboard 네비게이션
-    goToDashboard: (userId: string, options?: NavigationOptions) => {
-      navigate(routes.dashboard(userId), options);
+    // Dashboard 네비게이션 - JWT 토큰에서 사용자 정보 추출
+    goToDashboard: (options?: NavigationOptions) => {
+      navigate(routes.dashboard, options);
     },
 
     // 관리자 네비게이션
