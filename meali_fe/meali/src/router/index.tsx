@@ -16,7 +16,7 @@ export const router = createBrowserRouter([
     element: <LandingPage />,
   },
   {
-    path: '/dashboard/:userId', // 대시보드 페이지
+    path: '/dashboard', // userId 제거 - JWT 토큰에서 사용자 정보 추출
     element: <DashboardPage />,
   },
   {

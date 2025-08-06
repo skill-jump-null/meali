@@ -17,8 +17,8 @@ export const routes = {
   // 기본 경로
   home: '/',
 
-  // Dashboard 경로
-  dashboard: (userId: string) => `/dashboard/${userId}`,
+  // Dashboard 경로 - JWT 토큰에서 사용자 정보 추출
+  dashboard: '/dashboard',
 
   // 관리자 경로
   admin: {
