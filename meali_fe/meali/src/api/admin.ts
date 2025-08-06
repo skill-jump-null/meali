@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import axios from 'axios';
 import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
 
 export interface SignupRequest {
@@ -102,20 +103,34 @@ export const convertToApiFormat = (formData: FormData): SignupRequest => {
 };
 
 export const signupApi = async (signupData: SignupRequest): Promise<SignupResponse> => {
-  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.SIGNUP), {
-    method: 'POST',
-    headers: createAuthHeaders(),
-    body: JSON.stringify(signupData),
-  });
+  try {
+    const response = await axios.post<SignupResponse>(
+      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.SIGNUP),
+      signupData,
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          // 필요시 인증 헤더 추가:
+          ...createAuthHeaders(),
+        },
+        withCredentials: true, // credentials: 'include'와 동일
+      },
+    );
 
-  const data = await response.json();
-  console.log('회원가입 응답:', data);
+    console.log('회원가입 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('회원가입 오류:', error);
 
-  if (!response.ok) {
-    throw new Error(data.message || '회원가입에 실패했습니다.');
+    if (axios.isAxiosError(error) && error.response) {
+      // 서버에서 온 에러 응답
+      const errorData = error.response.data;
+      throw new Error(errorData.message || '회원가입에 실패했습니다.');
+    } else {
+      // 네트워크 오류 등
+      throw new Error('네트워크 오류가 발생했습니다.');
+    }
   }
-
-  return data;
 };
 
 // 회원가입 Hook

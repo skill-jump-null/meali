@@ -39,7 +39,7 @@ export const loginApi = async (loginData: LoginRequest): Promise<LoginResponse> 
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.AUTH.LOGIN), {
     method: 'POST',
     headers: API_CONFIG.HEADERS,
-    // credentials: 'include', // withCredentials: true와 동일
+    credentials: 'include', // withCredentials: true와 동일
     body: JSON.stringify(loginData),
   });
 
