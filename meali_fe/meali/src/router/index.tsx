@@ -36,10 +36,6 @@ export const router = createBrowserRouter([
     element: <NoticeFormPage />,
   },
   {
-    path: '/:roomId',
-    element: <RoomRedirect />,
-  },
-  {
     path: '/admin/rooms',
     element: <AdminRoomPage />,
   },
