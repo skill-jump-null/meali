@@ -112,7 +112,7 @@ pipeline {
                         docker network create meali_network || true
 
                         # 인프라 서비스 실행
-                        docker compose -f docker-compose.infra.yml up -d
+                        docker compose up -d -f docker-compose.infra.yml
 
                         # 서비스 헬스체크 대기
                         echo "⏳ Waiting for services to be healthy..."
