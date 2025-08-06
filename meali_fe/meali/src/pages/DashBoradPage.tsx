@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useLogout, useAuth } from '../api/auth';
 import { useProfile } from '../api/user';
 import { useRooms } from '../api/room';
@@ -8,16 +8,14 @@ import { useDateFormat } from '../hooks/useDateFormat';
 import DashboardLayout from '../components/templates/DashBoradLayout';
 
 const DashboardPage: React.FC = () => {
-  const { userId: urlUserId } = useParams<{ userId: string }>();
   const { isAuthenticated, user } = useAuth();
   const logout = useLogout();
   const { goToRoom } = useAppNavigate();
   const { formatToKoreanDate } = useDateFormat();
 
-  // 사용자 검증
-  if (isAuthenticated && user && urlUserId !== user.userId) {
-    // 올바른 사용자 대시보드로 리다이렉트
-    return <Navigate to={`/dashboard/${user.userId}`} replace />;
+  // 인증되지 않은 경우 랜딩페이지로 리다이렉트
+  if (!isAuthenticated) {
+    return <Navigate to="/" replace />;
   }
 
   const { data: profileData, isLoading: profileLoading, error: profileError } = useProfile();
@@ -74,7 +72,7 @@ const DashboardPage: React.FC = () => {
     // 현재 사용자가 멘티인 경우
     if (room.mentor) {
       roomTitle = room.mentor.name;
-      participantInfo = `${room.participantCount}명`;
+      participantInfo = `참여자: ${room.participantCount}명`;
     }
     // 현재 사용자가 멘토인 경우
     else if (room.mentees && room.mentees.length > 0) {
