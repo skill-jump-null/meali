@@ -1,3 +1,5 @@
+import { useAuthStore } from '../store/authStore';
+
 // API 설정 상수들
 export const API_CONFIG = {
   BASE_URL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
@@ -6,6 +8,12 @@ export const API_CONFIG = {
       LOGOUT: '/api/auth/signout',
       LOGIN: '/api/auth/signin',
       REFRESH: '/api/auth/refresh-access',
+    },
+    USER: {
+      PROFILE: '/api/users/profile',
+    },
+    ROOM: {
+      LIST: '/api/rooms',
     },
     NOTICE: {
       LIST: '/api/notices',
@@ -29,9 +37,10 @@ export const createApiUrl = (endpoint: string): string => {
 
 // 인증 헤더 생성 함수
 export const createAuthHeaders = (): Record<string, string> => {
-  const token = sessionStorage.getItem('accessToken');
+  const { accessToken } = useAuthStore.getState();
+
   return {
     ...API_CONFIG.HEADERS,
-    ...(token && { Authorization: `Bearer ${token}` }),
+    ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
   };
 };

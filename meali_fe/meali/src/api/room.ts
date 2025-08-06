@@ -1,79 +1,60 @@
-import { createAuthHeaders } from '../config/api';
+import { useQuery } from '@tanstack/react-query';
+import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
+import { useAuth } from './auth';
 
-// 방 생성 요청 데이터 타입
-export interface CreateRoomRequest {
-  title: string;
-  mentorId: string;
-  menteeids: string[];
-  expiredAt: string;
-  createdAt: string;
+// 방 정보 타입
+export interface Room {
+  roomId: string;
+  participantCount: number;
+  created_at: string;
+  expired_at: string;
+  mentor: RoomMentor | null;
+  mentees: RoomMentee[] | null;
 }
 
-// 방 생성 응답 데이터 타입
-export interface CreateRoomResponse {
-  id: string;
-  title: string;
-  mentorId: string;
-  menteeids: string[];
-  expiredAt: string;
-  createdAt: string;
+export interface RoomMentee {
+  name: string;
+  school: string;
+  grade: string;
+} // 방 목록 - 멘티 정보 타입
+
+export interface RoomMentor {
+  name: string;
+} // 방 목록 - 멘토 정보 타입
+
+// API 응답 타입
+export interface RoomsResponse {
+  success: boolean;
+  message: string;
+  data: Room[];
 }
 
-// RoomForm 데이터를 API 요청 형식으로 변환
-export const convertRoomFormToApiFormat = (
-  formData: {
-    startDate: string;
-    endDate: string;
-    mentorList: string[];
-    menteeList: string[];
-  },
-  title: string = '새로운 방',
-): CreateRoomRequest => {
-  const now = new Date().toISOString();
-  const expiredAt = new Date(formData.endDate).toISOString();
-
-  return {
-    title,
-    // 임시로 멘토 이름을 ID로 사용 (실제로는 사용자 ID 매핑이 필요)
-    mentorId: formData.mentorList[0] || '',
-    // 임시로 멘티 이름을 ID로 사용 (실제로는 사용자 ID 매핑이 필요)
-    menteeids: formData.menteeList,
-    expiredAt,
-    createdAt: now,
-  };
-};
-
-// 방 생성 API 함수
-export const createRoomApi = async (
-  requestData: CreateRoomRequest,
-): Promise<CreateRoomResponse> => {
-  const headers = createAuthHeaders();
-
-  const response = await fetch('/api/rooms', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...headers,
-    },
-    body: JSON.stringify(requestData),
+// 방 목록 조회 API 함수
+export const fetchRoomsApi = async (): Promise<RoomsResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ROOM.LIST), {
+    method: 'GET',
+    headers: createAuthHeaders(),
+    // credentials: 'include', // withCredentials: true와 동일
   });
 
+  const data = await response.json();
+
   if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.message || `방 생성에 실패했습니다: ${response.status}`);
+    throw new Error(data.message || '방 목록 조회에 실패했습니다.');
   }
 
-  return response.json();
+  return data;
 };
 
-// React Query용 훅
-export const useCreateRoom = () => {
-  const createRoom = async (requestData: CreateRoomRequest) => {
-    return await createRoomApi(requestData);
-  };
+// useRooms - 방 목록 조회
+export const useRooms = () => {
+  const { isAuthenticated } = useAuth();
 
-  return {
-    createRoom,
-    isPending: false, // React Query 사용 시 실제 상태로 교체
-  };
+  return useQuery<RoomsResponse, Error>({
+    queryKey: ['rooms'],
+    queryFn: fetchRoomsApi,
+    enabled: isAuthenticated, // 인증된 사용자만 조회
+    staleTime: 2 * 60 * 1000, // 2분간 fresh 상태 유지
+    retry: 1,
+  });
 };

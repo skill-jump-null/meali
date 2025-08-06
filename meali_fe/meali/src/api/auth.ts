@@ -16,6 +16,7 @@ export interface User {
   grade: string;
   role: 'MENTEE' | 'MENTOR' | 'ADMIN';
 }
+
 // 로그인 응답 타입
 export interface LoginResponse {
   success: boolean;
@@ -38,13 +39,14 @@ export const loginApi = async (loginData: LoginRequest): Promise<LoginResponse> 
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.AUTH.LOGIN), {
     method: 'POST',
     headers: API_CONFIG.HEADERS,
+    // credentials: 'include', // withCredentials: true와 동일
     body: JSON.stringify(loginData),
   });
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message);
+    throw new Error(data.message || '로그인에 실패했습니다.');
   }
 
   return data;
@@ -75,7 +77,7 @@ export const useLogout = () => {
   };
 };
 
-// useAuth
+// useAuth - 인증 상태
 export const useAuth = () => {
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);

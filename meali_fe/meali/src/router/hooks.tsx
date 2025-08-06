@@ -12,6 +12,10 @@ export const useAppNavigate = () => {
     goBack: () => navigate(-1),
     goHome: (options?: NavigationOptions) => navigate(routes.home, options),
 
+    // Dashboard 네비게이션
+    goToDashboard: (userId: string, options?: NavigationOptions) => {
+      navigate(routes.dashboard(userId), options);
+
     // 관리자 네비게이션
     admin: {
       goToRooms: (options?: NavigationOptions) => navigate(routes.admin.rooms, options),
@@ -64,15 +68,6 @@ export const useAppNavigate = () => {
     // Room 진입
     goToRoom: (roomId: string, options?: NavigationOptions) => {
       navigate(routes.room(roomId), options);
-    },
-
-    // 레거시 지원 (하위 호환성)
-    legacy: {
-      goToNotices: (options?: NavigationOptions) => navigate(routes.legacy.notices, options),
-      goToCreateNotice: (options?: NavigationOptions) =>
-        navigate(routes.legacy.noticeCreate, options),
-      goToEditNotice: (id: string, options?: NavigationOptions) =>
-        navigate(routes.legacy.noticeEdit(id), options),
     },
   };
 };

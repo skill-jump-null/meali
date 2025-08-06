@@ -1,17 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from './auth';
 import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
 
-// API 요청 타입 정의
-export interface SearchUsersRequest {
-  query: string; // 검색어 (이름 또는 이메일)
-  type: 'name' | 'email'; // 검색 타입
-  role: 'MENTOR' | 'MENTEE' | 'ALL'; // 사용자 역할
-  page: number; // 페이지 번호 (1부터 시작)
-  size: number; // 페이지 크기
-}
-
-// API 응답 타입 정의
-export interface UserInfo {
-  id: string;
+// 유저 상세 프로필 조회 타입
+export interface UserProfile {
+  userId: string;
   email: string;
   name: string;
   profileImage: string | null;
@@ -20,109 +13,59 @@ export interface UserInfo {
   grade: string;
   birth: string;
   sex: 'M' | 'F';
-  role: 'MENTOR' | 'MENTEE';
-  parentId: string | null;
-  teacherId: string | null;
+  role: 'MENTEE' | 'MENTOR' | 'ADMIN';
+  parent?: Parent;
+  teacher?: Teacher;
 }
 
-export interface PaginationInfo {
-  page: number;
-  size: number;
-  total: number;
-  totalPages: number;
-}
+export interface Parent {
+  parentId: string;
+  name: string;
+  phoneNumber: string;
+  relation: string;
+} // 부모 정보 타입
 
-export interface SearchUsersResponse {
+export interface Teacher {
+  teacherId: string;
+  name: string;
+  phoneNumber: string;
+} // 선생님 정보 타입
+
+// API 응답 타입
+export interface ProfileResponse {
   success: boolean;
-  message: string;
   data: {
-    users: UserInfo[];
-    pagination: PaginationInfo;
+    user: UserProfile;
   };
 }
 
-// 컴포넌트에서 사용할 간단한 사용자 타입
-export interface UserData {
-  id: string;
-  name: string;
-  email: string;
-  profileImage?: string | null;
-  school?: string;
-  grade?: string;
-}
-
-// API 응답을 컴포넌트용 타입으로 변환하는 함수
-export const convertUserInfoToUserData = (userInfo: UserInfo): UserData => ({
-  id: userInfo.id,
-  name: userInfo.name,
-  email: userInfo.email,
-  profileImage: userInfo.profileImage,
-  school: userInfo.school,
-  grade: userInfo.grade,
-});
-
-// 사용자 검색 API 함수
-export const searchUsersApi = async (params: SearchUsersRequest): Promise<SearchUsersResponse> => {
-  const queryParams = new URLSearchParams({
-    query: params.query,
-    type: params.type,
-    role: params.role,
-    page: params.page.toString(),
-    size: params.size.toString(),
-  });
-
-  const response = await fetch(createApiUrl(`/admin/users/search?${queryParams}`), {
+// 현재 사용자 프로필 조회 API 함수
+export const fetchProfileApi = async (): Promise<ProfileResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.USER.PROFILE), {
     method: 'GET',
     headers: createAuthHeaders(),
+    credentials: 'include',
   });
 
+  const data = await response.json();
+
+  // 응답이 성공적이지 않으면 에러 처리
   if (!response.ok) {
-    throw new Error(`사용자 검색 실패: ${response.status} ${response.statusText}`);
+    throw new Error('프로필 조회에 실패했습니다.');
   }
 
-  return response.json();
+  return data;
 };
 
-// 멘토 검색 전용 함수
-export const searchMentorsApi = async (query: string, type: 'name'): Promise<UserData[]> => {
-  try {
-    const response = await searchUsersApi({
-      query,
-      type,
-      role: 'MENTOR',
-      page: 1,
-      size: 1000,
-    });
+// useProfile - 프로필 조회
+export const useProfile = () => {
+  const { isAuthenticated } = useAuth();
 
-    if (response.success) {
-      return response.data.users.map(convertUserInfoToUserData);
-    } else {
-      throw new Error(response.message);
-    }
-  } catch (error) {
-    console.error('멘토 검색 중 오류:', error);
-    throw error;
-  }
-};
-
-// 멘티 검색 전용 함수
-export const searchMenteesApi = async (query: string, type: 'name'): Promise<UserData[]> => {
-  try {
-    const response = await searchUsersApi({
-      query,
-      type,
-      role: 'MENTEE',
-      page: 1,
-      size: 1000,
-    });
-
-    if (response.success) {
-      return response.data.users.map(convertUserInfoToUserData);
-    } else {
-      throw new Error(response.message);
-    }
-  } catch (error) {
-    console.error('멘티 검색 중 오류:', error);
-    throw error;
-  }
+  return useQuery<ProfileResponse, Error>({
+    queryKey: ['profile'],
+    queryFn: fetchProfileApi,
+    enabled: isAuthenticated, // 인증된 사용자만 조회
+    staleTime: 5 * 60 * 1000, // 5분간 fresh 상태 유지
+    retry: 1,
+  });
 };

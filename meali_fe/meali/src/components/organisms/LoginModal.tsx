@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import { useForm } from 'react-hook-form';
 import { useLogin } from '../../api/auth';
+import { useAppNavigate } from '../../router/hooks';
 import Button from '../atoms/Button';
 import InputField from '../molecules/InputField';
 
@@ -24,6 +25,8 @@ const LoginModal: React.FC<LoginModalProps> = ({
   className,
 }) => {
   const loginMutation = useLogin();
+  const { goToDashboard } = useAppNavigate();
+
   const {
     // react-hook-form 설정
     register,
@@ -41,14 +44,16 @@ const LoginModal: React.FC<LoginModalProps> = ({
   // 폼 제출 처리
   const onSubmit = async (data: LoginFormData) => {
     try {
-      await loginMutation.mutateAsync({
+      const response = await loginMutation.mutateAsync({
         email: data.email,
         password: data.password,
       });
+
       // 로그인 성공 시
       reset(); // 폼 초기화
       onSuccess?.(); // 성공 콜백 호출
       onClose?.(); // 모달 닫기
+      goToDashboard(response.data.user.userId); // 대시보드로 이동
     } catch (error) {
       console.error(error);
     }

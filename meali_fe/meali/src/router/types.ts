@@ -17,6 +17,9 @@ export const routes = {
   // 기본 경로
   home: '/',
 
+  // Dashboard 경로
+  dashboard: (userId: string) => `/dashboard/${userId}`,
+
   // 관리자 경로
   admin: {
     rooms: '/admin/rooms',
@@ -31,13 +34,6 @@ export const routes = {
   roomNotices: (roomId: string) => `/room/${roomId}/notices`,
   roomNoticeCreate: (roomId: string) => `/room/${roomId}/notices/create`,
   roomNoticeEdit: (roomId: string, noticeId: string) => `/room/${roomId}/notices/${noticeId}/edit`,
-
-  // 하위 호환성을 위한 레거시 경로들
-  legacy: {
-    notices: '/notices',
-    noticeCreate: '/notices/create',
-    noticeEdit: (id: string) => `/notices/${id}/edit`,
-  },
 } as const;
 
 // 경로 타입
