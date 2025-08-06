@@ -96,7 +96,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <div className="bg-white rounded-lg p-8 text-start shadow-lg">
+                  <div className="bg-white rounded-lg p-6 text-start shadow-md">
                     <Text textVariant="body">현재 진행 중인 멘토링이 없습니다.</Text>
                   </div>
                 )}

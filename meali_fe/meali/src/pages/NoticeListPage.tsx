@@ -60,7 +60,7 @@ const NoticeListPage: React.FC = () => {
       </div>
 
       {/* 글 작성 버튼 */}
-      <div className="fixed bottom-6 right-6 z-50">
+      <div className="fixed bottom-6 right-6 z-20">
         <IconButton
           iconName="PlusIcon"
           onClick={handleCreateNotice}

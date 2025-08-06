@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
 import clsx from 'clsx';
+import { useRooms } from '../../api/room';
+import { useLogout } from '../../api/auth';
+import { useProfile } from '../../api/user';
+import { useAppNavigate, useRoomParams } from '../../router/hooks';
+import { useDateFormat } from '../../hooks/useDateFormat';
+import Icon from '../atoms/Icon';
+import Text from '../atoms/Text';
 import IconButton from '../molecules/IconButton';
 import ProfileBox from '../molecules/ProfileBox';
-import Icon from '../atoms/Icon';
 import logoImage from '../../asset/logo.png';
 
 export interface SideNavigationProps {
@@ -12,16 +18,94 @@ export interface SideNavigationProps {
 const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
   // 사이드 네비 열림/닫힘 상태 관리
   const [isCollapsed, setIsCollapsed] = useState(true); // 초기값: 닫힌 상태
+  const { data: roomsData, isLoading: roomsLoading } = useRooms();
+  const { data: profileData, isLoading: profileLoading } = useProfile();
+  const { roomId: currentRoomId } = useRoomParams(); // 현재 방 ID 가져오기
+  const logout = useLogout();
+  const { goToRoom } = useAppNavigate();
+  const { formatToKoreanDate } = useDateFormat();
+
+  // 사이드바 토글 핸들러
   const handleToggle = () => {
     setIsCollapsed(!isCollapsed);
   };
 
-  // 멘티(방 목록) mock 데이터
-  const mentees = [
-    { name: '주홍대', school: '강남중', role: '멘티' },
-    { name: '이규민', school: '설봉중', role: '멘티' },
-    { name: '이강현', school: '효정중', role: '멘티' },
-  ];
+  // 로그아웃 핸들러
+  const handleLogout = () => {
+    logout();
+  };
+
+  // 설정 핸들러
+  const handleSettings = () => {
+    // TODO: 설정 페이지로 이동 또는 모달 열기
+  };
+
+  // 방 클릭 핸들러
+  const handleRoomClick = (roomId: string) => {
+    goToRoom(roomId);
+  };
+
+  // 학교 이름 축약 함수
+  const abbreviateSchool = (schoolName: string): string => {
+    if (schoolName.endsWith('초등학교')) {
+      return schoolName.replace('초등학교', '초');
+    }
+    if (schoolName.endsWith('중학교')) {
+      return schoolName.replace('중학교', '중');
+    }
+    if (schoolName.endsWith('고등학교')) {
+      return schoolName.replace('고등학교', '고');
+    }
+    // 다른 형태의 학교는 그대로 반환
+    return schoolName;
+  };
+
+  // 방 목록 데이터 변환
+  const rooms =
+    roomsData?.data?.map((room) => {
+      // 멘토인지 멘티인지에 따라 표시 정보 결정
+      let displayName = '';
+      let displayInfo = '';
+
+      // 현재 사용자가 멘티인 경우 (멘토 정보 표시)
+      if (room.mentor) {
+        displayName = room.mentor.name;
+        displayInfo = `${room.participantCount}명`;
+      }
+      // 현재 사용자가 멘토인 경우 (멘티 정보 표시)
+      else if (room.mentees && room.mentees.length > 0) {
+        if (room.mentees.length === 1) {
+          displayName = room.mentees[0].name;
+          displayInfo = `${abbreviateSchool(room.mentees[0].school)} ${room.mentees[0].grade}`;
+        } else {
+          displayName = room.mentees[0].name;
+          displayInfo = abbreviateSchool(room.mentees[0].school);
+        }
+      }
+
+      return {
+        id: room.roomId,
+        name: displayName,
+        info: displayInfo,
+        startDate: formatToKoreanDate(room.createdAt),
+        endDate: formatToKoreanDate(room.expiredAt),
+        menteeCount: room.mentees?.length || 0, // 멘티 수 추가
+      };
+    }) || [];
+
+  // 프로필 데이터
+  const profile = profileData?.data?.user;
+  const profileInfo = profile
+    ? {
+        avatarName: profile.name,
+        nameText: profile.name,
+        emailText: profile.email,
+      }
+    : {
+        avatarName: '로딩중',
+        nameText: '로딩중...',
+        emailText: '로딩중...',
+      };
 
   return (
     <>
@@ -52,22 +136,45 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
               <img src={logoImage} alt="메아리 로고" className="w-24 h-12" />
             </div>
 
-            {/* 메인 메뉴 */}
+            {/* 메인 메뉴 - 방 목록 */}
             <div className="flex-1 p-4 space-y-2 overflow-y-auto">
-              {mentees.map((menti, index) => (
-                <IconButton
-                  key={index}
-                  iconName="UserIcon"
-                  buttonVariant="default"
-                  buttonJustify="start"
-                  buttonSize="md"
-                  rightText={menti.school}
-                  rightTextVariant="caption"
-                  className="w-full"
-                >
-                  {menti.name}
-                </IconButton>
-              ))}
+              {roomsLoading ? (
+                <div className="text-center text-gray-500 py-4">방 목록 로딩중...</div>
+              ) : (
+                rooms.map((room) => {
+                  const isCurrentRoom = room.id === currentRoomId;
+                  return (
+                    <IconButton
+                      key={room.id}
+                      iconName="UserIcon"
+                      buttonVariant={isCurrentRoom ? 'filled' : 'default'}
+                      buttonJustify="start"
+                      buttonSize="md"
+                      rightText={room.info}
+                      rightTextVariant="caption"
+                      className="w-full"
+                      onClick={() => handleRoomClick(room.id)}
+                    >
+                      {room.menteeCount > 1 ? (
+                        <Text>
+                          {room.name}
+                          <Text
+                            textVariant="caption"
+                            className={clsx('ml-1', {
+                              'text-white': isCurrentRoom,
+                              'text-text-primary': !isCurrentRoom,
+                            })}
+                          >
+                            외 {room.menteeCount - 1}명
+                          </Text>
+                        </Text>
+                      ) : (
+                        room.name
+                      )}
+                    </IconButton>
+                  );
+                })
+              )}
             </div>
 
             {/* 하단 메뉴 */}
@@ -79,6 +186,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
                 buttonSize="sm"
                 className="w-full"
                 textVariant="body"
+                onClick={handleSettings}
               >
                 설정
               </IconButton>
@@ -90,6 +198,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
                 buttonSize="sm"
                 className="w-full"
                 textVariant="body"
+                onClick={handleLogout}
               >
                 로그아웃
               </IconButton>
@@ -97,7 +206,15 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
 
             {/* 프로필 섹션 */}
             <div className="p-6 border-t border-gray">
-              <ProfileBox avatarName="박은우" nameText="박은우" emailText="hellopark@gmail.com" />
+              {profileLoading ? (
+                <div className="text-center text-gray-500">프로필 로딩중...</div>
+              ) : (
+                <ProfileBox
+                  avatarName={profileInfo.avatarName}
+                  nameText={profileInfo.nameText}
+                  emailText={profileInfo.emailText}
+                />
+              )}
             </div>
           </div>
 
