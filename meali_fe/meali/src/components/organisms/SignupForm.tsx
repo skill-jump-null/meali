@@ -5,16 +5,23 @@ import TeacherInfoForm, { TeacherFormData } from '../molecules/TeacherInfoForm';
 import LoginInfoForm, { LoginFormData } from '../molecules/LoginInfoForm';
 import Button from '../atoms/Button';
 import IconText from '../molecules/IconText';
+import { FormData } from '@/api/admin';
 
 export interface SignupFormProps {
-  onSubmit?: (data: any) => void;
+  onSubmit?: (data: FormData) => void;
   className?: string;
   onCancel?: () => void;
+  isLoading?: boolean;
 }
 
-const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, className, onCancel }) => {
+const SignupForm: React.FC<SignupFormProps> = ({
+  onSubmit,
+  className,
+  onCancel,
+  isLoading = false,
+}) => {
   const [userFormData, setUserFormData] = useState<UserFormData>({
-    role: 'mentee',
+    role: 'MENTEE',
     name: '',
     phone: '',
     gender: 'M',
@@ -42,78 +49,19 @@ const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, className, onCancel }
     phone: '',
   });
 
-  // API 스펙에 맞는 데이터 변환 함수
-  const convertToApiFormat = (
-    userData: any,
-    loginData: any,
-    guardianData: any,
-    teacherData: any,
-  ) => {
-    const apiData: any = {
-      email: loginData.email,
-      password: loginData.password,
-      name: userData.name,
-      phoneNumber: userData.phone,
-      school: userData.school,
-      grade: userData.grade,
-      birth: userData.birthDate,
-      sex: userData.gender === '남자' ? 'M' : 'F',
-      role: userData.role === '멘토' ? 'mentor' : 'mentee',
-    };
-
-    // 멘티인 경우 보호자와 담당교사 정보 추가
-    if (userData.role === '멘티') {
-      apiData.parent = {
-        name: guardianData.name,
-        phoneNumber: guardianData.phone,
-        relation: guardianData.relationship,
-      };
-      apiData.teacher = {
-        name: teacherData.name,
-        phoneNumber: teacherData.phone,
-      };
-    }
-
-    return apiData;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    try {
-      // API 스펙에 맞는 데이터로 변환
-      const apiFormattedData = convertToApiFormat(
-        userFormData,
-        guardianFormData,
-        teacherFormData,
-        loginFormData,
-      );
+    const formData: FormData = {
+      userInfo: userFormData,
+      loginInfo: loginFormData,
+      guardianInfo: userFormData.role === 'MENTEE' ? guardianFormData : undefined,
+      teacherInfo: userFormData.role === 'MENTEE' ? teacherFormData : undefined,
+    };
 
-      // API 요청 보내기
-      const response = await fetch('http://i13a407.p.ssafy.io:8080/api/admin/users/signup', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(apiFormattedData),
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        console.log('회원가입 성공:', result);
-
-        // 성공 시 onSubmit 콜백 호출 (부모 컴포넌트에서 후속 처리)
-        if (onSubmit) {
-          onSubmit(result);
-        }
-      } else {
-        const errorData = await response.json();
-        console.error('회원가입 실패:', errorData);
-        // 에러 처리 로직 추가 가능 (예: 에러 메시지 표시)
-      }
-    } catch (error) {
-      console.error('네트워크 오류:', error);
-      // 네트워크 에러 처리 로직 추가 가능
+    // 부모 컴포넌트로 폼 데이터 전달
+    if (onSubmit) {
+      onSubmit(formData);
     }
   };
 
@@ -140,7 +88,7 @@ const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, className, onCancel }
         </div>
         <LoginInfoForm formData={loginFormData} onFormDataChange={setLoginFormData} />
 
-        {userFormData.role === 'mentee' && (
+        {userFormData.role === 'MENTEE' && (
           <>
             <div className="border-t border-stroke pt-4 mb-2">
               <h2 className="text-lg font-semibold text-dark">보호자 정보</h2>
@@ -168,8 +116,9 @@ const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, className, onCancel }
             buttonSize="lg"
             className="flex-1 bg-primary hover:bg-primaryDark text-white"
             onClick={handleSubmit}
+            disabled={isLoading}
           >
-            회원가입
+            {isLoading ? '처리중...' : '회원가입'}
           </Button>
         </div>
       </form>

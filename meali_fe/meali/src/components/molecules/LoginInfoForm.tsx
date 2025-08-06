@@ -4,7 +4,6 @@ import InputField from './InputField';
 export interface LoginInfoFormProps {
   formData: LoginFormData;
   onFormDataChange: (formData: LoginFormData) => void;
-  onSubmit?: (formData: LoginFormData) => void;
   className?: string;
 }
 
@@ -13,30 +12,14 @@ export interface LoginFormData {
   password: string;
 }
 
-const LoginInfoForm: React.FC<LoginInfoFormProps> = ({
-  formData,
-  onFormDataChange,
-  onSubmit,
-  className,
-}) => {
+const LoginInfoForm: React.FC<LoginInfoFormProps> = ({ formData, onFormDataChange, className }) => {
   const handleInputChange =
     (field: keyof LoginFormData) => (e: React.ChangeEvent<HTMLInputElement>) => {
       onFormDataChange({ ...formData, [field]: e.target.value });
     };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (onSubmit) {
-      onSubmit(formData);
-    }
-  };
-
   return (
-    <form
-      id="login-info-form"
-      onSubmit={handleSubmit}
-      className={`space-y-6 p-6 ${className || ''}`}
-    >
+    <div className={`space-y-6 p-6 ${className || ''}`}>
       {/* 이메일 및 비밀번호 */}
       <div className="grid grid-cols-1 gap-4">
         <InputField
@@ -58,7 +41,7 @@ const LoginInfoForm: React.FC<LoginInfoFormProps> = ({
           }}
         />
       </div>
-    </form>
+    </div>
   );
 };
 

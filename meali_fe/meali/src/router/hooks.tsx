@@ -12,6 +12,27 @@ export const useAppNavigate = () => {
     goBack: () => navigate(-1),
     goHome: (options?: NavigationOptions) => navigate(routes.home, options),
 
+    // 관리자 네비게이션
+    admin: {
+      goToRooms: (options?: NavigationOptions) => navigate(routes.admin.rooms, options),
+      goToCreateRoom: (options?: NavigationOptions) => navigate(routes.admin.createRoom, options),
+      goToMentors: (options?: NavigationOptions) => navigate(routes.admin.mentors, options),
+      goToMentees: (options?: NavigationOptions) => navigate(routes.admin.mentees, options),
+      goToSignup: (options?: NavigationOptions) => navigate(routes.admin.signup, options),
+      goToSignupFrom: (from: 'mentors' | 'mentees', options?: NavigationOptions) =>
+        navigate(`/admin/signup/${from}`, options),
+    },
+
+    // 로그아웃 (인증 관련)
+    logout: () => {
+      // 토큰 제거
+      sessionStorage.removeItem('accessToken');
+      sessionStorage.removeItem('refreshToken');
+      sessionStorage.removeItem('user');
+      // 홈으로 이동
+      navigate(routes.home, { replace: true });
+    },
+
     // Room 기반 네비게이션
     goToNotices: (roomId?: string, options?: NavigationOptions) => {
       const targetRoomId = roomId || currentRoomId;

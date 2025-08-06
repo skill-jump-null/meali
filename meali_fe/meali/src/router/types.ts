@@ -17,6 +17,15 @@ export const routes = {
   // 기본 경로
   home: '/',
 
+  // 관리자 경로
+  admin: {
+    rooms: '/admin/rooms',
+    createRoom: '/admin/rooms/create',
+    mentors: '/admin/mentors',
+    mentees: '/admin/mentees',
+    signup: '/admin/signup',
+  },
+
   // Room 관련 경로
   room: (roomId: string) => `/room/${roomId}`,
   roomNotices: (roomId: string) => `/room/${roomId}/notices`,

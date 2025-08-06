@@ -4,7 +4,6 @@ import InputField from './InputField';
 export interface TeacherInfoFormProps {
   formData: TeacherFormData;
   onFormDataChange: (formData: TeacherFormData) => void;
-  onSubmit?: (formData: TeacherFormData) => void;
   className?: string;
 }
 
@@ -16,7 +15,6 @@ export interface TeacherFormData {
 const TeacherInfoForm: React.FC<TeacherInfoFormProps> = ({
   formData,
   onFormDataChange,
-  onSubmit,
   className,
 }) => {
   const handleInputChange =
@@ -24,19 +22,8 @@ const TeacherInfoForm: React.FC<TeacherInfoFormProps> = ({
       onFormDataChange({ ...formData, [field]: e.target.value });
     };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (onSubmit) {
-      onSubmit(formData);
-    }
-  };
-
   return (
-    <form
-      id="teacher-info-form"
-      onSubmit={handleSubmit}
-      className={`space-y-6 p-6 ${className || ''}`}
-    >
+    <div className={`space-y-6 p-6 ${className || ''}`}>
       {/* 선생님 이름 및 휴대전화 */}
       <div className="grid grid-cols-2 gap-4">
         <InputField
@@ -56,7 +43,7 @@ const TeacherInfoForm: React.FC<TeacherInfoFormProps> = ({
           }}
         />
       </div>
-    </form>
+    </div>
   );
 };
 
