@@ -5,14 +5,12 @@ import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomMemberRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomUpdateRequest;
 import com.example.meali.user.dto.request.auth.SignUpRequest;
-import com.example.meali.user.dto.response.admin.AdminRoomCreateResponse;
-import com.example.meali.user.dto.response.admin.AdminRoomListResponse;
-import com.example.meali.user.dto.response.admin.AdminRoomMemberResponse;
-import com.example.meali.user.dto.response.admin.AdminUserSearchResponse;
+import com.example.meali.user.dto.response.admin.*;
 import com.example.meali.user.dto.response.auth.AuthResponse;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.service.AdminService;
 import com.example.meali.user.service.AuthService;
+import com.example.meali.user.service.CsvSignupService;
 import com.example.meali.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -22,10 +20,13 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 관리자 전용 사용자 관리 API Controller
@@ -44,6 +45,7 @@ public class AdminController {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final AdminService adminService;
+    private final CsvSignupService csvSignupService;
 
     // 관리자 권한 회원가입
     @Operation(summary = "관리자 회원가입", description = "관리자 권한으로 새로운 사용자를 등록합니다.")
@@ -64,6 +66,44 @@ public class AdminController {
         return ResponseEntity.ok(
                 ApiResponse.success(message, response)
         );
+    }
+
+    // CSV 파일 기반 일괄 회원가입 API
+    @PostMapping(value = "/users/csv-signup", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation( summary = "CSV 파일 기반 일괄 회원가입",
+            description = "CSV 파일을 업로드하여 여러 사용자를 한번에 회원가입 처리합니다. " +
+                    "중복된 이메일은 자동으로 건너뛰고, 성공/실패 결과를 상세히 제공합니다."
+    )
+    public ResponseEntity<ApiResponse<CsvUploadResultResponse>> uploadCsv(
+            @RequestParam("csvFile") MultipartFile csvFile, @RequestParam("role") String role
+    ) {
+        log.info("CSV 파일 기반 회원가입 요청 - 파일명: {}, 역할: {}", csvFile.getOriginalFilename(), role);
+
+        // CSV 파일 처리 및 회원가입 수행
+        CsvUploadResultResponse result = csvSignupService.processCsvSignup(csvFile);
+
+        // 결과에 따른 응답 생성
+        String responseMessage;
+        HttpStatus httpStatus;
+
+        if (result.getFailureCount() == 0){
+            responseMessage = "모든 사용자가 성공적으로 가입";
+            httpStatus = HttpStatus.OK;
+        } else if (result.getSuccessCount() > 0){
+            // 일부 성공, 일부 실패
+            responseMessage = String.format("일부 사용자 가입 완료. (성공:%d명 실패:%d명)",
+                    result.getSuccessCount(), result.getFailureCount());
+            httpStatus = HttpStatus.OK;
+        } else {
+            responseMessage = "모든 사용자 가입이 실패함.";
+            httpStatus = HttpStatus.BAD_REQUEST;
+        }
+
+        log.info("CSV 파일 처리 완료 - 총 {}개 행 중 성공: {}개, 실패: {}개",
+                result.getTotalRows(), result.getSuccessCount(), result.getFailureCount());
+
+        return ResponseEntity.status(httpStatus)
+                .body(ApiResponse.success(responseMessage, result));
     }
 
     // 사용자 검색 (이름/이메일 기반)

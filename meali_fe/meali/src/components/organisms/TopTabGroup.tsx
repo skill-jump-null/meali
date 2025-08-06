@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import clsx from 'clsx';
 import Tab from '../atoms/Tab';
 import useAppNavigate from '@/router/hooks';
+import { useLocation, useParams } from 'react-router-dom';
 
 export type UserRole = 'admin' | 'member';
 
@@ -31,15 +32,73 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
   const tabs = userRole === 'admin' ? adminTabs : memberTabs;
 
   // 라우터 네비게이션 훅
-  const { goToNotices } = useAppNavigate();
-  const [activeTab, setActiveTab] = useState(tabs[0].id); // 초기값: 공지사항
+  const navigate = useAppNavigate();
+  const location = useLocation();
+  const params = useParams<{ from?: string }>();
+
+  // 현재 경로를 기반으로 활성 탭 결정
+  const getActiveTabFromPath = (pathname: string): string => {
+    if (userRole === 'admin') {
+      if (pathname.includes('/admin/rooms')) return 'rooms';
+      if (pathname.includes('/admin/mentors')) return 'mentors';
+      if (pathname.includes('/admin/mentees')) return 'mentees';
+      if (pathname.includes('/admin/signup')) {
+        // URL 파라미터에서 from 값 확인
+        if (params.from === 'mentors') return 'mentors';
+        if (params.from === 'mentees') return 'mentees';
+        return 'rooms'; // 기본값
+      }
+      return adminTabs[0].id; // 기본값
+    } else {
+      if (pathname.includes('/notice')) return 'notice';
+      if (pathname.includes('/ai-problem')) return 'AIproblem';
+      if (pathname.includes('/chat')) return 'chat';
+      if (pathname.includes('/studyroom')) return 'studyroom';
+      return memberTabs[0].id; // 기본값
+    }
+  };
+
+  const [activeTab, setActiveTab] = useState(getActiveTabFromPath(location.pathname));
+
+  // URL 변경 시 activeTab 업데이트
+  useEffect(() => {
+    setActiveTab(getActiveTabFromPath(location.pathname));
+  }, [location.pathname, userRole]);
+
   const handleTabClick = (tabId: string) => {
-    // 클릭 시 활성 탭 아이디 변경
+    // 클릭 시 활성 탭 아이디 변경 (즉시 시각적 피드백)
     setActiveTab(tabId);
 
-    // 라우터 네비게이션(변경된 아이디에 따라 라우터 이동)
-    if (tabId === 'notice') {
-      goToNotices();
+    // 사용자 역할에 따른 라우터 네비게이션
+    switch (tabId) {
+      case 'rooms':
+        navigate.admin.goToRooms();
+        break;
+      case 'mentors':
+        navigate.admin.goToMentors();
+        break;
+      case 'mentees':
+        navigate.admin.goToMentees();
+        break;
+      case 'notice':
+        // 임시로 레거시 네비게이션 사용
+        navigate.legacy.goToNotices();
+        break;
+      case 'AIproblem':
+        // 임시로 console.log로 대체
+        console.log('AI 문제 페이지로 이동');
+        break;
+      case 'chat':
+        console.log('채팅 페이지로 이동');
+        break;
+      case 'studyroom':
+        console.log('공부방 페이지로 이동');
+        break;
+      case 'logout':
+        navigate.logout();
+        break;
+      default:
+        break;
     }
   };
 

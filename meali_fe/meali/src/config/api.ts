@@ -21,6 +21,9 @@ export const API_CONFIG = {
       UPDATE: (id: string) => `/api/notices/${id}`,
       DELETE: (id: string) => `/api/notices/${id}`,
     },
+    ADMIN: {
+      SIGNUP: '/api/admin/users/signup',
+    },
   },
   HEADERS: {
     'Content-Type': 'application/json',
