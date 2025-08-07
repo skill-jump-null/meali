@@ -6,6 +6,7 @@ import Button from '../atoms/Button';
 import InputField from '../molecules/InputField';
 import TextareaField from '../molecules/TextareaField';
 import useAppNavigate, { useRoomParams } from '@/router/hooks';
+import { useCreateNotice, CreateNoticeRequest } from '@/api/notice';
 
 export interface NoticeFormProps {
   onSubmit?: (data: NoticeFormData) => void;
@@ -117,6 +118,7 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onSubmit, className, initialDat
   const { goToNotices } = useAppNavigate();
   const { roomId } = useRoomParams();
   const { formData, errors, validateForm, register, setValue } = useNoticeForm(initialData);
+  const createNoticeMutation = useCreateNotice(roomId || '');
 
   // 파일 첨부
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,12 +135,43 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onSubmit, className, initialDat
   };
 
   // 폼 제출
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      console.log('제출된 공지사항 데이터:', formData);
+
+    if (!validateForm()) {
+      console.log('❌ 폼 검증 실패');
+      return;
+    }
+
+    try {
+      // API 요청 데이터 준비
+      const noticeData: CreateNoticeRequest = {
+        title: formData.title,
+        content: formData.content,
+        startDate: formData.startDate || null,
+        endDate: formData.endDate || null,
+        file: null, // 현재는 파일 업로드 미구현, 추후 파일 업로드 API 연동 필요
+      };
+
+      console.log('📝 공지사항 작성 요청:', noticeData);
+      console.log('🏠 현재 roomId:', roomId);
+
+      // API 호출
+      const result = await createNoticeMutation.mutateAsync(noticeData);
+
+      console.log('✅ 공지사항 작성 성공:', result);
+
+      // 성공 시 콜백 호출 (있는 경우)
       onSubmit?.(formData);
-      goToNotices(roomId);
+
+      // 약간의 지연 후 페이지 이동 (쿼리 무효화가 완료될 시간을 줌)
+      setTimeout(() => {
+        console.log('🚀 공지사항 목록으로 이동');
+        goToNotices(roomId);
+      }, 500);
+    } catch (error: any) {
+      console.error('❌ 공지사항 작성 실패:', error);
+      alert(error.message || '공지사항 작성에 실패했습니다.');
     }
   };
 
@@ -153,6 +186,18 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onSubmit, className, initialDat
         inputProps={register('title')}
       />
 
+      {/* 내용 */}
+      <TextareaField
+        labelText="내용"
+        placeholder="내용을 입력해 주세요"
+        isRequired
+        errorText={errors.content}
+        textareaProps={{
+          ...register('content'),
+          rows: 4,
+          className: 'min-h-[120px]',
+        }}
+      />
       {/* 날짜 영역 */}
       <div className="grid grid-cols-2 gap-4">
         <InputField
@@ -170,22 +215,9 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onSubmit, className, initialDat
         />
       </div>
 
-      {/* 내용 */}
-      <TextareaField
-        labelText="내용"
-        placeholder="내용을 입력해 주세요"
-        isRequired
-        errorText={errors.content}
-        textareaProps={{
-          ...register('content'),
-          rows: 4,
-          className: 'min-h-[120px]',
-        }}
-      />
-
       {/* 첨부파일 */}
       <InputField
-        labelText="첨부파일(선택)"
+        labelText="첨부파일"
         inputType="file"
         inputProps={{
           multiple: true,
@@ -222,11 +254,18 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onSubmit, className, initialDat
           onClick={() => goToNotices(roomId)}
           buttonSize="lg"
           className="flex-1"
+          disabled={createNoticeMutation.isPending}
         >
           취소
         </Button>
-        <Button type="submit" buttonVariant="filled" buttonSize="lg" className="flex-1">
-          작성하기
+        <Button
+          type="submit"
+          buttonVariant="filled"
+          buttonSize="lg"
+          className="flex-1"
+          disabled={createNoticeMutation.isPending}
+        >
+          {createNoticeMutation.isPending ? '작성 중...' : '작성하기'}
         </Button>
       </div>
     </form>

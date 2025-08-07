@@ -18,10 +18,11 @@ export const API_CONFIG = {
       LIST: '/api/rooms',
     },
     NOTICE: {
-      LIST: '/api/notices',
-      CREATE: '/api/notices',
-      UPDATE: (id: string) => `/api/notices/${id}`,
-      DELETE: (id: string) => `/api/notices/${id}`,
+      LIST: (roomId: string) => `/api/rooms/${roomId}/notices`,
+      DETAIL: (roomId: string, noticeId: string) => `/api/rooms/${roomId}/notices/${noticeId}`,
+      CREATE: (roomId: string) => `/api/rooms/${roomId}/notices`,
+      UPDATE: (roomId: string, noticeId: string) => `/api/rooms/${roomId}/notices/${noticeId}`,
+      DELETE: (roomId: string, noticeId: string) => `/api/rooms/${roomId}/notices/${noticeId}`,
     },
     ADMIN: {
       SIGNUP: '/api/admin/users/signup',
