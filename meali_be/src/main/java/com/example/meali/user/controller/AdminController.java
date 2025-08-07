@@ -4,6 +4,7 @@ import com.example.meali.common.response.ApiResponse;
 import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomMemberRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomUpdateRequest;
+import com.example.meali.user.dto.request.admin.AdminRoomManageRequest;
 import com.example.meali.user.dto.request.auth.SignUpRequest;
 import com.example.meali.user.dto.response.admin.*;
 import com.example.meali.user.dto.response.auth.AuthResponse;
@@ -178,27 +179,6 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("멘토링 방 생성 성공.",response));
     }
 
-    @Operation(summary = "방 정보 수정", description = "기존 방의 정보를 수정합니다.")
-    @PatchMapping("/rooms/{roomId}")
-    public ResponseEntity<ApiResponse<AdminRoomCreateResponse>> updateRoom(
-            @Parameter(description = "방 ID") @PathVariable String roomId,
-            @Valid @RequestBody AdminRoomUpdateRequest request) {
-
-        log.info("방 정보 수정 요청: roomId={}, expiredAt={}",
-                roomId, request.getExpiredAt());
-
-        // AdminService의 updateRoom은 AdminRoomCreateRequest로 변환
-        AdminRoomCreateRequest convertedRequest = AdminRoomCreateRequest.builder()
-                .expiredAt(request.getExpiredAt())
-                .build();
-
-        AdminRoomCreateResponse response = adminService.updateRoom(roomId, convertedRequest);
-
-        log.info("방 정보 수정 완료: roomId={}", roomId);
-
-        return ResponseEntity.ok(ApiResponse.success("빙 수정 성공",response));
-    }
-
     // 방 삭제
     @Operation(summary = "방 삭제", description = "방을 삭제합니다.")
     @DeleteMapping("/rooms/{roomId}")
@@ -213,36 +193,39 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("방 삭제 성공",null));
     }
 
-    // 방에 멤버 추가
-    @Operation(summary = "방 멤버 추가", description = "방에 새로운 멤버를 추가합니다.")
-    @PostMapping("rooms/{roomId}/members")
-    public ResponseEntity<ApiResponse<AdminRoomMemberResponse>> addRoomMembers(
+    /**
+     * 방 통합 관리 API
+     * 방 정보 수정, 멤버 추가/삭제를 한 번에 처리합니다.
+     * 
+     * 기존 3개의 개별 API를 통합:
+     * - PATCH /api/admin/rooms/{roomId} (방 정보 수정)
+     * - POST /api/admin/rooms/{roomId}/members (멤버 추가)  
+     * - DELETE /api/admin/rooms/{roomId}/members/{userId} (멤버 삭제)
+     */
+    @Operation(
+        summary = "방 통합 관리", 
+        description = "방 정보 수정(만료일), 멘티 추가/삭제를 한 번에 처리합니다. " +
+                     "최소 하나의 작업(만료일 수정, 멘티 추가, 멘티 삭제)이 포함되어야 합니다. " +
+                     "멘티가 아닌 사용자 ID는 자동으로 필터링되며, 이미 방에 있는 멘티는 추가되지 않고, " +
+                     "방에 없는 멘티는 삭제되지 않습니다."
+    )
+    @PutMapping("/rooms/{roomId}")
+    public ResponseEntity<ApiResponse<AdminRoomManageResponse>> manageRoom(
             @Parameter(description = "방 ID") @PathVariable String roomId,
-            @Valid @RequestBody AdminRoomMemberRequest request) {
+            @Valid @RequestBody AdminRoomManageRequest request) {
 
-        log.info("방 멤버 추가 요청: roomId={}, memberCount={}",roomId,request.getUserIds().size());
+        log.info("방 통합 관리 요청: roomId={}, hasExpiredAtUpdate={}, addCount={}, removeCount={}",
+                roomId, request.hasExpiredAtUpdate(),
+                request.hasMemberAddition() ? request.getAddMenteeIds().size() : 0,
+                request.hasMemberRemoval() ? request.getRemoveMenteeIds().size() : 0);
 
-        AdminRoomMemberResponse response = adminService.addRoomMembers(roomId, request);
+        AdminRoomManageResponse response = adminService.manageRoom(roomId, request);
 
-        log.info("방 멤버 추가 완료: roomId={}, memberCount={}",roomId,request.getUserIds().size());
+        log.info("방 통합 관리 완료: roomId={}, totalMembers={}, addedCount={}, removedCount={}",
+                roomId, response.getRoom().getCurrentMembers().size(),
+                response.getAddedMembers().size(), response.getRemovedMembers().size());
 
-        return ResponseEntity.ok(ApiResponse.success("방 멤버 추가 성공",response));
-    }
-    
-    // 방에서 멤버 삭제
-    @Operation(summary = "방 멤버 삭제", description = "방에서 멤버를 제거합니다.")
-    @DeleteMapping("rooms/{roomId}/members/{userId}")
-    public  ResponseEntity<ApiResponse<Void>> deleteRoomMember(
-            @Parameter(description = "방 ID") @PathVariable String roomId,
-            @Parameter(description = "사용자 ID") @PathVariable String userId) {
-        
-        log.info("방에서 멤버 제거 요청: roomId={}, memberId={}",roomId,userId);
-        
-        adminService.removeRoomMember(roomId, userId);
-        
-        log.info("방에서 멤버 제거 완료: roomId={}, memberId={}",roomId,userId);
-
-        return ResponseEntity.ok(ApiResponse.success("멤버 제거 성공.",null));
+        return ResponseEntity.ok(ApiResponse.success("방 관리 성공", response));
     }
 
 }
