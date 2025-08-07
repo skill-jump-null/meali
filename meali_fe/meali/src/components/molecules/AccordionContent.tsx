@@ -2,6 +2,8 @@ import React from 'react';
 import clsx from 'clsx';
 import LabelText from './LabelText';
 import Text, { TextVariant } from '../atoms/Text';
+import Button from '../atoms/Button';
+import Icon from '../atoms/Icon';
 
 export interface AccordionContentProps {
   children?: React.ReactNode;
@@ -15,6 +17,10 @@ export interface AccordionContentProps {
   valueVariant?: TextVariant;
   answerVariant?: TextVariant;
   descriptionVariant?: TextVariant;
+  showEditButton?: boolean;
+  onEditClick?: () => void;
+  showDeleteButton?: boolean;
+  onDeleteClick?: () => void;
 }
 
 const AccordionContent: React.FC<AccordionContentProps> = ({
@@ -29,11 +35,15 @@ const AccordionContent: React.FC<AccordionContentProps> = ({
   valueVariant = 'body',
   answerVariant = 'body',
   descriptionVariant = 'body',
+  showEditButton = false,
+  onEditClick,
+  showDeleteButton = false,
+  onDeleteClick,
 }) => {
   if (!isExpanded) return null;
 
   return (
-    <div className={clsx('border border-t-0 rounded-b-md bg-white', className)}>
+    <div className={clsx('border border-t-0 border-stroke rounded-b-md bg-white', className)}>
       {/* 상단 정보 섹션 */}
       {(startDateText || endDateText || answerText) && (
         <div className="px-8 py-4 bg-gray">
@@ -83,6 +93,22 @@ const AccordionContent: React.FC<AccordionContentProps> = ({
           <Text textVariant={descriptionVariant} className="leading-relaxed">
             {descriptionText}
           </Text>
+        </div>
+      )}
+
+      {/* 수정 및 삭제 버튼 */}
+      {(showEditButton || showDeleteButton) && (
+        <div className="p-4 flex justify-end gap-2">
+          {showEditButton && (
+            <Button buttonSize="sm" buttonVariant="ghost" onClick={onEditClick}>
+              <Icon iconName="PencilIcon" iconSize="sm" />
+            </Button>
+          )}
+          {showDeleteButton && (
+            <Button buttonSize="sm" buttonVariant="ghost" onClick={onDeleteClick}>
+              <Icon iconName="TrashIcon" iconSize="sm" />
+            </Button>
+          )}
         </div>
       )}
 
