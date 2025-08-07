@@ -135,6 +135,20 @@ const ChatPage: React.FC = () => {
     }
   }, [chatMessages]);
 
+  // 답글 박스가 나타나거나 사라질 때 스크롤 조정
+  useEffect(() => {
+    if (chatContainerRef.current) {
+      if (replyInfo) {
+        // 답글 박스가 나타날 때: 답글 박스 높이만큼 위로 스크롤
+        const replyBoxHeight = 80; // 답글 박스 대략적인 높이
+        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight - replyBoxHeight;
+      } else {
+        // 답글 박스가 사라질 때: 맨 아래로 스크롤
+        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      }
+    }
+  }, [replyInfo]);
+
   return (
     <RoomLayout userRole="member">
       <div className="flex flex-col h-[calc(100vh-200px)] min-h-[620px]">
