@@ -14,7 +14,7 @@ export const useAppNavigate = () => {
     goBack: () => navigate(-1),
     goHome: (options?: NavigationOptions) => navigate(routes.home, options),
 
-    // Dashboard 네비게이션 - JWT 토큰에서 사용자 정보 추출
+    // Dashboard 네비게이션
     goToDashboard: (options?: NavigationOptions) => {
       navigate(routes.dashboard, options);
     },
@@ -30,7 +30,7 @@ export const useAppNavigate = () => {
         navigate(`/admin/signup/${from}`, options),
     },
 
-    // 로그아웃 (인증 관련) //필요없음!
+    // 로그아웃
     logout: () => {
       // 토큰 제거
       sessionStorage.removeItem('accessToken');
@@ -48,7 +48,7 @@ export const useAppNavigate = () => {
         return;
       }
       navigate(routes.roomNotices(targetRoomId), options);
-    },
+    }, // 공지사항 목록 페이지로 이동
 
     goToCreateNotice: (roomId?: string, options?: NavigationOptions) => {
       const targetRoomId = roomId || currentRoomId;
@@ -57,7 +57,7 @@ export const useAppNavigate = () => {
         return;
       }
       navigate(routes.roomNoticeCreate(targetRoomId), options);
-    },
+    }, // 공지사항 작성 페이지로 이동
 
     goToEditNotice: (noticeId: string, roomId?: string, options?: NavigationOptions) => {
       const targetRoomId = roomId || currentRoomId;
@@ -66,7 +66,16 @@ export const useAppNavigate = () => {
         return;
       }
       navigate(routes.roomNoticeEdit(targetRoomId, noticeId), options);
-    },
+    }, // 공지사항 수정 페이지로 이동
+
+    goToChat: (roomId?: string, options?: NavigationOptions) => {
+      const targetRoomId = roomId || currentRoomId;
+      if (!targetRoomId) {
+        console.warn('Room ID가 필요합니다.');
+        return;
+      }
+      navigate(routes.roomChat(targetRoomId), options);
+    }, // 채팅 페이지로 이동
 
     // Room 진입
     goToRoom: (roomId: string, options?: NavigationOptions) => {

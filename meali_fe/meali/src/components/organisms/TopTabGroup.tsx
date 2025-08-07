@@ -91,7 +91,7 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
         console.log('AI 문제 페이지로 이동');
         break;
       case 'chat':
-        console.log('채팅 페이지로 이동');
+        navigate.goToChat();
         break;
       case 'studyroom':
         console.log('공부방 페이지로 이동');
