@@ -75,9 +75,9 @@ public class AdminController {
                     "중복된 이메일은 자동으로 건너뛰고, 성공/실패 결과를 상세히 제공합니다."
     )
     public ResponseEntity<ApiResponse<CsvUploadResultResponse>> uploadCsv(
-            @RequestParam("csvFile") MultipartFile csvFile, @RequestParam("role") String role
+            @RequestParam("csvFile") MultipartFile csvFile
     ) {
-        log.info("CSV 파일 기반 회원가입 요청 - 파일명: {}, 역할: {}", csvFile.getOriginalFilename(), role);
+        log.info("CSV 파일 기반 회원가입 요청 - 파일명: {}", csvFile.getOriginalFilename());
 
         // CSV 파일 처리 및 회원가입 수행
         CsvUploadResultResponse result = csvSignupService.processCsvSignup(csvFile);
