@@ -4,6 +4,10 @@ import RoomLayout from '@/components/templates/RoomLayout';
 import MyChatBox from '@/components/molecules/MyChatBox';
 import YourChatBox from '@/components/molecules/YourChatBox';
 import ProfileBox from '@/components/molecules/ProfileBox';
+import { useWebSocket, WebSocketMessage } from '@/hooks/useWebSocket';
+import { useRoomParams } from '@/router/hooks';
+import { useAuthStore } from '@/store/authStore';
+import { API_CONFIG } from '@/config/api';
 
 // 임시 채팅 메시지 타입
 interface ChatMessage {
@@ -22,8 +26,10 @@ interface ChatMessage {
 const ChatPage: React.FC = () => {
   const [message, setMessage] = useState('');
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const { roomId } = useRoomParams();
+  const user = useAuthStore((state) => state.user);
 
-  // 임시 채팅 메시지 데이터
+  // 임시 채팅 메시지 데이터 (WebSocket 연결 후 실제 메시지로 대체될 예정)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       id: '1',
@@ -80,27 +86,35 @@ const ChatPage: React.FC = () => {
   };
   // 메시지 전송 핸들러
   const handleSendMessage = (message: string) => {
-    if (message.trim()) {
-      const newMessage: ChatMessage = {
-        id: Date.now().toString(),
-        content: message.trim(),
-        timestamp: new Date().toLocaleTimeString('ko-KR', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }),
-        isMyMessage: true,
-        reply: replyInfo
-          ? {
-              replyName: replyInfo.replyToText,
-              replyContent: replyInfo.contentText,
-            }
-          : undefined,
-      };
+    if (!message.trim()) {
+      return;
+    }
 
-      setChatMessages((prev) => [...prev, newMessage]);
+    if (!isConnected) {
+      console.warn('채팅방에 연결되지 않았습니다.');
+      return;
+    }
+
+    // WebSocket으로 메시지 전송
+    const replyToData = replyInfo ? {
+      messageId: replyInfo.messageId,
+      senderName: replyInfo.replyToText,
+      content: replyInfo.contentText,
+    } : undefined;
+
+    const success = sendWebSocketMessage(message.trim(), replyToData);
+    
+    if (success) {
       setMessage(''); // 전송 후 입력창 비우기
       setReplyInfo(null); // 답글 모드 해제
+    } else {
+      console.error('메시지 전송에 실패했습니다.');
+      // 연결 상태에 따른 구체적인 메시지 표시
+      if (status === 'CONNECTING') {
+        console.warn('아직 채팅방에 연결 중입니다. 잠시 후 다시 시도해주세요.');
+      } else if (status === 'DISCONNECTED') {
+        console.warn('채팅방 연결이 끊어졌습니다. 다시 연결 중...');
+      }
     }
   };
 
@@ -128,6 +142,49 @@ const ChatPage: React.FC = () => {
 
   const [replyInfo, setReplyInfo] = useState<ReplyInfo | null>(null);
 
+  // WebSocket 메시지 핸들러
+  const handleWebSocketMessage = (wsMessage: WebSocketMessage) => {
+    if (wsMessage.type === 'CHAT' && wsMessage.content) {
+      const newMessage: ChatMessage = {
+        id: wsMessage.messageId || Date.now().toString(),
+        content: wsMessage.content,
+        timestamp: new Date(wsMessage.timestamp).toLocaleTimeString('ko-KR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }),
+        isMyMessage: wsMessage.senderId === user?.userId,
+        userName: wsMessage.senderName,
+        reply: wsMessage.replyTo ? {
+          replyName: wsMessage.replyTo.senderName,
+          replyContent: wsMessage.replyTo.content,
+        } : undefined,
+      };
+      
+      setChatMessages((prev) => [...prev, newMessage]);
+    }
+  };
+
+  // WebSocket 연결
+  const { isConnected, sendMessage: sendWebSocketMessage, status, connect } = useWebSocket({
+    roomId: roomId || '',
+    onMessage: handleWebSocketMessage,
+    onConnect: () => {
+      console.log('채팅방에 연결되었습니다.');
+    },
+    onDisconnect: () => {
+      console.log('채팅방 연결이 해제되었습니다.');
+    },
+    onError: (error) => {
+      console.error('채팅방 연결 오류:', error);
+    },
+  });
+
+  // 수동 재연결 핸들러
+  const handleManualReconnect = () => {
+    connect();
+  };
+
   // 채팅 메시지가 업데이트될 때마다 스크롤을 맨 아래로 이동
   useEffect(() => {
     if (chatContainerRef.current) {
@@ -152,6 +209,44 @@ const ChatPage: React.FC = () => {
   return (
     <RoomLayout userRole="member">
       <div className="flex flex-col h-[calc(100vh-200px)] min-h-[620px]">
+        {/* 연결 상태 표시 */}
+        <div className="px-4 py-2 bg-gray-50 border-b">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm">
+              <div className={`w-2 h-2 rounded-full ${
+                isConnected ? 'bg-green-500' : 
+                status === 'CONNECTING' ? 'bg-yellow-500 animate-pulse' : 
+                status === 'RECONNECTING' ? 'bg-yellow-500 animate-pulse' : 'bg-red-500'
+              }`}></div>
+              <span className={
+                isConnected ? 'text-green-700' : 
+                status === 'CONNECTING' ? 'text-yellow-700' : 
+                status === 'RECONNECTING' ? 'text-yellow-700' : 'text-red-700'
+              }>
+                {API_CONFIG.USE_MOCK_WEBSOCKET && isConnected ? '채팅방에 연결됨 (개발 모드)' :
+                 isConnected ? '채팅방에 연결됨' : 
+                 status === 'CONNECTING' ? '채팅방 연결 중...' : 
+                 status === 'RECONNECTING' ? '재연결 시도 중...' : '연결 실패'}
+              </span>
+              {status === 'ERROR' && (
+                <span className="text-xs text-gray-500 ml-2">
+                  (서버에 연결할 수 없습니다)
+                </span>
+              )}
+            </div>
+            
+            {/* 재연결 버튼 */}
+            {(status === 'ERROR' || status === 'DISCONNECTED') && (
+              <button
+                onClick={handleManualReconnect}
+                className="px-3 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+              >
+                재연결
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* 채팅 내용 영역 */}
         <div ref={chatContainerRef} className="flex-1 overflow-y-auto px-4 py-4">
           <div className="space-y-4">
@@ -224,6 +319,8 @@ const ChatPage: React.FC = () => {
             onSendMessage={handleSendMessage}
             replyInfo={replyInfo}
             onCancelReply={handleCancelReply}
+            disabled={!isConnected}
+            placeholder={isConnected ? '메시지를 입력하세요...' : '채팅방에 연결 중...'}
           />
         </div>
       </div>

@@ -6,6 +6,9 @@ export const API_CONFIG = {
   BASE_URL: import.meta.env.PROD ? 'http://i13a407.p.ssafy.io:8080' : '', // 프록시 사용
   //   BASE_URL: 'http://i13a407.p.ssafy.io:8080', // 직접 서버 연결
   //   BASE_URL: 'http://70.12.246.155:8080',
+  WEBSOCKET_URL: 'ws://i13a407.p.ssafy.io:8082/ws/chat', // 채팅 소켓 서버
+  // 개발 환경에서 WebSocket 서버에 연결할 수 없을 때 모크 모드 사용
+  USE_MOCK_WEBSOCKET: import.meta.env.DEV && !import.meta.env.VITE_WEBSOCKET_ENABLED,
   ENDPOINTS: {
     AUTH: {
       LOGOUT: '/api/auth/signout',
