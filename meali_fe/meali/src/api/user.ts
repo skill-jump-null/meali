@@ -65,7 +65,7 @@ export interface ProfileResponse {
 export const fetchProfileApi = async (): Promise<ProfileResponse> => {
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.USER.PROFILE), {
     method: 'GET',
-    // headers: createAuthHeaders(),
+    headers: API_CONFIG.HEADERS,
     credentials: 'include',
   });
 
@@ -162,9 +162,7 @@ export const searchUsersApi = async (params: SearchUsersRequest): Promise<Search
     createApiUrl(`${API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS}?${queryParams}`),
     {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: API_CONFIG.HEADERS,
       credentials: 'include', // 쿠키 기반 인증 사용
     },
   );

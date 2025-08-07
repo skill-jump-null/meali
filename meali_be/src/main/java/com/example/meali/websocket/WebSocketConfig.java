@@ -1,6 +1,5 @@
 package com.example.meali.websocket;
 
-import com.example.meali.chat.handler.ChatWebSocketHandler;
 import com.example.meali.meeting.handler.AnnotationWebSocketHandler;
 import com.example.meali.meeting.handler.VideoCallWebSocketHandler;
 import org.springframework.context.annotation.Configuration;
@@ -14,14 +13,11 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     private final AnnotationWebSocketHandler annotationWebSocketHandler;
     private final VideoCallWebSocketHandler videoCallWebSocketHandler;
-    private final ChatWebSocketHandler chatWebSocketHandler;
 
     public WebSocketConfig(AnnotationWebSocketHandler annotationWebSocketHandler,
-                           VideoCallWebSocketHandler videoCallWebSocketHandler,
-                           ChatWebSocketHandler chatWebSocketHandler) {
+                           VideoCallWebSocketHandler videoCallWebSocketHandler) {
         this.annotationWebSocketHandler = annotationWebSocketHandler;
         this.videoCallWebSocketHandler = videoCallWebSocketHandler;
-        this.chatWebSocketHandler = chatWebSocketHandler;
     }
 
     @Override
@@ -31,8 +27,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
                 .setAllowedOrigins("*");
         // 화상통화 시그널링 - WebRTC 신호 교환
         registry.addHandler(videoCallWebSocketHandler, "/ws/video-call/{roomId}")
-                .setAllowedOrigins("*");
-        registry.addHandler(chatWebSocketHandler, "/ws/chat/{roomId}")
                 .setAllowedOrigins("*");
     }
 }

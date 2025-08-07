@@ -5,6 +5,7 @@ export const API_CONFIG = {
   // BASE_URL: 'http://70.12.246.155:8080',
   BASE_URL: import.meta.env.PROD ? 'http://i13a407.p.ssafy.io:8080' : '', // 프록시 사용
   //   BASE_URL: 'http://i13a407.p.ssafy.io:8080', // 직접 서버 연결
+  //   BASE_URL: 'http://70.12.246.155:8080',
   ENDPOINTS: {
     AUTH: {
       LOGOUT: '/api/auth/signout',
@@ -18,10 +19,11 @@ export const API_CONFIG = {
       LIST: '/api/rooms',
     },
     NOTICE: {
-      LIST: '/api/notices',
-      CREATE: '/api/notices',
-      UPDATE: (id: string) => `/api/notices/${id}`,
-      DELETE: (id: string) => `/api/notices/${id}`,
+      LIST: (roomId: string) => `/api/rooms/${roomId}/notices`,
+      DETAIL: (roomId: string, noticeId: string) => `/api/rooms/${roomId}/notices/${noticeId}`,
+      CREATE: (roomId: string) => `/api/rooms/${roomId}/notices`,
+      UPDATE: (roomId: string, noticeId: string) => `/api/rooms/${roomId}/notices/${noticeId}`,
+      DELETE: (roomId: string, noticeId: string) => `/api/rooms/${roomId}/notices/${noticeId}`,
     },
     ADMIN: {
       SIGNUP: '/api/admin/users/signup',
@@ -40,12 +42,19 @@ export const createApiUrl = (endpoint: string): string => {
   return `${API_CONFIG.BASE_URL}${endpoint}`;
 };
 
-// 인증 헤더 생성 함수
+// 인증 헤더 생성 함수 (현재 미사용 - 쿠키 기반 인증으로 변경)
 export const createAuthHeaders = (): Record<string, string> => {
   const { accessToken } = useAuthStore.getState();
 
   return {
     ...API_CONFIG.HEADERS,
-    ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+    // ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+  };
+};
+
+// 쿠키 기반 기본 헤더 생성 함수
+export const createCookieHeaders = (): Record<string, string> => {
+  return {
+    ...API_CONFIG.HEADERS,
   };
 };

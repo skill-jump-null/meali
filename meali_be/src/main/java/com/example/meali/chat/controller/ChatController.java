@@ -40,20 +40,6 @@ public class ChatController {
         return ResponseEntity.ok(ApiResponse.success("채팅 목록 조회 성공", response));
     }
 
-    @Operation(summary = "채팅 메시지 전송", description = "방에 새로운 채팅 메시지를 전송합니다.")
-    @PostMapping
-    public ResponseEntity<ApiResponse<ChatMessageResponse>> sendMessage(
-            @Parameter(description = "방 ID") @PathVariable String roomId,
-            @RequestBody SendChatMessageRequest request,
-            Principal principal) {
-
-        String userId = principal.getName();
-        ChatMessageResponse response = chatService.sendMessage(roomId, userId, request);
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("채팅 전송 성공", response));
-    }
-
     @Operation(summary = "채팅 검색", description = "키워드로 채팅 메시지를 검색합니다.")
     @GetMapping("/search")
     public ResponseEntity<ApiResponse<ChatSearchResponse>> searchChats(

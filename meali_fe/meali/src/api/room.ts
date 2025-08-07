@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
 import { useAuth } from './auth';
-import { UserData } from './user';
 
 // 방 정보 타입
 export interface Room {
@@ -34,7 +33,7 @@ export interface RoomsResponse {
 export const fetchRoomsApi = async (): Promise<RoomsResponse> => {
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ROOM.LIST), {
     method: 'GET',
-    // headers: createAuthHeaders(),
+    headers: API_CONFIG.HEADERS,
     credentials: 'include',
   });
 
@@ -55,7 +54,6 @@ export const useRooms = () => {
   return useQuery<RoomsResponse, Error>({
     queryKey: ['rooms', userId], // 사용자 ID 포함
     queryFn: () => {
-      console.log('🚀 Starting rooms fetch...');
       return fetchRoomsApi();
     },
     enabled: isAuthenticated && !!userId, // 사용자 ID가 있을 때만 실행
