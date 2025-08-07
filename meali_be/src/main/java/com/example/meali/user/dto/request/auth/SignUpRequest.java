@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * 회원가입 요청 DTO
@@ -89,6 +90,7 @@ public class SignUpRequest {
     /**
      * 멘티 회원가입 여부 확인
      */
+    @JsonIgnore
     public boolean isMentee() {
         return "MENTEE".equals(role);
     }
@@ -96,6 +98,7 @@ public class SignUpRequest {
     /**
      * 멘토 회원가입 여부 확인
      */
+    @JsonIgnore
     public boolean isMentor() {
         return "MENTOR".equals(role);
     }
@@ -103,6 +106,7 @@ public class SignUpRequest {
     /**
      * 관리자 회원가입 여부 확인
      */
+    @JsonIgnore
     public boolean isAdmin() {
         return "ADMIN".equals(role);
     }
