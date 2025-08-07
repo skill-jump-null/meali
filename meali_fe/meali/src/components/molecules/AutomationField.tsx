@@ -4,10 +4,13 @@ import IconText from './IconText';
 import InputField from './InputField';
 import Button from '../atoms/Button';
 import { Text } from '../atoms/Text';
+import { useCsvUpload } from '../../api/admin';
 
 export interface AutomationFieldProps {
   onFileUpload?: (file: File) => void;
   onGenerate?: () => void;
+  onUploadSuccess?: (data: any) => void;
+  onUploadError?: (error: string) => void;
   disabled?: boolean;
   className?: string;
 }
@@ -15,10 +18,13 @@ export interface AutomationFieldProps {
 const AutomationField: React.FC<AutomationFieldProps> = ({
   onFileUpload,
   onGenerate,
+  onUploadSuccess,
+  onUploadError,
   disabled = false,
   className,
 }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const csvUploadMutation = useCsvUpload();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -28,9 +34,19 @@ const AutomationField: React.FC<AutomationFieldProps> = ({
     }
   };
 
-  const handleGenerateClick = () => {
+  const handleGenerateClick = async () => {
     if (selectedFile) {
-      onGenerate?.();
+      try {
+        const result = await csvUploadMutation.mutateAsync({
+          file: selectedFile,
+          role: 'ADMIN',
+        });
+        onUploadSuccess?.(result);
+        onGenerate?.();
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'CSV 업로드에 실패했습니다.';
+        onUploadError?.(errorMessage);
+      }
     }
   };
 
@@ -50,7 +66,7 @@ const AutomationField: React.FC<AutomationFieldProps> = ({
               inputType="file"
               inputPlaceholder="파일을 업로드 해주세요."
               inputProps={{
-                accept: '.csv,.xlsx,.xls',
+                accept: '.csv',
                 onChange: handleFileChange,
                 disabled: disabled,
               }}
@@ -61,10 +77,10 @@ const AutomationField: React.FC<AutomationFieldProps> = ({
               buttonVariant="filled"
               buttonSize="lg"
               onClick={handleGenerateClick}
-              disabled={disabled || !selectedFile}
+              disabled={disabled || !selectedFile || csvUploadMutation.isPending}
               className="min-w-[100px]"
             >
-              자동 생성
+              {csvUploadMutation.isPending ? '업로드 중...' : '자동 생성'}
             </Button>
           </div>
         </div>
@@ -72,6 +88,17 @@ const AutomationField: React.FC<AutomationFieldProps> = ({
 
       {/* 파일 선택 상태 또는 설명 텍스트 */}
       <div className="pb-6 border-b border-stroke">
+        {csvUploadMutation.isError && (
+          <Text textVariant="caption" className="pl-2 text-red-500 mb-1">
+            오류: {csvUploadMutation.error?.message}
+          </Text>
+        )}
+        {csvUploadMutation.isSuccess && (
+          <Text textVariant="caption" className="pl-2 text-green-600 mb-1">
+            업로드 성공! 총 {csvUploadMutation.data?.data.totalRows}개 중{' '}
+            {csvUploadMutation.data?.data.successCount}개 생성 완료
+          </Text>
+        )}
         {selectedFile ? (
           <Text textVariant="caption" className="pl-2">
             선택된 파일: {selectedFile.name}
