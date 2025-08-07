@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
 
@@ -143,5 +143,213 @@ export const useSignup = () => {
     onError: (error) => {
       console.error('회원가입 실패:', error);
     },
+  });
+};
+
+// 관리자 방 목록 조회 관련 타입
+export interface AdminRoomsParams {
+  page: number;
+  size: number;
+  status: 'active' | 'expired' | 'all';
+}
+
+export interface AdminRoomsResponse {
+  success: boolean;
+  message: string;
+  data: {
+    rooms: Array<{
+      id: string;
+      title: string;
+      participantCount: number;
+      createdAt: string;
+      expiredAt: string;
+      mentor: {
+        userId: string;
+        email: string;
+        name: string;
+        profileImage: string;
+        phoneNumber: string;
+        school: string;
+        grade: string;
+        birth: string;
+        sex: string;
+        role: string;
+        parent: {
+          id: string;
+          name: string;
+          phoneNumber: string;
+          relation: string;
+        } | null;
+        teacher: {
+          id: string;
+          name: string;
+          phoneNumber: string;
+        } | null;
+      } | null;
+      mentees: Array<{
+        userId: string;
+        email: string;
+        name: string;
+        profileImage: string;
+        phoneNumber: string;
+        school: string;
+        grade: string;
+        birth: string;
+        sex: string;
+        role: string;
+        parent: {
+          id: string;
+          name: string;
+          phoneNumber: string;
+          relation: string;
+        } | null;
+        teacher: {
+          id: string;
+          name: string;
+          phoneNumber: string;
+        } | null;
+      }>;
+    }>;
+    pagination: {
+      currentPage: number;
+      totalPages: number;
+      totalElements: number;
+      size: number;
+      hasNext: boolean;
+      hasPrevious: boolean;
+    };
+  };
+  errorCode?: string;
+}
+
+// 관리자 방 목록 조회 API
+export const getAdminRooms = async (params: AdminRoomsParams): Promise<AdminRoomsResponse> => {
+  try {
+    const response = await axios.get<AdminRoomsResponse>(
+      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.ROOMS),
+      {
+        params,
+        headers: {
+          ...createAuthHeaders(),
+        },
+        withCredentials: true,
+      },
+    );
+
+    console.log('관리자 방 목록 조회 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('관리자 방 목록 조회 오류:', error);
+
+    if (axios.isAxiosError(error) && error.response) {
+      const errorData = error.response.data;
+      throw new Error(errorData.message || '방 목록 조회에 실패했습니다.');
+    } else {
+      throw new Error('네트워크 오류가 발생했습니다.');
+    }
+  }
+};
+
+// 관리자 방 목록 조회 Hook
+export const useAdminRooms = (params: AdminRoomsParams) => {
+  return useQuery({
+    queryKey: ['adminRooms', params],
+    queryFn: () => getAdminRooms(params),
+    staleTime: 5 * 60 * 1000, // 5분
+    retry: 3,
+  });
+};
+
+// 관리자 사용자 검색 관련 타입
+export interface AdminUsersParams {
+  query?: string;
+  type?: 'name' | 'email';
+  role: 'MENTOR' | 'MENTEE' | 'ALL';
+  page: number;
+  size: number;
+}
+
+export interface AdminUsersResponse {
+  success: boolean;
+  message: string;
+  data: {
+    users: Array<{
+      userId: string;
+      email: string;
+      name: string;
+      profileImage: string;
+      phoneNumber: string;
+      school: string;
+      grade: string;
+      birth: string;
+      sex: string;
+      role: string;
+      parent: {
+        id: string;
+        name: string;
+        phoneNumber: string;
+        relation: string;
+      } | null;
+      teacher: {
+        id: string;
+        name: string;
+        phoneNumber: string;
+      } | null;
+    }>;
+    pagination: {
+      currentPage: number;
+      totalPages: number;
+      totalElements: number;
+      size: number;
+      hasNext: boolean;
+      hasPrevious: boolean;
+    };
+  };
+  errorCode?: string;
+}
+
+// 관리자 사용자 검색 API
+export const getAdminUsers = async (params: AdminUsersParams): Promise<AdminUsersResponse> => {
+  try {
+    const queryParams = {
+      role: params.role,
+      page: params.page.toString(),
+      size: params.size.toString(),
+      ...(params.query && { query: params.query }),
+      ...(params.type && { type: params.type }),
+    };
+
+    const response = await axios.get<AdminUsersResponse>(
+      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS),
+      {
+        params: queryParams,
+        headers: {
+          ...createAuthHeaders(),
+        },
+        withCredentials: true,
+      },
+    );
+
+    console.log('관리자 사용자 검색 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('관리자 사용자 검색 오류:', error);
+
+    if (axios.isAxiosError(error) && error.response) {
+      const errorData = error.response.data;
+      throw new Error(errorData.message || '사용자 검색에 실패했습니다.');
+    } else {
+      throw new Error('네트워크 오류가 발생했습니다.');
+    }
+  }
+};
+
+// 관리자 사용자 검색 Hook
+export const useAdminUsers = (params: AdminUsersParams) => {
+  return useQuery({
+    queryKey: ['adminUsers', params],
+    queryFn: () => getAdminUsers(params),
+    staleTime: 5 * 60 * 1000, // 5분
+    retry: 3,
   });
 };

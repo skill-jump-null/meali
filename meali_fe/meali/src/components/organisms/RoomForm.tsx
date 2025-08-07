@@ -169,7 +169,7 @@ const RoomForm: React.FC<RoomFormProps> = ({
               {mentorList.map((mentor, index) => (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-full text-sm font-medium"
+                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-lg text-base font-medium"
                 >
                   <span>{mentor.name}</span>
                   <button
@@ -231,7 +231,7 @@ const RoomForm: React.FC<RoomFormProps> = ({
               {menteeList.map((mentee, index) => (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-full text-sm font-medium"
+                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-lg text-base font-medium"
                 >
                   <span>{mentee.name}</span>
                   <button
@@ -285,6 +285,7 @@ const RoomForm: React.FC<RoomFormProps> = ({
         isOpen={isMenteeModalOpen}
         onSelect={handleMenteeSelect}
         onCancel={handleMenteeCancel}
+        existingMentees={menteeList}
       />
     </div>
   );

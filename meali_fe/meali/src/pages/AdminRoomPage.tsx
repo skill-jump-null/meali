@@ -5,7 +5,7 @@ import TableBox from '@/components/organisms/TableBox';
 import IconText from '@/components/molecules/IconText';
 import Button from '@/components/atoms/Button';
 import { useAppNavigate } from '@/router/hooks';
-import { useAdminRooms } from '@/api/room';
+import { useAdminRooms } from '@/api/admin';
 
 const AdminRoomPage: React.FC = () => {
   const { admin } = useAppNavigate();
@@ -30,30 +30,29 @@ const AdminRoomPage: React.FC = () => {
   console.log('roomsData:', roomsData);
 
   // 방 데이터를 TableBox에서 사용하는 형식으로 변환
-  const tableData = React.useMemo(() => {
+  const roomData = React.useMemo(() => {
     // roomsData가 없는 경우
     if (!roomsData) {
       console.log('roomsData is null or undefined');
       return [];
     }
 
-    // roomsData.data가 없거나 배열이 아닌 경우
-    if (!roomsData.data || !Array.isArray(roomsData.data)) {
-      console.log('roomsData.data is not an array:', {
+    // roomsData.data.rooms가 없거나 배열이 아닌 경우
+    if (!roomsData.data?.rooms || !Array.isArray(roomsData.data.rooms)) {
+      console.log('roomsData.data.rooms is not an array:', {
         data: roomsData.data,
-        type: typeof roomsData.data,
-        isArray: Array.isArray(roomsData.data),
+        rooms: roomsData.data?.rooms,
+        type: typeof roomsData.data?.rooms,
+        isArray: Array.isArray(roomsData.data?.rooms),
         fullResponse: roomsData,
       });
       return [];
     }
 
-    return roomsData.data.map((room) => ({
+    return roomsData.data.rooms.map((room) => ({
+      title: room.title || '제목 없음',
       mentor: room.mentor?.name || '미배정',
-      email: '', // 이메일 정보가 없으므로 빈 문자열
       mentees: room.mentees?.map((mentee) => mentee.name) || [],
-      school: room.mentees?.[0]?.school || '미정',
-      phone: '', // 전화번호 정보가 없으므로 빈 문자열
       startAt: new Date(room.createdAt).toLocaleDateString(),
       expiredAt: new Date(room.expiredAt).toLocaleDateString(),
     }));
@@ -94,7 +93,7 @@ const AdminRoomPage: React.FC = () => {
             </Button>
           </div>
         ) : (
-          <TableBox tableData={tableData} />
+          <TableBox roomData={roomData} />
         )}
       </div>
     </AdminLayout>

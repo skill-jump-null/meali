@@ -163,20 +163,21 @@ const SearchMentorModal: React.FC<SearchMentorModalProps> = ({
                   onClick={() => handleUserSelect(user)}
                 >
                   <div className="flex items-center justify-between">
-                    <div>
-                      <Text textVariant="body" className="font-medium text-dark">
+                    <div className="flex-1 min-w-0">
+                      <Text textVariant="body" className="font-medium text-dark truncate">
                         {user.name}
                       </Text>
-                      <Text textVariant="caption" className="text-text-secondary">
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0 ml-4">
+                      <Text textVariant="caption" className="text-text-secondary truncate">
                         {user.email}
                       </Text>
-                      {user.school && user.grade && (
-                        <Text textVariant="caption" className="text-text-secondary">
-                          {user.school} - {user.grade}
-                        </Text>
-                      )}
+                      <div className="w-5 h-5 flex items-center justify-center">
+                        {isSelected && (
+                          <Icon iconName="CheckIcon" className="w-5 h-5 text-primary" />
+                        )}
+                      </div>
                     </div>
-                    {isSelected && <Icon iconName="CheckIcon" className="w-5 h-5 text-primary" />}
                   </div>
                 </div>
               );
@@ -206,7 +207,7 @@ const SearchMentorModal: React.FC<SearchMentorModalProps> = ({
           <Button
             buttonVariant="filled"
             buttonSize="lg"
-            className="flex-1 bg-primary hover:bg-primaryDark text-white"
+            className="flex-1 bg-primary hover:bg-primaryDark text-white whitespace-nowrap"
             onClick={handleSubmit}
             disabled={!selectedUser}
           >
