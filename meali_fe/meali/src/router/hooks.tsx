@@ -16,11 +16,6 @@ export const useAppNavigate = () => {
 
     // Dashboard 네비게이션 - JWT 토큰에서 사용자 정보 추출
     goToDashboard: (options?: NavigationOptions) => {
-      if (!user?.userId) {
-        console.warn('사용자 정보가 없습니다. 로그인이 필요합니다.');
-        navigate(routes.home, options);
-        return;
-      }
       navigate(routes.dashboard, options);
     },
 

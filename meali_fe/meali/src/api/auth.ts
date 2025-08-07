@@ -86,13 +86,23 @@ export const useLogin = () => {
 export const useLogout = () => {
   const logout = useAuthStore((state) => state.logout);
   const queryClient = useQueryClient();
-  const { goHome } = useAppNavigate();
 
-  return () => {
-    logout(); // Zustand store 초기화
-    queryClient.clear(); // React Query 캐시 모두 초기화
-    goHome({ replace: true }); // 랜딩페이지로 리다이렉트
+  const handleLogout = () => {
+    console.log('🚪 로그아웃 시작');
+
+    // 1. Zustand store 초기화
+    logout();
+
+    // 2. React Query 캐시 초기화
+    queryClient.clear();
+
+    // 3. 홈으로 이동 (새로고침으로 완전 초기화)
+    window.location.href = '/';
+
+    console.log('✅ 로그아웃 완료');
   };
+
+  return { mutate: handleLogout };
 };
 
 // useAuth - 인증 상태

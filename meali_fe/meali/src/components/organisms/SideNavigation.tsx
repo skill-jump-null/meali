@@ -21,7 +21,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
   const { data: roomsData, isLoading: roomsLoading } = useRooms();
   const { data: profileData, isLoading: profileLoading } = useProfile();
   const { roomId: currentRoomId } = useRoomParams(); // 현재 방 ID 가져오기
-  const logout = useLogout();
+  const logoutMutation = useLogout();
   const { goToRoom } = useAppNavigate();
   const { formatToKoreanDate } = useDateFormat();
 
@@ -32,7 +32,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
 
   // 로그아웃 핸들러
   const handleLogout = () => {
-    logout();
+    logoutMutation.mutate();
   };
 
   // 설정 핸들러
