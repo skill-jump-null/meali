@@ -69,14 +69,6 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: '/admin/signup',
-    element: (
-      <ProtectedRoute requiredRole="ADMIN">
-        <AdminSignupPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
     path: '/admin/signup/:from',
     element: (
       <ProtectedRoute requiredRole="ADMIN">

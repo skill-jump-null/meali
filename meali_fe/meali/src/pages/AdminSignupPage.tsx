@@ -8,21 +8,24 @@ import { useAppNavigate } from '@/router/hooks';
 const AdminSignupPage: React.FC = () => {
   const signupMutation = useSignup();
   const { admin } = useAppNavigate();
-  const { from } = useParams<{ from?: 'mentors' | 'mentees' }>();
+  const { from } = useParams<{ from: 'mentors' | 'mentees' }>();
+
+  // from 파라미터가 없으면 mentors로 기본 설정
+  const currentFrom = from || 'mentors';
 
   const handleSignupSubmit = async (formData: FormData) => {
     try {
       // 폼 데이터를 API 스펙으로 변환
       const apiData = convertToApiFormat(formData);
       console.log('회원가입 데이터:', apiData);
-      console.log('From 파라미터:', from); // 멘토/멘티 구분 확인
+      console.log('From 파라미터:', currentFrom); // 멘토/멘티 구분 확인
       await signupMutation.mutateAsync(apiData);
       alert('회원가입이 완료되었습니다!');
 
       // 회원가입 성공 시 해당 목록으로 이동
-      if (from === 'mentors') {
+      if (currentFrom === 'mentors') {
         admin.goToMentors();
-      } else if (from === 'mentees') {
+      } else if (currentFrom === 'mentees') {
         admin.goToMentees();
       } else {
         admin.goToRooms();

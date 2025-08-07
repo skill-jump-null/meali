@@ -26,7 +26,7 @@ export const routes = {
     createRoom: '/admin/rooms/create',
     mentors: '/admin/mentors',
     mentees: '/admin/mentees',
-    signup: '/admin/signup',
+    signupFrom: (from: 'mentors' | 'mentees') => `/admin/signup/${from}`,
   },
 
   // Room 관련 경로

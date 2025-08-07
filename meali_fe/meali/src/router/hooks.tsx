@@ -30,7 +30,6 @@ export const useAppNavigate = () => {
       goToCreateRoom: (options?: NavigationOptions) => navigate(routes.admin.createRoom, options),
       goToMentors: (options?: NavigationOptions) => navigate(routes.admin.mentors, options),
       goToMentees: (options?: NavigationOptions) => navigate(routes.admin.mentees, options),
-      goToSignup: (options?: NavigationOptions) => navigate(routes.admin.signup, options),
       goToSignupFrom: (from: 'mentors' | 'mentees', options?: NavigationOptions) =>
         navigate(`/admin/signup/${from}`, options),
     },
