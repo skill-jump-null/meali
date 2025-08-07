@@ -53,6 +53,19 @@ export const loginApi = async (loginData: LoginRequest): Promise<LoginResponse> 
   return data;
 };
 
+// 로그아웃 API 함수
+export const logoutApi = async (): Promise<void> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.AUTH.LOGOUT), {
+    method: 'POST',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('로그아웃에 실패했습니다.');
+  }
+};
+
 // useLogin
 export const useLogin = () => {
   const login = useAuthStore((state) => state.login);

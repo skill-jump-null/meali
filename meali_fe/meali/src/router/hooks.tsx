@@ -1,11 +1,13 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { routes, RouteParams, NavigationOptions } from './types';
+import { useAuthStore } from '../store/authStore';
 
 // 앱 네비게이션 훅
 export const useAppNavigate = () => {
   const navigate = useNavigate();
   const params = useParams<RouteParams>();
   const currentRoomId = params.roomId;
+  const user = useAuthStore((state) => state.user);
 
   return {
     // 기본 네비게이션
@@ -14,6 +16,11 @@ export const useAppNavigate = () => {
 
     // Dashboard 네비게이션 - JWT 토큰에서 사용자 정보 추출
     goToDashboard: (options?: NavigationOptions) => {
+      if (!user?.userId) {
+        console.warn('사용자 정보가 없습니다. 로그인이 필요합니다.');
+        navigate(routes.home, options);
+        return;
+      }
       navigate(routes.dashboard, options);
     },
 
@@ -28,7 +35,7 @@ export const useAppNavigate = () => {
         navigate(`/admin/signup/${from}`, options),
     },
 
-    // 로그아웃 (인증 관련)
+    // 로그아웃 (인증 관련) //필요없음!
     logout: () => {
       // 토큰 제거
       sessionStorage.removeItem('accessToken');

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/components/templates/AdminLayout';
-import RoomForm, { RoomFormData } from '@/components/organisms/RoomForm';
+import RoomForm from '@/components/organisms/RoomForm';
 import { useAppNavigate } from '@/router/hooks';
-import { useCreateRoom, convertRoomFormToApiFormat } from '@/api/room';
+import { useCreateRoom, convertRoomFormToApiFormat, RoomFormData } from '@/api/room';
 
 const AdminCreateRoomPage: React.FC = () => {
   const { admin } = useAppNavigate();
