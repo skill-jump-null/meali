@@ -80,8 +80,10 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
       case 'mentees':
         navigate.admin.goToMentees();
         break;
+      case 'notice':
+        navigate.goToNotices();
+        break;
       case 'AIproblem':
-        // 임시로 console.log로 대체
         console.log('AI 문제 페이지로 이동');
         break;
       case 'chat':
