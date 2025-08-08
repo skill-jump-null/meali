@@ -1,5 +1,5 @@
 # Java 21 base image
-FROM openjdk:21-jre-slim
+FROM eclipse-temurin:21-jre
 
 # Set working directory
 WORKDIR /app
