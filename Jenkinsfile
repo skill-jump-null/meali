@@ -101,6 +101,7 @@ pipeline {
                         echo '=== Copying meali_websocket to deployment directory ==='
                         script {
                             sh '''
+                                mkdir -p ${WS_DEPLOY_DIR}
                                 rm -rf ${WS_DEPLOY_DIR}/*
                                 cp -r ${WORKSPACE}/meali_websocket/chat-service/* ${WS_DEPLOY_DIR}/
                                 chown -R 1000:1000 ${WS_DEPLOY_DIR}/
