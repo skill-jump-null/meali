@@ -13,6 +13,7 @@ export const useAppNavigate = () => {
     // 기본 네비게이션
     goBack: () => navigate(-1),
     goHome: (options?: NavigationOptions) => navigate(routes.home, options),
+    goToMyPage: (options?: NavigationOptions) => navigate(routes.myPage, options),
 
     // Dashboard 네비게이션
     goToDashboard: (options?: NavigationOptions) => {

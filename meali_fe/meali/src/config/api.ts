@@ -14,6 +14,8 @@ export const API_CONFIG = {
     },
     USER: {
       PROFILE: '/api/users/profile',
+      PROFILE_IMAGE: '/api/users/profile/image',
+      PASSWORD: '/api/users/password',
     },
     ROOM: {
       LIST: '/api/rooms',
@@ -44,8 +46,6 @@ export const createApiUrl = (endpoint: string): string => {
 
 // 인증 헤더 생성 함수 (현재 미사용 - 쿠키 기반 인증으로 변경)
 export const createAuthHeaders = (): Record<string, string> => {
-  const { accessToken } = useAuthStore.getState();
-
   return {
     ...API_CONFIG.HEADERS,
     // ...(accessToken && { Authorization: `Bearer ${accessToken}` }),

@@ -10,6 +10,7 @@ import AdminMenteePage from '../pages/AdminMenteePage';
 import AdminCreateRoomPage from '../pages/AdminCreateRoomPage';
 import ProtectedRoute from './ProtectedRoute';
 import ChatPage from '../pages/ChatPage';
+import MyPage from '../pages/MyPage';
 
 // Router 구성
 export const router = createBrowserRouter([
@@ -40,6 +41,10 @@ export const router = createBrowserRouter([
   {
     path: '/room/:roomId/chat', // 채팅 페이지
     element: <ChatPage />,
+  },
+  {
+    path: '/mypage', // 마이페이지
+    element: <MyPage />,
   },
   {
     path: '/admin/rooms',
