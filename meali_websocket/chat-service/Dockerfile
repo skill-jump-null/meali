@@ -5,7 +5,7 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 
 # Copy the built jar file
-COPY build/libs/*.jar app.jar
+COPY build/libs/*SNAPSHOT.jar app.jar
 
 # Expose port
 EXPOSE 8082
