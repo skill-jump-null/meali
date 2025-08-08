@@ -19,7 +19,7 @@ const RoomLayout: React.FC<RoomLayoutProps> = ({
     <div className={`min-h-screen min-w-[530px] bg-background ${className}`}>
       {/* 상단 탭 영역 */}
       {showTopTabs && (
-        <div className="relative z-10">
+        <div className="relative">
           <TopTabGroup userRole={userRole} />
         </div>
       )}

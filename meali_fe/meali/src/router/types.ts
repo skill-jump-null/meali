@@ -38,6 +38,7 @@ export const routes = {
   roomNoticeCreate: (roomId: string) => `/room/${roomId}/notices/create`,
   roomNoticeEdit: (roomId: string, noticeId: string) => `/room/${roomId}/notices/${noticeId}/edit`,
   roomChat: (roomId: string) => `/room/${roomId}/chat`,
+  roomAIProblem: (roomId: string) => `/room/${roomId}/ai-problem`,
   roomStudy: (roomId: string) => `/room/${roomId}/study`,
 } as const;
 

@@ -111,7 +111,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
     <>
       {/* 오버레이 */}
       {!isCollapsed && (
-        <div className="fixed inset-0 bg-black bg-opacity-20 z-40 transition-opacity duration-300" />
+        <div className="fixed inset-0 bg-black bg-opacity-20 z-30 transition-opacity duration-300" />
       )}
 
       {/* 사이드바 */}
