@@ -9,6 +9,7 @@ import AdminMentorPage from '../pages/AdminMentorPage';
 import AdminMenteePage from '../pages/AdminMenteePage';
 import AdminCreateRoomPage from '../pages/AdminCreateRoomPage';
 import ProtectedRoute from './ProtectedRoute';
+import ChatPage from '../pages/ChatPage';
 
 // Router 구성
 export const router = createBrowserRouter([
@@ -37,6 +38,10 @@ export const router = createBrowserRouter([
     element: <NoticeFormPage />,
   },
   {
+    path: '/room/:roomId/chat', // 채팅 페이지
+    element: <ChatPage />,
+  },
+  {
     path: '/admin/rooms',
     element: (
       <ProtectedRoute requiredRole="ADMIN">
@@ -46,6 +51,14 @@ export const router = createBrowserRouter([
   },
   {
     path: '/admin/rooms/create',
+    element: (
+      <ProtectedRoute requiredRole="ADMIN">
+        <AdminCreateRoomPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/rooms/edit/:roomId',
     element: (
       <ProtectedRoute requiredRole="ADMIN">
         <AdminCreateRoomPage />
@@ -65,14 +78,6 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute requiredRole="ADMIN">
         <AdminMenteePage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/admin/signup',
-    element: (
-      <ProtectedRoute requiredRole="ADMIN">
-        <AdminSignupPage />
       </ProtectedRoute>
     ),
   },

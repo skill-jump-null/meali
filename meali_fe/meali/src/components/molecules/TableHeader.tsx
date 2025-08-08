@@ -5,9 +5,11 @@ import { useLocation } from 'react-router-dom';
 
 export interface TableHeaderProps {
   className?: string;
+  isAllSelected?: boolean;
+  onSelectAll?: () => void;
 }
 
-const TableHeader: React.FC<TableHeaderProps> = () => {
+const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSelectAll }) => {
   const location = useLocation();
   const isRoomPath = location.pathname.includes('/room');
 
@@ -58,11 +60,13 @@ const TableHeader: React.FC<TableHeaderProps> = () => {
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"
-          inputClassName="focus:ring-white !border-2 !border-white"
+          inputClassName="focus:ring !border-2"
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="삭제"
           className="pe-2"
+          onChange={onSelectAll}
+          checked={isAllSelected}
         />
       </th>
     </tr>
@@ -115,18 +119,20 @@ const TableHeader: React.FC<TableHeaderProps> = () => {
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"
-          inputClassName="focus:ring-white !border-2 !border-white"
+          inputClassName="focus:ring !border-2"
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="삭제"
           className="pe-2"
+          onChange={onSelectAll}
+          checked={isAllSelected}
         />
       </th>
     </tr>
   );
 
   return (
-    <thead className="items-center bg-tertiary text-primary">
+    <thead className="items-center bg-white text-primary border-b-2 border-primary">
       {isRoomPath ? renderRoomHeader() : renderUserHeader()}
     </thead>
   );

@@ -65,6 +65,35 @@ export interface CreateNoticeResponse {
   data: Notice;
 }
 
+// 공지사항 수정 요청 타입 (작성과 동일)
+export interface UpdateNoticeRequest {
+  title: string;
+  content: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  file?: string | null;
+}
+
+// 공지사항 수정 응답 타입
+export interface UpdateNoticeResponse {
+  success: boolean;
+  message: string;
+  data: Notice;
+}
+
+// 공지사항 상세 조회 응답 타입
+export interface NoticeDetailResponse {
+  success: boolean;
+  message: string;
+  data: Notice;
+}
+
+// 공지사항 삭제 응답 타입
+export interface DeleteNoticeResponse {
+  success: boolean;
+  message: string;
+}
+
 // 공지사항 목록 조회 API 함수
 export const fetchNoticesApi = async (params: NoticesParams): Promise<NoticesResponse> => {
   const { roomId, page = 1, size = 20 } = params;
@@ -116,12 +145,88 @@ export const createNoticeApi = async (
   return data;
 };
 
+// 공지사항 수정 API 함수
+export const updateNoticeApi = async (
+  roomId: string,
+  noticeId: string,
+  noticeData: UpdateNoticeRequest,
+): Promise<UpdateNoticeResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.NOTICE.UPDATE(roomId, noticeId)), {
+    method: 'PUT',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+    body: JSON.stringify(noticeData),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error: NoticeApiError = data;
+    throw new Error(error.message || '공지사항 수정에 실패했습니다.');
+  }
+
+  return data;
+};
+
+// 공지사항 상세 조회 API 함수
+export const fetchNoticeDetailApi = async (
+  roomId: string,
+  noticeId: string,
+): Promise<NoticeDetailResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.NOTICE.DETAIL(roomId, noticeId)), {
+    method: 'GET',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error: NoticeApiError = data;
+    throw new Error(error.message || '공지사항 상세 조회에 실패했습니다.');
+  }
+
+  return data;
+};
+
+// 공지사항 삭제 API 함수
+export const deleteNoticeApi = async (
+  roomId: string,
+  noticeId: string,
+): Promise<DeleteNoticeResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.NOTICE.DELETE(roomId, noticeId)), {
+    method: 'DELETE',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error: NoticeApiError = data;
+    throw new Error(error.message || '공지사항 삭제에 실패했습니다.');
+  }
+
+  return data;
+};
+
 // useNotices - 공지사항 목록 조회 훅 (기본 페이지네이션)
 export const useNotices = (roomId: string, page: number = 1, size: number = 20) => {
   return useQuery<NoticesResponse, Error>({
     queryKey: ['notices', roomId, page, size],
     queryFn: () => fetchNoticesApi({ roomId, page, size }),
     enabled: !!roomId, // roomId가 있을 때만 실행
+    staleTime: 1 * 60 * 1000, // 1분간 캐시 유지
+    retry: 1,
+  });
+};
+
+// useNoticeDetail - 공지사항 상세 조회 훅
+export const useNoticeDetail = (roomId: string, noticeId: string) => {
+  return useQuery<NoticeDetailResponse, Error>({
+    queryKey: ['notice-detail', roomId, noticeId],
+    queryFn: () => fetchNoticeDetailApi(roomId, noticeId),
+    enabled: !!roomId && !!noticeId, // roomId와 noticeId가 있을 때만 실행
     staleTime: 1 * 60 * 1000, // 1분간 캐시 유지
     retry: 1,
   });
@@ -157,8 +262,6 @@ export const useCreateNotice = (roomId: string) => {
 
     // Optimistic Update: 작성 즉시 UI에 반영
     onMutate: async (newNotice) => {
-      console.log('🚀 Optimistic Update 시작:', newNotice);
-
       // 진행 중인 쿼리 취소
       await queryClient.cancelQueries({ queryKey: ['notices-infinite', roomId] });
 
@@ -202,8 +305,6 @@ export const useCreateNotice = (roomId: string) => {
     },
 
     onSuccess: (data) => {
-      console.log('✅ 공지사항 작성 성공:', data);
-
       // 실제 데이터로 교체하기 위해 쿼리 무효화
       queryClient.invalidateQueries({
         queryKey: ['notices-infinite', roomId],
@@ -214,12 +315,10 @@ export const useCreateNotice = (roomId: string) => {
         queryKey: ['notices', roomId],
         exact: false,
       });
-
-      console.log('🔄 쿼리 무효화 완료');
     },
 
     onError: (error, newNotice, context: any) => {
-      console.error('❌ 공지사항 작성 실패:', error);
+      console.error('공지사항 작성 실패:', error);
 
       // 실패 시 이전 데이터로 복원
       if (context?.previousData) {
@@ -230,6 +329,77 @@ export const useCreateNotice = (roomId: string) => {
     // 성공/실패 상관없이 최종적으로 실행
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['notices-infinite', roomId] });
+    },
+  });
+};
+
+// useUpdateNotice - 공지사항 수정 훅
+export const useUpdateNotice = (roomId: string, noticeId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation<UpdateNoticeResponse, Error, UpdateNoticeRequest>({
+    mutationFn: (noticeData) => updateNoticeApi(roomId, noticeId, noticeData),
+
+    onSuccess: (data) => {
+      // 무한 스크롤 데이터 업데이트
+      queryClient.invalidateQueries({
+        queryKey: ['notices-infinite', roomId],
+        exact: false,
+      });
+
+      // 일반 페이지네이션 데이터 업데이트
+      queryClient.invalidateQueries({
+        queryKey: ['notices', roomId],
+        exact: false,
+      });
+    },
+
+    onError: (error) => {
+      console.error('공지사항 수정 실패:', error);
+    },
+  });
+};
+
+// useDeleteNotice - 공지사항 삭제 훅
+export const useDeleteNotice = (roomId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation<DeleteNoticeResponse, Error, string>({
+    mutationFn: (noticeId) => deleteNoticeApi(roomId, noticeId),
+
+    onSuccess: (data, noticeId) => {
+      // Optimistic Update: 삭제된 공지사항을 즉시 UI에서 제거
+      queryClient.setQueryData(['notices-infinite', roomId], (old: any) => {
+        if (!old?.pages) return old;
+
+        const newPages = old.pages.map((page: any) => ({
+          ...page,
+          data: {
+            ...page.data,
+            content: page.data.content.filter((notice: Notice) => notice.noticeId !== noticeId),
+          },
+        }));
+
+        return {
+          ...old,
+          pages: newPages,
+        };
+      });
+
+      // 캐시 무효화
+      queryClient.invalidateQueries({
+        queryKey: ['notices-infinite', roomId],
+        exact: false,
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ['notices', roomId],
+        exact: false,
+      });
+    },
+
+    onError: (error) => {
+      console.error('공지사항 삭제 실패:', error);
     },
   });
 };

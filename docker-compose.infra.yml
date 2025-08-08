@@ -59,9 +59,61 @@ services:
       timeout: 5s
       retries: 3
 
+  # MySQL 데이터베이스 (백엔드용)
+  mysql:
+    image: mysql:8.0
+    container_name: meali_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-meali}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # 메일리 백엔드 애플리케이션
+  meali-backend:
+    build: ./meali_be
+    container_name: meali_backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # 데이터베이스 연결 설정
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/meali
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_ROOT_PASSWORD:-root}
+      
+      # Redis 연결 설정 (같은 네트워크 내에서 컨테이너명으로 접근)
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_DATA_REDIS_DATABASE=0
+      
+      # Kafka 연결 설정
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      
+      # JWT Redis 토큰 관리 활성화
+      - JWT_REDIS_ENABLED=true
+      
+      # 프로파일 설정
+      - SPRING_PROFILES_ACTIVE=prod
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
 # 볼륨 및 네트워크 추가
 volumes:
   redis_data:
+  mysql_data:
 
 networks:
   default:

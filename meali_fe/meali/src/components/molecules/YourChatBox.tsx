@@ -37,12 +37,21 @@ const YourChatBox: React.FC<YourChatBoxProps> = ({
 
   return (
     <div
-      className={clsx('flex items-end gap-1 max-w-[66.67%] mr-auto', className)}
+      className={clsx(
+        'flex items-end gap-1 mr-auto',
+        reply ? 'max-w-[75%]' : 'max-w-[66.67%]', // 답글이 있으면 더 넓게
+        className,
+      )}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* 상대방 메시지 박스 */}
-      <div className="p-4 rounded-3xl rounded-tl-none bg-gray flex-1 relative group">
+      <div
+        className={clsx(
+          'p-4 rounded-3xl rounded-tl-none bg-gray inline-block max-w-full relative group',
+          reply ? 'min-w-[300px]' : '', // 답글이 있으면 최소 너비 보장
+        )}
+      >
         {/* 답글 대상 표시 (답글이 포함된 경우) */}
         {reply && (
           <>

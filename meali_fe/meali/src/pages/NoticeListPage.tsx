@@ -1,7 +1,8 @@
 import React, { useEffect, useCallback, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import { useAuthStore } from '@/store/authStore';
-import { useInfiniteNotices } from '@/api/notice';
+import { useInfiniteNotices, useDeleteNotice } from '@/api/notice';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import useAppNavigate, { useRoomParams } from '@/router/hooks';
 
@@ -12,11 +13,25 @@ import RoomLayout from '@/components/templates/RoomLayout';
 
 const NoticeListPage: React.FC = () => {
   const { roomId } = useRoomParams();
-  const { goToCreateNotice } = useAppNavigate();
+  const { goToCreateNotice, goToEditNotice } = useAppNavigate();
+  const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteNotices(roomId || '');
+  const deleteNotice = useDeleteNotice(roomId || '');
   const { formatToISODate, formatToKoreanDate } = useDateFormat();
+
+  // 새로 작성된 공지사항 ID 확인
+  const newNoticeId = location.state?.newNoticeId;
+  const updatedNoticeId = location.state?.updatedNoticeId;
+
+  // 새로 작성되거나 수정된 공지사항 상태를 한 번 사용한 후 정리
+  useEffect(() => {
+    if (newNoticeId || updatedNoticeId) {
+      // 상태 정리 (뒤로 가기 등으로 다시 올 때 아코디언이 계속 펼쳐지지 않도록)
+      window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    }
+  }, [newNoticeId, updatedNoticeId]);
 
   // 현재 사용자가 멘토인지 확인
   const isUserMentor = user?.role === 'MENTOR';
@@ -79,10 +94,37 @@ const NoticeListPage: React.FC = () => {
         {allNotices.length > 0 ? (
           <>
             {allNotices.map((notice) => {
+              // 새로 작성되거나 수정된 공지사항인지 확인
+              const isNewNotice = newNoticeId && notice.noticeId === newNoticeId;
+              const isUpdatedNotice = updatedNoticeId && notice.noticeId === updatedNoticeId;
+
+              // 수정 권한 확인: 멘토이고 작성자인 경우
+              const canEdit = user?.role === 'MENTOR' && user?.userId === notice.userId;
+
+              // 삭제 권한 확인: 수정 권한과 동일
+              const canDelete = canEdit;
+
+              // 수정 버튼 클릭 핸들러
+              const handleEditClick = () => {
+                if (roomId) {
+                  // goToEditNotice의 파라미터 순서: (noticeId, roomId, options)
+                  goToEditNotice(notice.noticeId, roomId, {
+                    state: { noticeData: notice }, // 공지사항 데이터를 state로 전달
+                  });
+                }
+              };
+
+              // 삭제 버튼 클릭 핸들러
+              const handleDeleteClick = () => {
+                if (window.confirm('이 공지사항을 삭제하시겠습니까?')) {
+                  deleteNotice.mutate(notice.noticeId);
+                }
+              };
+
               return (
                 <AccordionBox
                   key={notice.noticeId}
-                  iconName="CalendarIcon"
+                  iconName="PencilSquareIcon"
                   titleText={notice.title}
                   dateText={`작성일 : ${notice.createdAt ? formatToISODate(notice.createdAt) : ''}`}
                   startDateText={
@@ -90,17 +132,20 @@ const NoticeListPage: React.FC = () => {
                   }
                   endDateText={notice.endDate ? formatToKoreanDate(notice.endDate) : undefined}
                   descriptionText={notice.content}
+                  defaultExpanded={isNewNotice || isUpdatedNotice} // 새로 작성되거나 수정된 공지사항은 펼쳐진 상태로
+                  showEditButton={canEdit} // 수정 권한이 있을 때만 수정 버튼 표시
+                  onEditClick={handleEditClick}
+                  showDeleteButton={canDelete} // 삭제 권한이 있을 때만 삭제 버튼 표시
+                  onDeleteClick={handleDeleteClick}
                 />
               );
-            })}
-
+            })}{' '}
             {/* 추가 로딩 상태 (무한 스크롤) */}
             {isFetchingNextPage && (
               <div className="text-center py-4">
                 <p className="text-gray-500">더 많은 공지사항을 불러오는 중...</p>
               </div>
             )}
-
             {/* 더 이상 로드할 데이터가 없을 때 */}
             {!hasNextPage && !isFetchingNextPage && allNotices.length > 0 && (
               <div className="text-center py-4">

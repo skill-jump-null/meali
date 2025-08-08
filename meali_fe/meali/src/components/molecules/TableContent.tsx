@@ -1,13 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Text from '../atoms/Text';
 import InputButton from './InputButton';
 import { useLocation } from 'react-router-dom';
+import { useAppNavigate } from '@/router/hooks';
 
 export interface TableContentProps {
   // 공통 필드
   className?: string;
+  isSelected?: boolean;
+  onSelect?: () => void;
 
   // 방 목록용 필드
+  roomId?: string; // 방 편집을 위한 roomId 추가
   title?: string;
   mentor?: string;
   mentees?: string[];
@@ -22,6 +26,7 @@ export interface TableContentProps {
 }
 
 const TableContent: React.FC<TableContentProps> = ({
+  roomId,
   title = 'Room Title',
   mentor = 'Mentor',
   mentees = ['Mentee1', 'Mentee2'],
@@ -31,13 +36,37 @@ const TableContent: React.FC<TableContentProps> = ({
   email = 'Email',
   school = 'School',
   phone = '010-3537-7628',
+  isSelected = false,
+  onSelect,
 }) => {
   const location = useLocation();
+  const { admin } = useAppNavigate();
   const isRoomPath = location.pathname.includes('/room');
+  const [isChecked, setIsChecked] = useState(false);
+
+  const handleCheckboxChange = () => {
+    if (onSelect) {
+      onSelect();
+    } else {
+      setIsChecked(!isChecked);
+    }
+  };
+
+  const handleEditClick = () => {
+    if (isRoomPath && roomId) {
+      // 방 목록에서 수정 버튼을 클릭한 경우
+      admin.goToEditRoom(roomId);
+    } else {
+      // 멘토/멘티 목록에서는 아직 편집 기능 없음
+      alert('편집 기능은 준비 중입니다.');
+    }
+  };
 
   // 방 목록 테이블 내용
   const renderRoomContent = () => (
-    <tr className="w-full border-t border-stroke">
+    <tr
+      className={`w-full border-t border-stroke ${onSelect ? (isSelected ? 'bg-tertiary' : '') : isChecked ? 'bg-tertiary' : ''}`}
+    >
       <td className="w-2/12 py-5 text-center">
         <Text textVariant="title">{title}</Text>
       </td>
@@ -58,7 +87,11 @@ const TableContent: React.FC<TableContentProps> = ({
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="수정"
+          buttonClassName="hover:border-primary" // 여기만 특수하게 사용
           className="pe-2"
+          onChange={handleCheckboxChange}
+          onButtonClick={handleEditClick}
+          checked={onSelect ? isSelected : isChecked}
         />
       </td>
     </tr>
@@ -66,7 +99,9 @@ const TableContent: React.FC<TableContentProps> = ({
 
   // 멘토/멘티 목록 테이블 내용
   const renderUserContent = () => (
-    <tr className="w-full border-t border-stroke">
+    <tr
+      className={`w-full border-t border-stroke ${onSelect ? (isSelected ? 'bg-tertiary' : '') : isChecked ? 'bg-tertiary' : ''}`}
+    >
       <td className="w-2/12 py-5 text-center">
         <Text textVariant="title">{name}</Text>
       </td>
@@ -87,7 +122,11 @@ const TableContent: React.FC<TableContentProps> = ({
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="수정"
+          buttonClassName="hover:border-primary" // 여기만 특수하게 사용
           className="pe-2"
+          onChange={handleCheckboxChange}
+          onButtonClick={handleEditClick}
+          checked={onSelect ? isSelected : isChecked}
         />
       </td>
     </tr>
