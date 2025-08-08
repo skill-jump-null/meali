@@ -49,13 +49,19 @@ const AdminRoomPage: React.FC = () => {
       return [];
     }
 
-    return roomsData.data.rooms.map((room) => ({
-      title: room.title || '제목 없음',
-      mentor: room.mentor?.name || '미배정',
-      mentees: room.mentees?.map((mentee) => mentee.name) || [],
-      startAt: new Date(room.createdAt).toLocaleDateString(),
-      expiredAt: new Date(room.expiredAt).toLocaleDateString(),
-    }));
+    return roomsData.data.rooms.map((room) => {
+      // 방 제목을 멘토 이름 기반으로 생성
+      const roomTitle = room.mentor?.name ? `${room.mentor.name} 선생님의 방` : '방';
+
+      return {
+        roomId: room.id, // id를 roomId로 사용
+        title: roomTitle,
+        mentor: room.mentor?.name || '미배정',
+        mentees: room.mentees?.map((mentee) => mentee.name) || [],
+        startAt: new Date(room.createdAt).toLocaleDateString(),
+        expiredAt: new Date(room.expiredAt).toLocaleDateString(),
+      };
+    });
   }, [roomsData]);
 
   return (

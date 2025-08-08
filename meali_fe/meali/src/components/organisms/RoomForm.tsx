@@ -1,4 +1,4 @@
-import React, { useState, ChangeEvent } from 'react';
+import React, { useState, ChangeEvent, useEffect } from 'react';
 import Text from '../atoms/Text';
 import Input from '../atoms/Input';
 import Button from '../atoms/Button';
@@ -15,6 +15,13 @@ export interface RoomFormProps {
   onSubmit?: (data: RoomFormData) => void;
   onCancel?: () => void;
   isLoading?: boolean;
+  mode?: 'create' | 'edit'; // 생성/수정 모드 구분
+  initialData?: {
+    startDate: string;
+    endDate: string;
+    mentorList: SelectedUser[];
+    menteeList: SelectedUser[];
+  };
 }
 
 const RoomForm: React.FC<RoomFormProps> = ({
@@ -22,11 +29,13 @@ const RoomForm: React.FC<RoomFormProps> = ({
   onSubmit,
   onCancel,
   isLoading = false,
+  mode = 'create', // 기본값은 생성 모드
+  initialData,
 }) => {
-  const [mentorList, setMentorList] = useState<SelectedUser[]>([]);
-  const [menteeList, setMenteeList] = useState<SelectedUser[]>([]);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [mentorList, setMentorList] = useState<SelectedUser[]>(initialData?.mentorList || []);
+  const [menteeList, setMenteeList] = useState<SelectedUser[]>(initialData?.menteeList || []);
+  const [startDate, setStartDate] = useState(initialData?.startDate || '');
+  const [endDate, setEndDate] = useState(initialData?.endDate || '');
   const [isMentorModalOpen, setIsMentorModalOpen] = useState(false);
   const [isMenteeModalOpen, setIsMenteeModalOpen] = useState(false);
   const [errors, setErrors] = useState({
@@ -35,6 +44,16 @@ const RoomForm: React.FC<RoomFormProps> = ({
     mentorList: false,
     menteeList: false,
   });
+
+  // initialData가 변경될 때 state 업데이트
+  useEffect(() => {
+    if (initialData) {
+      setMentorList(initialData.mentorList || []);
+      setMenteeList(initialData.menteeList || []);
+      setStartDate(initialData.startDate || '');
+      setEndDate(initialData.endDate || '');
+    }
+  }, [initialData]);
 
   const handleAddMentor = () => {
     setIsMentorModalOpen(true);
@@ -99,7 +118,7 @@ const RoomForm: React.FC<RoomFormProps> = ({
     <div className="w-full p-6 space-y-6">
       <IconText
         iconName="UserIcon"
-        textChildren="방 생성"
+        textChildren={mode === 'create' ? '방 생성' : '방 수정'}
         textVariant="heading6"
         className="mb-6"
       />
@@ -271,7 +290,13 @@ const RoomForm: React.FC<RoomFormProps> = ({
           onClick={handleSubmit}
           disabled={isLoading}
         >
-          {isLoading ? '방 생성 중...' : '방 생성'}
+          {isLoading
+            ? mode === 'create'
+              ? '방 생성 중...'
+              : '방 수정 중...'
+            : mode === 'create'
+              ? '방 생성'
+              : '방 수정'}
         </Button>
       </div>
 

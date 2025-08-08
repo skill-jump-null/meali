@@ -76,7 +76,7 @@ export interface RoomFormData {
 }
 
 export interface CreateRoomRequest {
-  title: string;
+  // title: string; // 백엔드에서 제거될 예정
   mentorId: string;
   menteeids: string[];
   expiredAt: string;
@@ -94,7 +94,7 @@ export interface CreateRoomResponse {
 // RoomFormData를 API 요청 형식으로 변환
 export const convertRoomFormToApiFormat = (
   formData: RoomFormData,
-  title: string,
+  title?: string, // 백엔드에서 제거될 예정이므로 optional로 변경
 ): CreateRoomRequest => {
   // 시작일을 createdAt으로 사용 (ISO 8601 형식으로 변환)
   const createdAt = new Date(formData.startDate).toISOString();
@@ -107,7 +107,7 @@ export const convertRoomFormToApiFormat = (
   }
 
   return {
-    title,
+    // title, // 백엔드에서 제거될 예정
     mentorId: formData.mentorList[0].id,
     menteeids: formData.menteeList.map((mentee) => mentee.id),
     expiredAt,
@@ -209,5 +209,117 @@ export const useAdminRooms = (params: AdminRoomsParams) => {
     queryFn: () => fetchAdminRoomsApi(params),
     staleTime: 1000 * 60 * 5, // 5분간 캐시 유지
     gcTime: 1000 * 60 * 10, // 10분간 가비지 컬렉션 지연
+  });
+};
+
+// 방 상세 정보 조회를 위한 타입들 (실제 API 스펙에 맞게 수정)
+export interface RoomDetailResponse {
+  success: boolean;
+  message: string;
+  data: {
+    roomInfo: {
+      id: string;
+      // title: string; // 백엔드에서 제거될 예정
+      participantCount: number;
+      createdAt: string;
+      expiredAt: string;
+      mentor: {
+        userId: string;
+        email: string;
+        name: string;
+        profileImage: string;
+        phoneNumber: string;
+        school: string;
+        grade: string;
+        birth: string;
+        sex: string;
+        role: string;
+        parent: {
+          id: string;
+          name: string;
+          phoneNumber: string;
+          relation: string;
+        } | null;
+        teacher: {
+          id: string;
+          name: string;
+          phoneNumber: string;
+        } | null;
+      };
+      mentees: Array<{
+        userId: string;
+        email: string;
+        name: string;
+        profileImage: string;
+        phoneNumber: string;
+        school: string;
+        grade: string;
+        birth: string;
+        sex: string;
+        role: string;
+        parent: {
+          id: string;
+          name: string;
+          phoneNumber: string;
+          relation: string;
+        } | null;
+        teacher: {
+          id: string;
+          name: string;
+          phoneNumber: string;
+        } | null;
+      }>;
+    };
+    notices: Array<{
+      noticeId: string;
+      roomId: string;
+      title: string; // 공지사항 제목은 유지
+      content: string;
+      startDate: string;
+      endDate: string;
+      file: string;
+      createdAt: string;
+      updatedAt: string;
+      userId: string;
+    }>;
+    hasNewChatMessage: boolean;
+    members: Array<{
+      userId: string;
+      name: string;
+      profileImage: string;
+      joinedAt: string;
+    }>;
+  };
+  errorCode: string;
+}
+
+// 방 상세 정보 조회 API 함수 (/api/rooms/{roomId}/init 사용)
+export const fetchRoomDetailApi = async (roomId: string): Promise<RoomDetailResponse> => {
+  const response = await fetch(createApiUrl(`/api/rooms/${roomId}/init`), {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `방 상세 정보 조회 실패: ${response.status} ${response.statusText} - ${errorText}`,
+    );
+  }
+
+  const result = await response.json();
+  return result;
+};
+
+// useRoomDetail - 방 상세 정보 조회 훅
+export const useRoomDetail = (roomId: string | undefined) => {
+  return useQuery({
+    queryKey: ['roomDetail', roomId],
+    queryFn: () => (roomId ? fetchRoomDetailApi(roomId) : Promise.reject('No roomId provided')),
+    enabled: !!roomId,
+    staleTime: 1000 * 60 * 2, // 2분간 캐시 유지
   });
 };
