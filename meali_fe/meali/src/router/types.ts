@@ -34,6 +34,7 @@ export const routes = {
   roomNotices: (roomId: string) => `/room/${roomId}/notices`,
   roomNoticeCreate: (roomId: string) => `/room/${roomId}/notices/create`,
   roomNoticeEdit: (roomId: string, noticeId: string) => `/room/${roomId}/notices/${noticeId}/edit`,
+  roomChat: (roomId: string) => `/room/${roomId}/chat`,
 } as const;
 
 // 경로 타입

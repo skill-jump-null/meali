@@ -60,30 +60,28 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
     <div className={clsx('w-full bg-white', className)}>
       {/* 답글 박스*/}
       {replyInfo && (
-        <div className="border-b border-gray">
-          <div className="flex items-center justify-between gap-2 px-5 py-2">
-            <div className="flex-1 min-w-0">
-              <ReplyBox
-                messageId={replyInfo.messageId}
-                replyToText={replyInfo.replyToText}
-                contentText={replyInfo.contentText}
-              />
-            </div>
-            <div className="flex-shrink-0">
-              <IconButton
-                iconName="XMarkIcon"
-                buttonVariant="ghost"
-                buttonSize="sm"
-                onClick={handleCancelReply}
-                textVariant="caption"
-              />
-            </div>
+        <div className="flex items-center justify-between gap-2 px-5">
+          <div className="flex-1 min-w-0">
+            <ReplyBox
+              messageId={replyInfo.messageId}
+              replyToText={replyInfo.replyToText}
+              contentText={replyInfo.contentText}
+            />
+          </div>
+          <div className="flex-shrink-0">
+            <IconButton
+              iconName="XMarkIcon"
+              buttonVariant="ghost"
+              buttonSize="sm"
+              onClick={handleCancelReply}
+              textVariant="caption"
+            />
           </div>
         </div>
       )}
 
       {/* 메인 입력 영역 */}
-      <div className="p-4">
+      <div className="px-4 py-3">
         {/* 입력창과 버튼 */}
         <div className="flex items-end gap-3">
           {/* 메시지 입력창 */}
@@ -96,12 +94,7 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
                 onKeyDown: handleKeyDown,
                 rows: 2,
                 disabled,
-                className: 'resize-none min-h-[60px] max-h-[150px] overflow-y-auto',
-                style: {
-                  height: 'auto',
-                  minHeight: '60px',
-                  maxHeight: '150px',
-                },
+                className: 'resize-none min-h-[80px] max-h-[150px] overflow-y-auto',
               }}
             />
           </div>
