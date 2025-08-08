@@ -17,8 +17,6 @@
 
 ## 🚀 역할별 기능
 
-
-
 #### 🧑‍🏫 멘토 (대학생)
 - **멘토링 방 관리**: 멘티들과의 학습 공간 운영
 - **실시간 화상회의**: WebRTC 기반 비대면 수업 진행
@@ -174,6 +172,10 @@ S13P11A407/
     └── 주홍대/
 ```
 
+## 🏗️ 시스템 아키텍처
+
+![시스템 아키텍처](./meali_asset/아키텍처.png)
+
 ## ⚡ 시작하기
 
 ### 사전 요구사항
@@ -260,3 +262,6 @@ cd meali_websocket/chat-service
 > 
 > #### 팀 Notion
 > https://www.notion.so/NULL-A407-22a021b19b2b8064bdccfa842274448a
+>
+> #### 팀 Figma
+> https://www.figma.com/design/V8BQWniAAVrapeZ5VEAMdn/%EB%A9%94%EC%95%84%EB%A6%AC?node-id=284-8647&t=r97Y5riCDoQ1oqlH-1
