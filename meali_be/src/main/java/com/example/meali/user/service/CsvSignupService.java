@@ -339,13 +339,6 @@ public class CsvSignupService {
     private boolean processMentorRow(CsvRowDto dto, int rowNum,
                                      List<CsvUploadResultResponse.CreatedUserInfo> createdUsers,
                                      List<CsvUploadResultResponse.FailedRowInfo> failedRows) {
-        // 유효성 검사
-        if (!dto.isValid()) {
-            failedRows.add(new CsvUploadResultResponse.FailedRowInfo(
-                    rowNum, dto.getEmail(), "필수 필드 누락"
-            ));
-            return false;
-        }
 
         // 이메일 중복 체크
         if (userRepository.existsByEmail(dto.getEmail())) {
