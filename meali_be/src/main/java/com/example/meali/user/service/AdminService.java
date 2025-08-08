@@ -8,11 +8,9 @@ import com.example.meali.room.entity.RoomMemberId;
 import com.example.meali.room.repository.RoomMemberRepository;
 import com.example.meali.room.repository.RoomRepository;
 import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
-import com.example.meali.user.dto.request.admin.AdminRoomMemberRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomManageRequest;
 import com.example.meali.user.dto.response.admin.AdminRoomCreateResponse;
 import com.example.meali.user.dto.response.admin.AdminRoomListResponse;
-import com.example.meali.user.dto.response.admin.AdminRoomMemberResponse;
 import com.example.meali.user.dto.response.admin.AdminRoomManageResponse;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.repository.UserRepository;
@@ -172,83 +170,32 @@ public class AdminService {
      * @return 방 관리 결과 응답
      */
     @Transactional
-    public AdminRoomManageResponse manageRoom(String roomId, AdminRoomManageRequest request) {
-        log.info("방 통합 관리 시작: roomId={}, hasExpiredAtUpdate={}, addCount={}, removeCount={}",
-                roomId, request.hasExpiredAtUpdate(), 
-                request.hasMemberAddition() ? request.getAddMenteeIds().size() : 0,
-                request.hasMemberRemoval() ? request.getRemoveMenteeIds().size() : 0);
+    public AdminRoomManageResponse updateRoom(String roomId, AdminRoomManageRequest request) {
+        log.info("방 통합 관리 시작: roomId={}, expiredAt={}, addCount={}, removeCount={}",
+                roomId, request.getExpiredAt(), request.getAddMenteeIds().size(), request.getRemoveMenteeIds().size());
 
-        // 1. 최소 하나의 작업이 포함되어야 함
-        if (!request.hasAnyOperation()) {
-            throw new CustomException(ErrorCode.USER_002); // 잘못된 입력값
-        }
-
-        // 2. 방 존재 확인
+        // 1. 방 존재 확인
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_001));
 
-        // 3. 만료일 수정 처리
-        Room updatedRoom = room;
-        if (request.hasExpiredAtUpdate()) {
-            updatedRoom = updateRoomExpiredAt(room, request.getExpiredAt());
-            log.info("방 만료일 수정 완료: roomId={}, newExpiredAt={}", roomId, request.getExpiredAt());
-        }
+        // 2. 멤버 관리 처리 (삭제 → 추가 순서)
+        List<User> removedMembers = removeRoomMembers(roomId, request.getRemoveMenteeIds());
+        List<User> addedMembers = addRoomMembersInternal(roomId, request.getAddMenteeIds());
 
-        // 4. 멤버 삭제 처리 (추가보다 먼저 수행)
-        List<User> removedMembers = new ArrayList<>();
-        if (request.hasMemberRemoval()) {
-            removedMembers = removeRoomMembers(roomId, request.getRemoveMenteeIds());
-            log.info("방 멤버 삭제 완료: roomId={}, removedCount={}", roomId, removedMembers.size());
-        }
+        // 3. 방 정보 업데이트 (받은 값 그대로 적용)
+        int newParticipantCount = roomMemberRepository.findAllByRoomId(roomId).size();
+        room.updateRoomInfo(request.getExpiredAt(), newParticipantCount);
 
-        // 5. 멤버 추가 처리
-        List<User> addedMembers = new ArrayList<>();
-        if (request.hasMemberAddition()) {
-            addedMembers = addRoomMembersInternal(roomId, request.getAddMenteeIds());
-            log.info("방 멤버 추가 완료: roomId={}, addedCount={}", roomId, addedMembers.size());
-        }
-
-        // 6. 방 참여자 수 업데이트 (멤버 변경이 있는 경우만)
-        if (!removedMembers.isEmpty() || !addedMembers.isEmpty()) {
-            int newParticipantCount = roomMemberRepository.findAllByRoomId(roomId).size();
-            updatedRoom = Room.builder()
-                    .id(updatedRoom.getId())
-                    .title(updatedRoom.getTitle())
-                    .participantCount(newParticipantCount)
-                    .createdAt(updatedRoom.getCreatedAt())
-                    .expiredAt(updatedRoom.getExpiredAt())
-                    .members(updatedRoom.getMembers())
-                    .build();
-            updatedRoom = roomRepository.save(updatedRoom);
-            log.info("방 참여자 수 업데이트 완료: roomId={}, newCount={}", roomId, newParticipantCount);
-        }
-
-        // 7. 현재 방 멤버 목록 조회
+        // 4. 변경사항 저장 및 응답 생성
+        Room savedRoom = roomRepository.save(room);
         List<User> currentMembers = roomRepository.findRoomMembers(roomId);
 
-        log.info("방 통합 관리 완료: roomId={}, totalMembers={}", roomId, currentMembers.size());
+        log.info("방 통합 관리 완료: roomId={}, totalMembers={}, addedCount={}, removedCount={}", 
+                roomId, currentMembers.size(), addedMembers.size(), removedMembers.size());
 
-        // 8. 응답 생성
-        return AdminRoomManageResponse.of(updatedRoom, currentMembers, addedMembers, removedMembers);
+        return AdminRoomManageResponse.of(savedRoom, currentMembers, addedMembers, removedMembers);
     }
 
-    /**
-     * 방 만료일 업데이트 헬퍼 메서드
-     * @param room 기존 방 정보
-     * @param newExpiredAt 새로운 만료일
-     * @return 업데이트된 방 정보
-     */
-    private Room updateRoomExpiredAt(Room room, LocalDateTime newExpiredAt) {
-        Room updatedRoom = Room.builder()
-                .id(room.getId())
-                .title(room.getTitle())
-                .participantCount(room.getParticipantCount())
-                .createdAt(room.getCreatedAt())
-                .expiredAt(newExpiredAt)
-                .members(room.getMembers())
-                .build();
-        return roomRepository.save(updatedRoom);
-    }
 
     /**
      * 방에서 여러 멤버 삭제 헬퍼 메서드
