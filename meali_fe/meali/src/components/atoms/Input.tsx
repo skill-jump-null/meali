@@ -30,16 +30,25 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       ...props
     },
     ref,
-  ) => (
-    <input
-      ref={ref}
-      type={type}
-      className={clsx(baseStyles, variantStyles[inputVariant], className)}
-      {...props}
-      placeholder={inputPlaceholder}
-      autoComplete={type === 'password' ? 'current-password' : type === 'email' ? 'email' : 'off'}
-    />
-  ),
+  ) => {
+    const isDisabled = props.disabled;
+
+    return (
+      <input
+        ref={ref}
+        type={type}
+        className={clsx(
+          baseStyles,
+          variantStyles[inputVariant],
+          isDisabled && 'bg-gray text-text-primary cursor-not-allowed focus:ring-0 opacity-100',
+          className,
+        )}
+        {...props}
+        placeholder={inputPlaceholder}
+        autoComplete={type === 'password' ? 'current-password' : type === 'email' ? 'email' : 'off'}
+      />
+    );
+  },
 );
 
 Input.displayName = 'Input';

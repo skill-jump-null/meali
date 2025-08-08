@@ -20,6 +20,9 @@ export const routes = {
   // Dashboard 경로 - JWT 토큰에서 사용자 정보 추출
   dashboard: '/dashboard',
 
+  // 마이페이지 경로
+  myPage: '/mypage',
+
   // 관리자 경로
   admin: {
     rooms: '/admin/rooms',
