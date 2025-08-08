@@ -215,7 +215,7 @@ pipeline {
                                 echo "Starting new WebSocket container..."
                                 docker run -d \\
                                     --name ${WS_APP_NAME}_1 \\
-                                    --env-file ~/app/meali_websocket/.env.prod \\
+                                    --env-file .env.prod \\
                                     --network host \\
                                     --restart unless-stopped \\
                                     ${WS_APP_NAME}:latest
