@@ -71,7 +71,7 @@ pipeline {
                             export JAVA_HOME=/usr/lib/jvm/java-21-oracle
                             export PATH=$JAVA_HOME/bin:$PATH
                             chmod +x ./gradlew
-                            ./gradlew clean build -x test
+                            ./gradlew clean build -x test --no-daemon
                             ls -la build/libs/
                         '''
                     }
