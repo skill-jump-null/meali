@@ -12,6 +12,7 @@ export interface SignupFormProps {
   className?: string;
   onCancel?: () => void;
   isLoading?: boolean;
+  initialRole?: 'MENTOR' | 'MENTEE';
 }
 
 const SignupForm: React.FC<SignupFormProps> = ({
@@ -19,9 +20,10 @@ const SignupForm: React.FC<SignupFormProps> = ({
   className,
   onCancel,
   isLoading = false,
+  initialRole = 'MENTEE',
 }) => {
   const [userFormData, setUserFormData] = useState<UserFormData>({
-    role: 'MENTEE',
+    role: initialRole,
     name: '',
     phone: '',
     gender: 'M',

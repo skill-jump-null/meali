@@ -23,7 +23,7 @@ const RoomLayout: React.FC<RoomLayoutProps> = ({ userRole, children, className =
 
         {/* 메인 컨텐츠 영역 */}
         <div className="min-h-[calc(100vh-80px)]">
-          <div className="bg-white rounded-xl shadow-lg p-6 mx-4 min-h-[650px]">{children}</div>
+          <div className="bg-white rounded-xl shadow-lg p-6 mx-4 min-h-[670px]">{children}</div>
         </div>
       </div>
     </div>

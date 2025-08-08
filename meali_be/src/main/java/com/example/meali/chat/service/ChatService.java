@@ -5,7 +5,6 @@ import com.example.meali.chat.dto.request.SendChatMessageRequest;
 import com.example.meali.chat.dto.response.*;
 import com.example.meali.chat.entity.ChatReadStatus;
 import com.example.meali.chat.entity.ChattingMessage;
-import com.example.meali.chat.handler.ChatWebSocketHandler;
 import com.example.meali.chat.repository.ChatReadStatusRepository;
 import com.example.meali.chat.repository.ChattingMessageRepository;
 import com.example.meali.common.dto.PageRequestDto;
@@ -17,8 +16,6 @@ import com.example.meali.user.entity.User;
 import com.example.meali.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -43,13 +40,6 @@ public class ChatService {
     private final ChatReadStatusRepository chatReadStatusRepository;
     private final RoomValidator roomValidator;
     private final UserService userService;
-    @Lazy
-    private ChatWebSocketHandler chatWebSocketHandler; // 순환 참조 방지를 위해 @Lazy 주입 필요
-
-    @Autowired
-    public void setChatWebSocketHandler(@Lazy ChatWebSocketHandler chatWebSocketHandler) {
-        this.chatWebSocketHandler = chatWebSocketHandler;
-    }
 
     public ChatMessageResponse sendMessage(String roomId, String userId, SendChatMessageRequest request) {
         validateMessageContent(request.getContent());
@@ -64,20 +54,20 @@ public class ChatService {
                 .roomId(roomId)
                 .userId(userId)
                 .content(request.getContent())
-                .chattingId(request.getOriginMessageId())
+                .chattingId(StringUtils.hasText(request.getOriginMessageId()) ? request.getOriginMessageId() : null)
                 .build();
 
         ChattingMessage savedMessage = chattingMessageRepository.save(message);
 
         UserInfo userInfo = getUserInfo(userId);
-        ChatMessageResponse response = ChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage());
-
-        // WebSocket 브로드캐스팅 추가
-        if (chatWebSocketHandler != null) {
-            chatWebSocketHandler.broadcastChatMessage(roomId, response, userId);
+        String originMessageContent = null;
+        if(StringUtils.hasText(message.getChattingId())) {
+            ChattingMessage originMessage = chattingMessageRepository.findById(message.getChattingId())
+                    .orElseThrow(() -> new CustomException(ErrorCode.CHAT_001));
+            originMessageContent = originMessage.getContent();
         }
 
-        return response;
+        return ChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage(), originMessageContent);
     }
 
     @Transactional(readOnly = true)
@@ -126,7 +116,13 @@ public class ChatService {
         List<ChatMessageResponse> messageResponses = messages.stream()
                 .map(message -> {
                     UserInfo userInfo = getUserInfo(message.getUserId());
-                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
+                    String originMessageContent = null;
+                    if(StringUtils.hasText(message.getChattingId())) {
+                        ChattingMessage originMessage = chattingMessageRepository.findById(message.getChattingId())
+                                .orElseThrow(() -> new CustomException(ErrorCode.CHAT_001));
+                        originMessageContent = originMessage.getContent();
+                    }
+                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage(), originMessageContent);
                 })
                 .toList();
 
@@ -149,7 +145,13 @@ public class ChatService {
         List<ChatMessageResponse> messageResponses = messagePage.getContent().stream()
                 .map(message -> {
                     UserInfo userInfo = getUserInfo(message.getUserId());
-                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
+                    String originMessageContent = null;
+                    if(StringUtils.hasText(message.getChattingId())) {
+                        ChattingMessage originMessage = chattingMessageRepository.findById(message.getChattingId())
+                                .orElseThrow(() -> new CustomException(ErrorCode.CHAT_001));
+                        originMessageContent = originMessage.getContent();
+                    }
+                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage(), originMessageContent);
                 })
                 .toList();
 
@@ -186,7 +188,13 @@ public class ChatService {
         List<ChatMessageResponse> messageResponses = messages.stream()
                 .map(message -> {
                     UserInfo userInfo = getUserInfo(message.getUserId());
-                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
+                    String originMessageContent = null;
+                    if(StringUtils.hasText(message.getChattingId())) {
+                        ChattingMessage originMessage = chattingMessageRepository.findById(message.getChattingId())
+                                .orElseThrow(() -> new CustomException(ErrorCode.CHAT_001));
+                        originMessageContent = originMessage.getContent();
+                    }
+                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage(), originMessageContent);
                 })
                 .toList();
 

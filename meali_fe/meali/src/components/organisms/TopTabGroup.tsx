@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import Tab from '../atoms/Tab';
 import useAppNavigate from '@/router/hooks';
 import { useLocation, useParams } from 'react-router-dom';
+import { useLogout } from '@/api/auth';
 
 export type UserRole = 'admin' | 'member';
 
@@ -35,6 +36,9 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
   const navigate = useAppNavigate();
   const location = useLocation();
   const params = useParams<{ from?: string }>();
+
+  // 로그아웃 mutation
+  const logoutMutation = useLogout();
 
   // 현재 경로를 기반으로 활성 탭 결정
   const getActiveTabFromPath = (pathname: string): string => {
@@ -80,18 +84,20 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
       case 'mentees':
         navigate.admin.goToMentees();
         break;
+      case 'notice':
+        navigate.goToNotices();
+        break;
       case 'AIproblem':
-        // 임시로 console.log로 대체
         console.log('AI 문제 페이지로 이동');
         break;
       case 'chat':
-        console.log('채팅 페이지로 이동');
+        navigate.goToChat();
         break;
       case 'studyroom':
         console.log('공부방 페이지로 이동');
         break;
       case 'logout':
-        navigate.logout();
+        logoutMutation.mutate();
         break;
       default:
         break;

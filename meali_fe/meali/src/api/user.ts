@@ -65,7 +65,7 @@ export interface ProfileResponse {
 export const fetchProfileApi = async (): Promise<ProfileResponse> => {
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.USER.PROFILE), {
     method: 'GET',
-    headers: createAuthHeaders(),
+    headers: API_CONFIG.HEADERS,
     credentials: 'include',
   });
 
@@ -158,17 +158,33 @@ export const searchUsersApi = async (params: SearchUsersRequest): Promise<Search
     size: params.size.toString(),
   });
 
-  const response = await fetch(createApiUrl(`/admin/users/search?${queryParams}`), {
-    method: 'GET',
-    // headers: createAuthHeaders(),
-    credentials: 'include',
-  });
+  const response = await fetch(
+    createApiUrl(`${API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS}?${queryParams}`),
+    {
+      method: 'GET',
+      headers: API_CONFIG.HEADERS,
+      credentials: 'include', // 쿠키 기반 인증 사용
+    },
+  );
 
   if (!response.ok) {
-    throw new Error(`사용자 검색 실패: ${response.status} ${response.statusText}`);
+    // 응답이 실패한 경우, 응답 내용을 텍스트로 읽어 자세한 오류 정보 제공
+    const errorText = await response.text();
+    throw new Error(`사용자 검색 실패: ${response.status} ${response.statusText} - ${errorText}`);
   }
 
-  return response.json();
+  // 응답의 Content-Type 확인
+  const contentType = response.headers.get('content-type');
+  if (contentType && contentType.indexOf('application/json') !== -1) {
+    // JSON 응답인 경우에만 JSON으로 파싱
+    return response.json();
+  } else {
+    // JSON이 아닌 응답을 받은 경우
+    const responseText = await response.text();
+    throw new Error(
+      `예상치 못한 응답 형식: ${contentType || 'none'} - ${responseText.substring(0, 200)}...`,
+    );
+  }
 };
 
 // 멘토 검색 전용 함수

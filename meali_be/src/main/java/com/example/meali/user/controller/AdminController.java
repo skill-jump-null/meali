@@ -53,8 +53,8 @@ public class AdminController {
     public ResponseEntity<ApiResponse<AuthResponse>> createUser(@Valid @RequestBody SignUpRequest request) {
         log.info("회원가입 요청: email={}, role={}", request.getEmail(),request.getRole());
 
-        AuthResponse response = authService.signUp(request);
-        log.info("회원가입 성공: userId={}, role={}",response.getUser().getUserId(),response.getUser().getRole());
+        authService.signUp(request);
+        log.info("회원가입 성공: email={}, role={}",request.getEmail(), request.getRole());
 
         String message = switch (request.getRole().toUpperCase()){
             case "MENTEE" -> "멘티 회원가입 완료";
@@ -63,9 +63,7 @@ public class AdminController {
             default -> "회원가입 완료";
         };
 
-        return ResponseEntity.ok(
-                ApiResponse.success(message, response)
-        );
+        return ResponseEntity.ok(ApiResponse.success(message, null));
     }
 
     // CSV 파일 기반 일괄 회원가입 API
@@ -111,8 +109,8 @@ public class AdminController {
     @Operation(summary = "사용자 검색", description = "이름 또는 이메일로 사용자를 검색합니다.")
     @GetMapping("users/search")
     public ResponseEntity<ApiResponse<AdminUserSearchResponse>> searchUsers(
-            @Parameter(description = "검색어 (이름 또는 이메일)") @Valid @RequestParam String query,
-            @Parameter(description = "검색 타입 (name/email)") @RequestParam String type,
+            @Parameter(description = "검색어 (이름 또는 이메일)") @Valid @RequestParam(required = false) String query,
+            @Parameter(description = "검색 타입 (name/email)") @RequestParam(required = false) String type,
             @Parameter(description = "사용자 역할 (MENTOR/MENTEE/ALL)") @RequestParam String role,
             @Parameter(description = "페이지 번호 (1부터 시작)") @RequestParam int page,
             @Parameter(description = "페이지 크기") @RequestParam int size) {

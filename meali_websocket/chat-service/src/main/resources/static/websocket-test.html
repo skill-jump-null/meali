@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Chat Test</title>
+    <meta charset="UTF-8">
+</head>
+<body>
+<h1>WebSocket Chat Test</h1>
+
+<div>
+    <label>사용자 ID: <input type="text" id="userId" value="user1"></label>
+    <button onclick="connect()">연결</button>
+    <button onclick="disconnect()">해제</button>
+</div>
+
+<div>
+    <label>방 ID: <input type="text" id="roomId" value="c7200b1a-fe70-46b3-bd64-0abae47734a6"></label>
+    <button onclick="subscribeRoom()">방 구독</button>
+    <button onclick="unsubscribeRoom()">구독 해제</button>
+</div>
+
+<div>
+    <label>메시지: <input type="text" id="message" value="안녕하세요!"></label>
+    <button onclick="sendMessage()">전송</button>
+</div>
+
+<div>
+    <h3>로그:</h3>
+    <div id="log" style="border:1px solid #ccc; height:300px; overflow-y:scroll; padding:10px;"></div>
+</div>
+
+<script>
+    let ws = null;
+    let currentUserId = null;
+    let currentRoomId = null;
+
+    function connect() {
+        const userId = document.getElementById('userId').value;
+        if (!userId) return;
+
+        currentUserId = userId;
+        ws = new WebSocket(`ws://localhost:8081/ws/user/${userId}`);
+
+        ws.onopen = () => log('연결됨');
+        ws.onmessage = (event) => log('수신: ' + event.data);
+        ws.onclose = () => log('연결 해제됨');
+        ws.onerror = (error) => log('에러: ' + error);
+    }
+
+    function disconnect() {
+        if (ws) ws.close();
+    }
+
+    function subscribeRoom() {
+        const roomId = document.getElementById('roomId').value;
+        if (!ws || !roomId) return;
+
+        currentRoomId = roomId;
+        const message = {
+            type: "SUBSCRIBE_ROOM",
+            roomId: roomId
+        };
+        ws.send(JSON.stringify(message));
+    }
+
+    function unsubscribeRoom() {
+        if (!ws || !currentRoomId) return;
+
+        const message = {
+            type: "UNSUBSCRIBE_ROOM",
+            roomId: currentRoomId
+        };
+        ws.send(JSON.stringify(message));
+    }
+
+    function sendMessage() {
+        const content = document.getElementById('message').value;
+        if (!ws || !currentRoomId || !content) return;
+
+        const message = {
+            type: "SEND_MESSAGE",
+            roomId: currentRoomId,
+            data: {
+                content: content,
+                originMessageId: null
+            }
+        };
+        ws.send(JSON.stringify(message));
+    }
+
+    function log(message) {
+        const logDiv = document.getElementById('log');
+        logDiv.innerHTML += new Date().toLocaleTimeString() + ': ' + message + '<br>';
+        logDiv.scrollTop = logDiv.scrollHeight;
+    }
+</script>
+</body>
+</html>

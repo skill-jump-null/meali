@@ -1,51 +1,112 @@
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import AdminLayout from '@/components/templates/AdminLayout';
-import RoomForm, { RoomFormData } from '@/components/organisms/RoomForm';
-import { useAppNavigate } from '@/router/hooks';
-import { useCreateRoom, convertRoomFormToApiFormat } from '@/api/room';
+import RoomForm from '@/components/organisms/RoomForm';
+import {
+  RoomFormData,
+  useCreateRoom,
+  useRoomDetail,
+  convertRoomFormToApiFormat,
+  SelectedUser,
+} from '@/api/room';
 
 const AdminCreateRoomPage: React.FC = () => {
-  const { admin } = useAppNavigate();
-  const { createRoom } = useCreateRoom();
-  const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
+  const { roomId } = useParams<{ roomId?: string }>();
+  const queryClient = useQueryClient();
+  const { createRoom, isLoading } = useCreateRoom();
 
-  const handleRoomCreate = async (formData: RoomFormData) => {
-    try {
-      setIsLoading(true);
+  // 편집 모드 여부 판단
+  const isEditMode = !!roomId;
+  const mode = isEditMode ? 'edit' : 'create';
 
-      // 방 제목 입력 받기 (임시로 프롬프트 사용, 추후 폼에 추가 가능)
-      const title = prompt('방 제목을 입력해주세요:', '새로운 방') || '새로운 방';
+  // 방 상세 정보 조회 (편집 모드일 때만)
+  const { data: roomDetail, isLoading: isLoadingDetail } = useRoomDetail(roomId);
 
-      // 폼 데이터를 API 요청 형식으로 변환
-      const apiData = convertRoomFormToApiFormat(formData, title);
+  // 방 상세 정보를 RoomForm initialData 형식으로 변환
+  const initialFormData = useMemo(() => {
+    if (!isEditMode || !roomDetail?.data?.roomInfo) return undefined;
 
-      console.log('방 생성 API 요청 데이터:', apiData);
+    const roomInfo = roomDetail.data.roomInfo;
 
-      // API 호출
-      const response = await createRoom(apiData);
+    // 날짜를 YYYY-MM-DD 형식으로 변환
+    const startDate = new Date(roomInfo.createdAt).toISOString().split('T')[0];
+    const endDate = new Date(roomInfo.expiredAt).toISOString().split('T')[0];
 
-      console.log('방 생성 응답:', response);
-      alert('방이 성공적으로 생성되었습니다!');
+    // 멘토 정보 변환
+    const mentorList: SelectedUser[] = roomInfo.mentor
+      ? [
+          {
+            id: roomInfo.mentor.userId,
+            name: roomInfo.mentor.name,
+          },
+        ]
+      : [];
 
-      // 방 목록 페이지로 이동
-      admin.goToRooms();
-    } catch (error: any) {
-      console.error('방 생성 실패:', error);
-      alert(error.message || '방 생성에 실패했습니다.');
-    } finally {
-      setIsLoading(false);
+    // 멘티 정보 변환
+    const menteeList: SelectedUser[] =
+      roomInfo.mentees?.map((mentee) => ({
+        id: mentee.userId,
+        name: mentee.name,
+      })) || [];
+
+    return {
+      startDate,
+      endDate,
+      mentorList,
+      menteeList,
+    };
+  }, [isEditMode, roomDetail]);
+
+  const handleSubmit = (formData: RoomFormData) => {
+    if (isEditMode) {
+      // TODO: 편집 모드 로직 구현 (향후 스마트 API 연동 시 추가)
+      alert('편집 기능은 준비 중입니다.');
+      return;
     }
+
+    // 생성 모드 - 제목 없이 방 생성
+    const createRoomData = convertRoomFormToApiFormat(formData);
+
+    createRoom(createRoomData, {
+      onSuccess: () => {
+        // 방 목록 캐시 무효화하여 최신 데이터 다시 가져오기
+        queryClient.invalidateQueries({ queryKey: ['adminRooms'] });
+        alert('방이 성공적으로 생성되었습니다.');
+        navigate('/admin/rooms');
+      },
+      onError: (error) => {
+        alert(`방 생성 실패: ${error.message}`);
+      },
+    });
   };
 
   const handleCancel = () => {
-    // 방 목록 페이지로 돌아가기
-    admin.goToRooms();
+    navigate('/admin/rooms');
   };
+
+  // 편집 모드에서 데이터 로딩 중일 때
+  if (isEditMode && isLoadingDetail) {
+    return (
+      <AdminLayout userRole="admin">
+        <div className="flex items-center justify-center h-64">
+          <p>방 정보를 불러오는 중...</p>
+        </div>
+      </AdminLayout>
+    );
+  }
 
   return (
     <AdminLayout userRole="admin">
-      <div className="px-4 sm:px-8 md:px-16 py-6">
-        <RoomForm onSubmit={handleRoomCreate} onCancel={handleCancel} isLoading={isLoading} />
+      <div className="max-w-2xl mx-auto p-6">
+        <RoomForm
+          onSubmit={handleSubmit}
+          onCancel={handleCancel}
+          isLoading={isLoading}
+          mode={mode}
+          initialData={initialFormData}
+        />
       </div>
     </AdminLayout>
   );

@@ -1,9 +1,13 @@
 package com.example.meali.notice.service;
 
+import static com.example.meali.common.exception.ErrorCode.AUTH_002;
+import static com.example.meali.common.exception.ErrorCode.NOTICE_002;
+import static com.example.meali.common.exception.ErrorCode.ROOM_001;
+import static com.example.meali.common.exception.ErrorCode.USER_001;
+
 import com.example.meali.common.dto.PageRequestDto;
 import com.example.meali.common.dto.PageResponse;
 import com.example.meali.common.exception.CustomException;
-import com.example.meali.common.exception.ErrorCode;
 import com.example.meali.notice.dto.request.NoticeRequestDto;
 import com.example.meali.notice.dto.response.NoticeInfo;
 import com.example.meali.notice.entity.Notice;
@@ -13,20 +17,17 @@ import com.example.meali.room.service.RoomService;
 import com.example.meali.room.service.RoomValidator;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.service.UserService;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
-import static com.example.meali.common.exception.ErrorCode.*;
+import org.springframework.util.StringUtils;
 
 @Transactional
 @Service
@@ -56,8 +57,10 @@ public class NoticeService {
                 .user(user)
                 .title(dto.getTitle())
                 .content(dto.getContent())
-                .startDate(dto.getStartDate() != null ? LocalDate.parse(dto.getStartDate()) : null)
-                .endDate(dto.getEndDate() != null ? LocalDate.parse(dto.getEndDate()) : null)
+                .startDate(StringUtils.hasText(dto.getStartDate()) ? LocalDate.parse(dto.getStartDate()) : null)
+                .endDate(StringUtils.hasText(dto.getEndDate()) ? LocalDate.parse(dto.getEndDate()) : null)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
                 .file(dto.getFile())
                 .build();
 

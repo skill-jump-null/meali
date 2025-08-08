@@ -8,15 +8,9 @@ import { useDateFormat } from '../hooks/useDateFormat';
 import DashboardLayout from '../components/templates/DashBoradLayout';
 
 const DashboardPage: React.FC = () => {
-  const { isAuthenticated, user } = useAuth();
-  const logout = useLogout();
+  const logoutMutation = useLogout();
   const { goToRoom } = useAppNavigate();
   const { formatToKoreanDate } = useDateFormat();
-
-  // 인증되지 않은 경우 랜딩페이지로 리다이렉트
-  if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
-  }
 
   const { data: profileData, isLoading: profileLoading, error: profileError } = useProfile();
   const { data: roomsData, isLoading: roomsLoading, error: roomsError } = useRooms();
@@ -103,7 +97,7 @@ const DashboardPage: React.FC = () => {
   };
   // 로그아웃
   const handleLogoutClick = () => {
-    logout();
+    logoutMutation.mutate();
   };
   // 방 입장
   const handleEnterRoom = (roomId: string) => {

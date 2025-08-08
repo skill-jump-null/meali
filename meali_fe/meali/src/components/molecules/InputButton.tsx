@@ -10,6 +10,7 @@ export interface InputButtonProps {
   type?: string;
   inputClassName?: string;
   value?: string;
+  checked?: boolean;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   // Button props
   buttonVariant?: 'default' | 'filled';
@@ -31,6 +32,7 @@ const InputButton: React.FC<InputButtonProps> = ({
   type = 'text',
   inputClassName,
   value,
+  checked,
   onChange,
   // Button props
   buttonVariant = 'default',
@@ -50,6 +52,7 @@ const InputButton: React.FC<InputButtonProps> = ({
         type={type}
         className={inputClassName}
         value={value}
+        checked={checked}
         onChange={onChange}
       />
       <Button

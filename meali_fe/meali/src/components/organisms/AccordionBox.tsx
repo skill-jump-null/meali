@@ -29,6 +29,12 @@ export interface AccordionBoxProps {
   defaultExpanded?: boolean;
   className?: string;
   onToggle?: (isExpanded: boolean) => void;
+
+  // 수정 및 삭제 버튼 관련
+  showEditButton?: boolean;
+  onEditClick?: () => void;
+  showDeleteButton?: boolean;
+  onDeleteClick?: () => void;
 }
 
 const AccordionBox: React.FC<AccordionBoxProps> = ({
@@ -55,6 +61,12 @@ const AccordionBox: React.FC<AccordionBoxProps> = ({
   defaultExpanded = false,
   className,
   onToggle,
+
+  // 수정 및 삭제 버튼 관련
+  showEditButton = false,
+  onEditClick,
+  showDeleteButton = false,
+  onDeleteClick,
 }) => {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
@@ -87,6 +99,10 @@ const AccordionBox: React.FC<AccordionBoxProps> = ({
         valueVariant={valueVariant}
         answerVariant={answerVariant}
         descriptionVariant={descriptionVariant}
+        showEditButton={showEditButton}
+        onEditClick={onEditClick}
+        showDeleteButton={showDeleteButton}
+        onDeleteClick={onDeleteClick}
       >
         {children}
       </AccordionContent>

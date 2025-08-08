@@ -10,6 +10,7 @@ export interface SearchMenteeModalProps {
   onSelect?: (selectedUsers: UserData[]) => void;
   onCancel?: () => void;
   isOpen?: boolean;
+  existingMentees?: { id: string; name: string }[]; // 이미 추가된 멘티 목록
 }
 
 const SearchMenteeModal: React.FC<SearchMenteeModalProps> = ({
@@ -17,6 +18,7 @@ const SearchMenteeModal: React.FC<SearchMenteeModalProps> = ({
   onSelect,
   onCancel,
   isOpen = true,
+  existingMentees = [], // 기본값으로 빈 배열
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUsers, setSelectedUsers] = useState<UserData[]>([]);
@@ -57,7 +59,11 @@ const SearchMenteeModal: React.FC<SearchMenteeModalProps> = ({
   };
 
   const handleSubmit = () => {
-    onSelect?.(selectedUsers);
+    // 이미 추가된 멘티를 제외한 새로운 멘티만 필터링
+    const newMentees = selectedUsers.filter(
+      (user) => !existingMentees.some((existing) => existing.id === user.id),
+    );
+    onSelect?.(newMentees);
   };
 
   const handleCancel = () => {
@@ -150,29 +156,36 @@ const SearchMenteeModal: React.FC<SearchMenteeModalProps> = ({
           ) : (
             searchResults.map((user) => {
               const isSelected = selectedUsers.some((u) => u.id === user.id);
+              const isAlreadyAdded = existingMentees.some((existing) => existing.id === user.id);
               return (
                 <div
                   key={user.id}
-                  className={`p-4 border-b border-stroke last:border-b-0 cursor-pointer hover:bg-gray transition-colors ${
-                    isSelected ? 'bg-primary bg-opacity-10' : ''
+                  className={`p-4 border-b border-stroke last:border-b-0 transition-colors ${
+                    isAlreadyAdded
+                      ? 'bg-gray-100 cursor-not-allowed opacity-60'
+                      : `cursor-pointer hover:bg-gray ${isSelected ? 'bg-primary bg-opacity-10' : ''}`
                   }`}
-                  onClick={() => handleUserSelect(user)}
+                  onClick={() => !isAlreadyAdded && handleUserSelect(user)}
                 >
                   <div className="flex items-center justify-between">
-                    <div>
-                      <Text textVariant="body" className="font-medium text-dark">
-                        {user.name}
+                    <div className="flex-1 min-w-0">
+                      <Text textVariant="body" className="font-medium text-dark truncate">
+                        {user.name} {isAlreadyAdded && '(이미 추가됨)'}
                       </Text>
-                      <Text textVariant="caption" className="text-text-secondary">
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0 ml-4">
+                      <Text textVariant="caption" className="text-text-secondary truncate">
                         {user.email}
                       </Text>
-                      {user.school && user.grade && (
-                        <Text textVariant="caption" className="text-text-secondary">
-                          {user.school} - {user.grade}
-                        </Text>
-                      )}
+                      <div className="w-5 h-5 flex items-center justify-center flex-shrink-0 ml-4">
+                        {isSelected && !isAlreadyAdded && (
+                          <Icon iconName="CheckIcon" className="w-5 h-5 text-primary" />
+                        )}
+                        {isAlreadyAdded && (
+                          <Icon iconName="CheckIcon" className="w-5 h-5 text-gray-400" />
+                        )}
+                      </div>
                     </div>
-                    {isSelected && <Icon iconName="CheckIcon" className="w-5 h-5 text-primary" />}
                   </div>
                 </div>
               );
@@ -202,7 +215,7 @@ const SearchMenteeModal: React.FC<SearchMenteeModalProps> = ({
           <Button
             buttonVariant="filled"
             buttonSize="lg"
-            className="flex-1 bg-primary hover:bg-primaryDark text-white"
+            className="flex-1 bg-primary hover:bg-primaryDark text-white whitespace-nowrap"
             onClick={handleSubmit}
             disabled={selectedUsers.length === 0}
           >

@@ -22,8 +22,8 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
       {/* 메인 레이아웃 영역 */}
       <div className="relative">
         {/* 메인 컨텐츠 영역 */}
-        <div className="pl-0 min-h-[calc(100vh-80px)]">
-          <div className="bg-white rounded-xl shadow-lg p-6 mx-4">{children}</div>
+        <div className="min-h-[calc(100vh-80px)]">
+          <div className="bg-white rounded-xl shadow-lg p-6 mx-4 min-h-[650px]">{children}</div>
         </div>
       </div>
     </div>
