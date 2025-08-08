@@ -120,7 +120,7 @@ public class CsvSignupService {
         );
     }
 
-    // CSV 파일 유효성 검사
+    // CSV 파일 유효성 검사 -> 형식 체크해야 함
     public void validateCsvFile(MultipartFile csvFile) {
         if (csvFile == null || csvFile.isEmpty()) {  // 파일 자체가 있는지
             throw new CustomException(ErrorCode.USER_002);
