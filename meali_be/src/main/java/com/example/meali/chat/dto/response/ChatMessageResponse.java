@@ -16,8 +16,9 @@ public class ChatMessageResponse {
     private String content;
     private String createdAt;
     private String originMessageId;
+    private String originMessageContent;
 
-    public static ChatMessageResponse from(ChattingMessage message, String userName, String profileImage){
+    public static ChatMessageResponse from(ChattingMessage message, String userName, String profileImage, String originMessageContent){
         return ChatMessageResponse.builder()
                 .chatMessageId(message.getId())
                 .userId(message.getUserId())
@@ -26,6 +27,7 @@ public class ChatMessageResponse {
                 .content(message.getContent())
                 .createdAt(String.valueOf(message.getCreatedAt()))
                 .originMessageId(message.getChattingId())
+                .originMessageContent(originMessageContent)
                 .build();
     }
 }

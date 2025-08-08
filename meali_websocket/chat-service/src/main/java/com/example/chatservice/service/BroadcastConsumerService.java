@@ -6,8 +6,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
-import org.springframework.web.socket.TextMessage;
-import org.springframework.web.socket.WebSocketSession;
 
 import java.util.Map;
 import java.util.Set;
@@ -31,34 +29,27 @@ public class BroadcastConsumerService {
             // 해당 방을 구독한 사용자들 조회
             Set<String> subscribedUsers = roomSubscriptionService.getUsersInRoom(roomId);
 
-            // 발신자 제외하고 브로드캐스트
-            for (String userId : subscribedUsers) {
-                if (userId.equals(senderId)) continue;
-                WebSocketSession session = globalWebSocketHandler.getUserSession(userId);
-                if (session == null || !session.isOpen()) continue;
-                sendChatMessage(session, broadcastData);
-            }
-
-            log.info("방 {} 브로드캐스트 완료: {} 명에게 전송", roomId, subscribedUsers.size() - 1);
-
-        } catch (Exception e) {
-            log.error("브로드캐스트 처리 실패: {}", e.getMessage());
-        }
-    }
-
-    private void sendChatMessage(WebSocketSession session, Map<String, Object> messageData) {
-        try {
+            // 채팅 메시지 구성
             Map<String, Object> chatMessage = Map.of(
                     "type", "CHAT_MESSAGE",
-                    "data", messageData,
+                    "data", broadcastData,
                     "timestamp", System.currentTimeMillis()
             );
 
-            String messageJson = objectMapper.writeValueAsString(chatMessage);
-            session.sendMessage(new TextMessage(messageJson));
+            // 발신자 제외하고 브로드캐스트
+            int sentCount = 0;
+            for (String userId : subscribedUsers) {
+                if (!userId.equals(senderId)) {
+                    if (globalWebSocketHandler.sendMessageToUser(userId, chatMessage)) {
+                        sentCount++;
+                    }
+                }
+            }
+
+            log.info("방 {} 브로드캐스트 완료: {} 명에게 전송", roomId, sentCount);
 
         } catch (Exception e) {
-            log.error("채팅 메시지 전송 실패: {}", e.getMessage());
+            log.error("브로드캐스트 처리 실패: {}", e.getMessage());
         }
     }
 }

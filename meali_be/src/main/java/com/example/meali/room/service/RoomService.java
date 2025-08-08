@@ -34,6 +34,17 @@ public class RoomService {
     private final RoomValidator roomValidator;
     private final ChatService chatService;
     private final NoticeService noticeService;
+    private final RoomCacheService roomCacheService;
+
+    /**
+     * 사용자의 방 ID 목록 조회 (캐싱용)
+     */
+    public List<String> getUserRoomIds(String userId) {
+        List<RoomMember> roomMembers = roomMemberRepository.findByUserId(userId);
+        return roomMembers.stream()
+                .map(rm -> rm.getRoom().getId())
+                .collect(Collectors.toList());
+    }
 
     @Transactional(readOnly = true)
     public RoomInitResponse getRoomInitData(String roomId, String userId) {
