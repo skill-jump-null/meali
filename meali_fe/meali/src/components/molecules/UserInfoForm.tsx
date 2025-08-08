@@ -6,7 +6,6 @@ import Label from '../atoms/Label';
 export interface UserInfoFormProps {
   formData: UserFormData;
   onFormDataChange: (formData: UserFormData) => void;
-  onAddressSearch?: () => void;
   className?: string;
 }
 
@@ -16,19 +15,11 @@ export interface UserFormData {
   phone: string;
   gender: 'M' | 'F';
   birthDate: string;
-  postCode: string;
-  address: string;
-  detailAddress: string;
   school: string;
   grade: string;
 }
 
-const UserInfoForm: React.FC<UserInfoFormProps> = ({
-  formData,
-  onFormDataChange,
-  onAddressSearch,
-  className,
-}) => {
+const UserInfoForm: React.FC<UserInfoFormProps> = ({ formData, onFormDataChange, className }) => {
   const handleRoleChange = (role: 'MENTOR' | 'MENTEE') => {
     onFormDataChange({ ...formData, role });
   };
@@ -41,12 +32,6 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
     (field: keyof UserFormData) => (e: React.ChangeEvent<HTMLInputElement>) => {
       onFormDataChange({ ...formData, [field]: e.target.value });
     };
-
-  const handleAddressSearchClick = () => {
-    if (onAddressSearch) {
-      onAddressSearch();
-    }
-  };
 
   return (
     <div className={`space-y-6 p-6 ${className || ''}`}>
@@ -142,47 +127,6 @@ const UserInfoForm: React.FC<UserInfoFormProps> = ({
             }}
           />
         </div>
-      </div>
-
-      {/* 주소 */}
-      <div>
-        <Label labelWeight="medium" className="mb-3 block">
-          주소
-        </Label>
-        <div className="flex gap-2 mb-3">
-          <InputField
-            inputPlaceholder="우편번호"
-            inputProps={{
-              value: formData.postCode,
-              onChange: handleInputChange('postCode'),
-            }}
-            className="flex-1"
-          />
-          <Button
-            type="button"
-            buttonVariant="default"
-            buttonSize="md"
-            onClick={handleAddressSearchClick}
-            className="whitespace-nowrap"
-          >
-            주소 검색
-          </Button>
-        </div>
-        <InputField
-          inputPlaceholder="주소"
-          inputProps={{
-            value: formData.address,
-            onChange: handleInputChange('address'),
-          }}
-          className="mb-3"
-        />
-        <InputField
-          inputPlaceholder="상세주소"
-          inputProps={{
-            value: formData.detailAddress,
-            onChange: handleInputChange('detailAddress'),
-          }}
-        />
       </div>
 
       {/* 학교 및 학년 */}

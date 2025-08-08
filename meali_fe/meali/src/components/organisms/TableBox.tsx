@@ -26,11 +26,17 @@ export interface TableBoxProps {
   className?: string;
   roomData?: RoomData[];
   userData?: UserData[];
+  onDeleteMultipleRooms?: (roomIds: string[]) => void; // 다중 방 삭제 핸들러
 }
 
 const baseStyles = 'w-full border-2 border-primary rounded-lg overflow-hidden';
 
-const TableBox: React.FC<TableBoxProps> = ({ className, roomData = [], userData = [] }) => {
+const TableBox: React.FC<TableBoxProps> = ({
+  className,
+  roomData = [],
+  userData = [],
+  onDeleteMultipleRooms,
+}) => {
   const location = useLocation();
   const isRoomPath = location.pathname.includes('/room');
 
@@ -60,10 +66,34 @@ const TableBox: React.FC<TableBoxProps> = ({ className, roomData = [], userData 
     setIsAllSelected(allSelected);
   };
 
+  const handleBulkDelete = () => {
+    if (!isRoomPath || !onDeleteMultipleRooms) return;
+
+    // 선택된 방들의 ID 수집
+    const selectedRoomIds = roomData
+      .filter((_, index) => selectedItems[index])
+      .map((room) => room.roomId);
+
+    if (selectedRoomIds.length === 0) return;
+
+    const message = `선택된 ${selectedRoomIds.length}개의 방을 정말로 삭제하시겠습니까?`;
+    if (confirm(message)) {
+      onDeleteMultipleRooms(selectedRoomIds);
+    }
+  };
+
+  // 선택된 아이템이 있는지 확인
+  const hasSelectedItems = selectedItems.some((item) => item);
+
   return (
     <div className={clsx(baseStyles, className)}>
       <table className="w-full">
-        <TableHeader isAllSelected={isAllSelected} onSelectAll={handleSelectAll} />
+        <TableHeader
+          isAllSelected={isAllSelected}
+          onSelectAll={handleSelectAll}
+          onBulkDelete={handleBulkDelete}
+          hasSelectedItems={hasSelectedItems}
+        />
         {isRoomPath
           ? roomData.map((data, index) => (
               <TableContent

@@ -7,9 +7,16 @@ export interface TableHeaderProps {
   className?: string;
   isAllSelected?: boolean;
   onSelectAll?: () => void;
+  onBulkDelete?: () => void; // 일괄 삭제 핸들러 추가
+  hasSelectedItems?: boolean; // 선택된 아이템이 있는지 표시
 }
 
-const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSelectAll }) => {
+const TableHeader: React.FC<TableHeaderProps> = ({
+  isAllSelected = false,
+  onSelectAll,
+  onBulkDelete,
+  hasSelectedItems = false,
+}) => {
   const location = useLocation();
   const isRoomPath = location.pathname.includes('/room');
 
@@ -28,7 +35,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
       </th>
       <th className="w-2/12">
         <IconText
-          iconName="UserIcon"
+          iconName="UserPlusIcon"
           iconSize="sm"
           textChildren="멘토"
           iconWeight="normal"
@@ -64,8 +71,14 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="삭제"
+          buttonClassName={
+            hasSelectedItems
+              ? 'bg-red-500 text-white hover:bg-red-600'
+              : 'opacity-50 cursor-not-allowed'
+          }
           className="pe-2"
           onChange={onSelectAll}
+          onButtonClick={hasSelectedItems ? onBulkDelete : undefined}
           checked={isAllSelected}
         />
       </th>
@@ -123,8 +136,14 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="삭제"
+          buttonClassName={
+            hasSelectedItems
+              ? 'bg-red-500 text-white hover:bg-red-600'
+              : 'opacity-50 cursor-not-allowed'
+          }
           className="pe-2"
           onChange={onSelectAll}
+          onButtonClick={hasSelectedItems ? onBulkDelete : undefined}
           checked={isAllSelected}
         />
       </th>

@@ -20,6 +20,7 @@ const StudyRoomPage: React.FC = () => {
   const handleLeaveRoom = () => {
     // TODO: 라우팅/정리 로직 연결
     alert('스터디룸을 나갑니다.');
+    window.close();
   };
 
   return (
@@ -31,10 +32,8 @@ const StudyRoomPage: React.FC = () => {
       isMicOn={isMicOn}
       isScreenSharing={isScreenSharing}
     >
-      {/* 여기에 화이트보드/문제 뷰 등 메인 콘텐츠 배치 */}
-      <div className="min-h-[480px] flex items-center justify-center text-text-secondary">
-        메인 수업 화면(화이트보드/문제 뷰)을 배치하세요.
-      </div>
+      {/* 화이트보드/문제 뷰 등 메인 콘텐츠 박으면 됨 */}
+      <div className="text-text-secondary">메인 수업 화면(화이트보드/문제 뷰)을 배치하세요.</div>
     </StudyRoomLayout>
   );
 };

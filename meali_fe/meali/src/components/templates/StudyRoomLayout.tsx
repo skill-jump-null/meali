@@ -32,9 +32,7 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
       </div>
 
       {/* 메인 컨텐츠 영역 */}
-      <div className="flex-1">
-        <div className="bg-white h-full">{children}</div>
-      </div>
+      <div className="flex-1 bg-white h-full flex items-center justify-center">{children}</div>
 
       {/* 하단 컨트롤 버튼 영역 */}
       <div className="flex justify-end p-4">
