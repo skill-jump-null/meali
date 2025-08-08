@@ -128,7 +128,7 @@ public class AuthService {
      * 관리자용 회원가입 처리 (역할별)
      */
     @Transactional
-    public AuthResponse signUp(SignUpRequest request) {
+    public void signUp(SignUpRequest request) {
         log.info("회원가입 시도: email={}, role={}", request.getEmail(), request.getRole());
 
         // 입력값 기본 검증
@@ -182,7 +182,6 @@ public class AuthService {
 
         log.info("회원가입 성공: userId={}, role={}", savedUser.getId(), savedUser.getRole());
 
-        return new AuthResponse(createUserBasicInfo(savedUser));
     }
 
     /**
