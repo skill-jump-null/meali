@@ -260,3 +260,6 @@ cd meali_websocket/chat-service
 > 
 > #### 팀 Notion
 > https://www.notion.so/NULL-A407-22a021b19b2b8064bdccfa842274448a
+>
+> #### 팀 Figma
+> https://www.figma.com/design/V8BQWniAAVrapeZ5VEAMdn/%EB%A9%94%EC%95%84%EB%A6%AC?node-id=284-8647&t=r97Y5riCDoQ1oqlH-1
