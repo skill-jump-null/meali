@@ -240,7 +240,7 @@ pipeline {
 
                                 for i in {1..12}; do
                                     echo "Backend health check attempt $i/12..."
-                                    if curl -f http://localhost:8080/actuator/health 2>/dev/null; then
+                                    if docker exec meali_be_app_1 curl -f http://localhost:8080/actuator/health 2>/dev/null; then
                                         echo "✅ Backend health check passed!"
                                         exit 0
                                     fi
@@ -249,7 +249,7 @@ pipeline {
                                 done
 
                                 echo "❌ Backend health check failed"
-                                docker logs --tail 20 ${BE_APP_NAME}_1
+                                docker logs --tail 20 meali_be_app_1
                                 exit 1
                             '''
                         }
@@ -265,11 +265,8 @@ pipeline {
 
                                 for i in {1..12}; do
                                     echo "WebSocket health check attempt $i/12..."
-                                    if curl -f http://localhost:8082/actuator/health 2>/dev/null; then
+                                    if docker exec meali_websocket_app_1 curl -f http://localhost:8082/ 2>/dev/null; then
                                         echo "✅ WebSocket health check passed!"
-                                        exit 0
-                                    elif curl -s http://localhost:8082/ 2>/dev/null; then
-                                        echo "✅ WebSocket is responding!"
                                         exit 0
                                     fi
                                     echo "Retrying in 10 seconds..."
@@ -277,7 +274,7 @@ pipeline {
                                 done
 
                                 echo "❌ WebSocket health check failed"
-                                docker logs --tail 20 ${WS_APP_NAME}_1
+                                docker logs --tail 20 meali_websocket_app_1
                                 exit 1
                             '''
                         }
