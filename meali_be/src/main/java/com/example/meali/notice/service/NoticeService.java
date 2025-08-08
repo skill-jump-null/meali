@@ -27,6 +27,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Transactional
 @Service
@@ -56,8 +57,8 @@ public class NoticeService {
                 .user(user)
                 .title(dto.getTitle())
                 .content(dto.getContent())
-                .startDate(dto.getStartDate() != null ? LocalDate.parse(dto.getStartDate()) : null)
-                .endDate(dto.getEndDate() != null ? LocalDate.parse(dto.getEndDate()) : null)
+                .startDate(StringUtils.hasText(dto.getStartDate()) ? LocalDate.parse(dto.getStartDate()) : null)
+                .endDate(StringUtils.hasText(dto.getEndDate()) ? LocalDate.parse(dto.getEndDate()) : null)
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .file(dto.getFile())

@@ -9,6 +9,7 @@ export interface ProfileBoxProps {
   avatarSrc?: string;
   avatarSize?: AvatarSize;
   nameText: string;
+  nameTextVariant?: TextVariant;
   emailText?: string;
   layout?: 'horizontal' | 'vertical'; // 레이아웃 옵션 추가
   className?: string;
@@ -22,6 +23,7 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
   avatarSrc,
   avatarSize = 'md',
   nameText,
+  nameTextVariant = 'title',
   emailText,
   layout = 'horizontal', // 기본값은 horizontal (기존 동작)
   className,
@@ -38,7 +40,7 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
           avatarSize={avatarSize}
         />
         <div className="flex flex-col items-center gap-[5px]">
-          <Text textVariant="title">{nameText}</Text>
+          <Text textVariant={nameTextVariant}>{nameText}</Text>
           {emailText && <Text textVariant="body">{emailText}</Text>}
         </div>
       </div>
@@ -55,23 +57,22 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
           avatarSrc={avatarSrc}
           avatarSize={avatarSize}
         />
-        <div className="flex flex-col gap-[5px]">
-          <Text textVariant="title">{nameText}</Text>
+        <div className="flex flex-col gap-[5px] justify-center">
+          <Text textVariant={nameTextVariant}>{nameText}</Text>
           <Text textVariant="caption">{emailText}</Text>
         </div>
       </div>
     );
   }
   return (
-    <div className="gap-[10px]">
+    <div className="flex items-center gap-[10px]">
       <Avatar
         avatarName={avatarName}
         avatarAlt={avatarAlt}
         avatarSrc={avatarSrc}
         avatarSize={avatarSize}
-        className="mb-2"
       />
-      <Text textVariant="title">{nameText}</Text>
+      <Text textVariant={nameTextVariant}>{nameText}</Text>
     </div>
   );
 };

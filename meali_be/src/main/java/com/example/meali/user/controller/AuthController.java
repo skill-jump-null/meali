@@ -82,7 +82,9 @@ public class AuthController {
 
         String userId = jwtTokenProvider.getUserIdFromToken(token);
         log.info("로그아웃 요청: userId={}", userId);
-        authService.signOut(userId);
+        
+        // AuthService에 userId와 accessToken 모두 전달
+        authService.signOut(userId, token);
         log.info("로그아웃 성공: userId={}", userId);
 
         // 쿠키 제거

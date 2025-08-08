@@ -54,15 +54,20 @@ public class ChatService {
                 .roomId(roomId)
                 .userId(userId)
                 .content(request.getContent())
-                .chattingId(request.getOriginMessageId())
+                .chattingId(StringUtils.hasText(request.getOriginMessageId()) ? request.getOriginMessageId() : null)
                 .build();
 
         ChattingMessage savedMessage = chattingMessageRepository.save(message);
 
         UserInfo userInfo = getUserInfo(userId);
-        ChatMessageResponse response = ChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage());
+        String originMessageContent = null;
+        if(StringUtils.hasText(message.getChattingId())) {
+            ChattingMessage originMessage = chattingMessageRepository.findById(message.getChattingId())
+                    .orElseThrow(() -> new CustomException(ErrorCode.CHAT_001));
+            originMessageContent = originMessage.getContent();
+        }
 
-        return response;
+        return ChatMessageResponse.from(savedMessage, userInfo.getName(), userInfo.getProfileImage(), originMessageContent);
     }
 
     @Transactional(readOnly = true)
@@ -111,7 +116,13 @@ public class ChatService {
         List<ChatMessageResponse> messageResponses = messages.stream()
                 .map(message -> {
                     UserInfo userInfo = getUserInfo(message.getUserId());
-                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
+                    String originMessageContent = null;
+                    if(StringUtils.hasText(message.getChattingId())) {
+                        ChattingMessage originMessage = chattingMessageRepository.findById(message.getChattingId())
+                                .orElseThrow(() -> new CustomException(ErrorCode.CHAT_001));
+                        originMessageContent = originMessage.getContent();
+                    }
+                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage(), originMessageContent);
                 })
                 .toList();
 
@@ -134,7 +145,13 @@ public class ChatService {
         List<ChatMessageResponse> messageResponses = messagePage.getContent().stream()
                 .map(message -> {
                     UserInfo userInfo = getUserInfo(message.getUserId());
-                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
+                    String originMessageContent = null;
+                    if(StringUtils.hasText(message.getChattingId())) {
+                        ChattingMessage originMessage = chattingMessageRepository.findById(message.getChattingId())
+                                .orElseThrow(() -> new CustomException(ErrorCode.CHAT_001));
+                        originMessageContent = originMessage.getContent();
+                    }
+                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage(), originMessageContent);
                 })
                 .toList();
 
@@ -171,7 +188,13 @@ public class ChatService {
         List<ChatMessageResponse> messageResponses = messages.stream()
                 .map(message -> {
                     UserInfo userInfo = getUserInfo(message.getUserId());
-                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage());
+                    String originMessageContent = null;
+                    if(StringUtils.hasText(message.getChattingId())) {
+                        ChattingMessage originMessage = chattingMessageRepository.findById(message.getChattingId())
+                                .orElseThrow(() -> new CustomException(ErrorCode.CHAT_001));
+                        originMessageContent = originMessage.getContent();
+                    }
+                    return ChatMessageResponse.from(message, userInfo.getName(), userInfo.getProfileImage(), originMessageContent);
                 })
                 .toList();
 

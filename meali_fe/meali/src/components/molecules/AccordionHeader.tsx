@@ -30,8 +30,8 @@ const AccordionHeader: React.FC<AccordionHeaderProps> = ({
   return (
     <div
       className={clsx(
-        'flex items-center justify-between p-5 cursor-pointer hover:bg-gray-50 transition-colors',
-        isExpanded ? 'border border-b-0' : 'border',
+        'flex items-center justify-between p-5 cursor-pointer transition-colors',
+        isExpanded ? 'border border-b-0 border-stroke' : 'border border-stroke',
         isExpanded ? 'rounded-t-md' : 'rounded-md',
         className,
       )}
