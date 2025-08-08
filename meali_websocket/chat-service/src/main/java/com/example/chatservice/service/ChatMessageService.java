@@ -14,7 +14,7 @@ import java.util.Map;
 @Slf4j
 public class ChatMessageService {
 
-    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
     private final String CHAT_MESSAGE_TOPIC = "chat.message";
     private final ObjectMapper objectMapper = new ObjectMapper();
 

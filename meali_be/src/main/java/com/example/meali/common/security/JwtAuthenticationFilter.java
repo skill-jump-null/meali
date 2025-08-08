@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import com.example.meali.user.service.RedisTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,6 +27,7 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final RedisTokenService redisTokenService; // Redis 기반 토큰 블랙리스트 확인
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
@@ -56,57 +58,58 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = extractTokenFromCookie(request);
         log.debug("쿠키에서 토큰 추출: {}", token != null ? "성공" : "실패");
 
-
-//        // legacy - 삭제
-//        if (bearerToken != null && bearerToken.startsWith("Bearer "))
         if (token != null) {
-//            String token = bearerToken.substring(7);
             log.debug("토큰 추출 완료 - 길이: {}", token.length());
 
-            try {
-                if (jwtTokenProvider.validateToken(token)) {
-                    log.debug("토큰 검증 성공");
+            // 1단계: 블랙리스트 확인 (Redis) - 성능상 가장 먼저 체크
+            if (redisTokenService.isBlacklisted(token)) {
+                log.warn("블랙리스트된 토큰 접근 시도 - 인증 거부");
+                SecurityContextHolder.clearContext();
+                filterChain.doFilter(request, response);
+                return;
+            }
+            log.debug("블랙리스트 확인 통과");
 
-                    String userId = jwtTokenProvider.getUserIdFromToken(token);
-                    String role = jwtTokenProvider.getRoleFromToken(token);
+            // 2단계: JWT 토큰 검증 (서명, 만료 등)
+            if (jwtTokenProvider.validateToken(token)) {
+                log.debug("JWT 토큰 검증 성공");
 
-                    log.debug("토큰에서 추출된 정보 - userId: {}, role: {}", userId, role);
+                String userId = jwtTokenProvider.getUserIdFromToken(token);
+                String role = jwtTokenProvider.getRoleFromToken(token);
 
-                    if (userId != null && role != null) {
-                        // CustomUserDetails 객체 생성
-                        CustomUserDetails userDetails = CustomUserDetails.builder()
-                                .userId(userId)
-                                .role(role)
-                                .build();
+                log.debug("토큰에서 추출된 정보 - userId: {}, role: {}", userId, role);
 
-                        log.debug("CustomUserDetails 생성 완료 - authorities: {}", userDetails.getAuthorities());
+                if (userId != null && role != null) {
+                    // CustomUserDetails 객체 생성
+                    CustomUserDetails userDetails = CustomUserDetails.builder()
+                            .userId(userId)
+                            .role(role)
+                            .build();
 
-                        // SecurityContext에 CustomUserDetails 설정
-                        UsernamePasswordAuthenticationToken authentication =
-                                new UsernamePasswordAuthenticationToken(
-                                        userDetails, // principal로 CustomUserDetails 설정
-                                        null,
-                                        userDetails.getAuthorities()
-                                );
+                    log.debug("CustomUserDetails 생성 완료 - authorities: {}", userDetails.getAuthorities());
 
-                        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    // SecurityContext에 인증 정보 설정
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails, // principal로 CustomUserDetails 설정
+                                    null,
+                                    userDetails.getAuthorities()
+                            );
 
-                        log.debug("SecurityContext에 CustomUserDetails 설정 완료");
-                    } else {
-                        log.warn("토큰에서 userId 또는 role이 null입니다. userId: {}, role: {}", userId, role);
-                        SecurityContextHolder.clearContext();
-                    }
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+
+                    log.debug("SecurityContext에 인증 정보 설정 완료");
                 } else {
-                    log.warn("토큰 검증 실패");
+                    log.warn("토큰에서 userId 또는 role이 null - 인증 실패: userId={}, role={}", userId, role);
                     SecurityContextHolder.clearContext();
                 }
-            } catch (Exception e) {
-                log.error("JWT 토큰 처리 중 오류 발생: {}", e.getMessage());
+            } else {
+                log.warn("JWT 토큰 검증 실패 - 인증 거부");
                 SecurityContextHolder.clearContext();
             }
         } else {
-            log.debug("Bearer 토큰이 없음 - 익명 사용자로 처리");
+            log.debug("Access Token이 없음 - 익명 사용자로 처리");
         }
 
         log.debug("=== JWT Filter 완료 ===");

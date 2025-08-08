@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
 
@@ -34,7 +34,7 @@ export interface SignupResponse {
   };
 }
 
-export interface ApiError {
+export interface NoticeApiError {
   success: false;
   errorCode: string;
   message: string;
@@ -351,5 +351,129 @@ export const useAdminUsers = (params: AdminUsersParams) => {
     queryFn: () => getAdminUsers(params),
     staleTime: 5 * 60 * 1000, // 5분
     retry: 3,
+  });
+};
+
+// CSV 업로드 관련 타입 정의
+export interface CsvUploadResponse {
+  success: boolean;
+  message: string;
+  data: {
+    totalRows: number;
+    successCount: number;
+    failureCount: number;
+    createdUsers: Array<{
+      userId: string;
+      email: string;
+      name: string;
+      role: string;
+      phoneNumber: string;
+      school: string;
+      grade: string;
+    }>;
+    failedRows: Array<{
+      rowNumber: number;
+      email: string;
+      reason: string;
+    }>;
+    message: string;
+  };
+}
+
+// CSV 파일 업로드 함수
+export const uploadCsvSignup = async (
+  file: File,
+  role: string = 'ADMIN',
+): Promise<CsvUploadResponse> => {
+  try {
+    const formData = new FormData();
+    formData.append('csvFile', file);
+    formData.append('role', role);
+
+    const response = await axios.post<CsvUploadResponse>(
+      createApiUrl('/api/admin/users/csv-signup'),
+      formData,
+      {
+        headers: {
+          ...createAuthHeaders(),
+          'Content-Type': 'multipart/form-data',
+        },
+      },
+    );
+
+    console.log('CSV 업로드 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('CSV 업로드 오류:', error);
+
+    if (axios.isAxiosError(error) && error.response) {
+      const errorData = error.response.data;
+      throw new Error(errorData.message || 'CSV 업로드에 실패했습니다.');
+    } else {
+      throw new Error('네트워크 오류가 발생했습니다.');
+    }
+  }
+};
+
+// CSV 업로드 Hook
+export const useCsvUpload = () => {
+  return useMutation({
+    mutationFn: ({ file, role }: { file: File; role?: string }) =>
+      uploadCsvSignup(file, role || 'ADMIN'),
+    onSuccess: (data) => {
+      console.log('CSV 업로드 성공:', data);
+    },
+    onError: (error) => {
+      console.error('CSV 업로드 실패:', error);
+    },
+  });
+};
+
+// 방 삭제 관련 타입 정의
+export interface DeleteRoomResponse {
+  success: boolean;
+  message: string;
+  data: null;
+  errorCode: string;
+}
+
+// 방 삭제 API 함수
+export const deleteRoomApi = async (roomId: string): Promise<DeleteRoomResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.DELETE_ROOM(roomId)), {
+    method: 'DELETE',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error: NoticeApiError = data;
+    throw new Error(error.message || '방 삭제에 실패했습니다.');
+  }
+
+  return data;
+};
+
+export const useDeleteRoom = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<DeleteRoomResponse, Error, string>({
+    mutationFn: (roomId) => deleteRoomApi(roomId),
+    onSuccess: (data, roomId) => {
+      console.log('방 삭제 성공:', data);
+
+      // 관리자 방 목록 쿼리를 무효화하여 UI 새로고침
+      queryClient.invalidateQueries({
+        queryKey: ['adminRooms'],
+        exact: false, // 모든 adminRooms 쿼리 무효화 (다양한 params 포함)
+      });
+
+      // 또는 더 구체적으로 캐시에서 직접 제거할 수도 있습니다
+      // queryClient.removeQueries({ queryKey: ['adminRooms'] });
+    },
+    onError: (error) => {
+      console.error('방 삭제 실패:', error);
+    },
   });
 };

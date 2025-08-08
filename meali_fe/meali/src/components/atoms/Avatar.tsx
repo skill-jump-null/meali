@@ -36,7 +36,14 @@ const Avatar: React.FC<AvatarProps> = ({
   const sizeClass = sizeStyles[avatarSize];
   const textSizeClass = textSizeStyles[avatarSize];
 
-  if (!avatarSrc) {
+  const [loadError, setLoadError] = React.useState(false);
+
+  // src가 바뀌면 에러 상태 초기화
+  React.useEffect(() => {
+    setLoadError(false);
+  }, [avatarSrc]);
+
+  if (!avatarSrc || loadError) {
     return (
       <div
         className={clsx(
@@ -56,6 +63,7 @@ const Avatar: React.FC<AvatarProps> = ({
       src={avatarSrc}
       alt={avatarAlt}
       className={clsx(baseStyles, sizeClass, className)}
+      onError={() => setLoadError(true)}
       {...props}
     />
   );

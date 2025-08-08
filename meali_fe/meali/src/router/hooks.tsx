@@ -13,6 +13,7 @@ export const useAppNavigate = () => {
     // 기본 네비게이션
     goBack: () => navigate(-1),
     goHome: (options?: NavigationOptions) => navigate(routes.home, options),
+    goToMyPage: (options?: NavigationOptions) => navigate(routes.myPage, options),
 
     // Dashboard 네비게이션
     goToDashboard: (options?: NavigationOptions) => {
@@ -23,9 +24,10 @@ export const useAppNavigate = () => {
     admin: {
       goToRooms: (options?: NavigationOptions) => navigate(routes.admin.rooms, options),
       goToCreateRoom: (options?: NavigationOptions) => navigate(routes.admin.createRoom, options),
+      goToEditRoom: (roomId: string, options?: NavigationOptions) =>
+        navigate(`/admin/rooms/edit/${roomId}`, options),
       goToMentors: (options?: NavigationOptions) => navigate(routes.admin.mentors, options),
       goToMentees: (options?: NavigationOptions) => navigate(routes.admin.mentees, options),
-      goToSignup: (options?: NavigationOptions) => navigate(routes.admin.signup, options),
       goToSignupFrom: (from: 'mentors' | 'mentees', options?: NavigationOptions) =>
         navigate(`/admin/signup/${from}`, options),
     },
@@ -76,6 +78,15 @@ export const useAppNavigate = () => {
       }
       navigate(routes.roomChat(targetRoomId), options);
     }, // 채팅 페이지로 이동
+
+    goToStudy: (roomId?: string, options?: NavigationOptions) => {
+      const targetRoomId = roomId || currentRoomId;
+      if (!targetRoomId) {
+        console.warn('Room ID가 필요합니다.');
+        return;
+      }
+      navigate(routes.roomStudy(targetRoomId), options);
+    }, // 스터디룸 페이지로 이동
 
     // Room 진입
     goToRoom: (roomId: string, options?: NavigationOptions) => {

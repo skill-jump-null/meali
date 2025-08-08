@@ -12,7 +12,7 @@ interface TextProps {
 }
 
 const variantStyles: Record<TextVariant, string> = {
-  heading1: 'text-[60px] leading-[60px] font-bold',
+  heading1: 'text-[50px] leading-[60px] font-bold',
   heading4: 'text-[30px] leading-[30px] font-bold',
   heading6: 'text-[24px] leading-[24px] font-bold',
   title: 'text-[18px] leading-[18px] font-bold',
