@@ -13,7 +13,7 @@ const SubSubHeroSection: React.FC<SubSubHeroSectionProps> = ({ className, imageS
 
   return (
     <section className={['py-20', className].filter(Boolean).join(' ')}>
-      <div className="w-full px-4 lg:px-0">
+      <div className="max-w-7xl mx-auto px-2 sm:px-3 lg:px-4">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
           {/* 왼쪽 이미지 - 3/5 (60%) */}
           <div className="lg:col-span-3">
@@ -21,7 +21,7 @@ const SubSubHeroSection: React.FC<SubSubHeroSectionProps> = ({ className, imageS
           </div>
 
           {/* 오른쪽 텍스트 - 2/5 (40%) */}
-          <div className="lg:col-span-2 text-center lg:min-w-0 px-4 xl:px-8 2xl:px-12">
+          <div className="lg:col-span-2 text-center lg:min-w-0 lg:pr-2 xl:pr-3 2xl:pr-4">
             {/* 메인 타이틀 */}
             <div className="mb-12">
               <div className="mb-6">
@@ -58,12 +58,20 @@ const SubSubHeroSection: React.FC<SubSubHeroSectionProps> = ({ className, imageS
                   모르는 문제를 사진으로 찍으면,
                 </Text>
               </div>
+              <div className="mb-4">
+                <Text
+                  textVariant="heading6"
+                  className="text-dark lg:whitespace-nowrap lg:text-[18px] lg:leading-[24px] xl:text-[22px] xl:leading-[28px] 2xl:text-[24px] 2xl:leading-[24px]"
+                >
+                  AI가 맞춤형 유사 문제와 해설을 생성하여
+                </Text>
+              </div>
               <div>
                 <Text
                   textVariant="heading6"
                   className="text-dark lg:whitespace-nowrap lg:text-[18px] lg:leading-[24px] xl:text-[22px] xl:leading-[28px] 2xl:text-[24px] 2xl:leading-[24px]"
                 >
-                  AI가 맞춤형 유사 문제를 생성하며 해설을 통해 스스로 공부할 수 있습니다.
+                  스스로 공부할 수 있습니다.
                 </Text>
               </div>
             </div>

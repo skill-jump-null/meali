@@ -16,7 +16,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ className }) => {
 
   return (
     <section className="py-20">
-      <div className="w-full px-4 lg:px-0">
+      <div className="max-w-7xl mx-auto px-2 sm:px-3 lg:px-4">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
           {/* 왼쪽 이미지 - 3/5 (60%) */}
           <div className="lg:col-span-3">
@@ -24,7 +24,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ className }) => {
           </div>
 
           {/* 오른쪽 텍스트 - 2/5 (40%) */}
-          <div className="lg:col-span-2 text-center lg:text-left lg:min-w-0 px-4 xl:px-8 2xl:px-12">
+          <div className="lg:col-span-2 text-center lg:min-w-0 lg:pr-2 xl:pr-3 2xl:pr-4">
             {/* 메인 타이틀 */}
             <div className="mb-12">
               <div className="mb-6">
