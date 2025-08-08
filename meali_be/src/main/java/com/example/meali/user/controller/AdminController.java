@@ -1,6 +1,7 @@
 package com.example.meali.user.controller;
 
 import com.example.meali.common.response.ApiResponse;
+import com.example.meali.common.validation.ValidCsvFile;
 import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomManageRequest;
 import com.example.meali.user.dto.request.auth.SignUpRequest;
@@ -73,7 +74,7 @@ public class AdminController {
                     "중복된 이메일은 자동으로 건너뛰고, 성공/실패 결과를 상세히 제공합니다."
     )
     public ResponseEntity<ApiResponse<CsvUploadResultResponse>> uploadCsv(
-            @RequestParam("csvFile") MultipartFile csvFile
+           @Valid @ValidCsvFile @RequestParam("csvFile") MultipartFile csvFile
     ) {
         log.info("CSV 파일 기반 회원가입 요청 - 파일명: {}", csvFile.getOriginalFilename());
 
@@ -190,15 +191,6 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("방 삭제 성공",null));
     }
 
-    /**
-     * 방 통합 관리 API
-     * 방 정보 수정, 멤버 추가/삭제를 한 번에 처리합니다.
-     * 
-     * 기존 3개의 개별 API를 통합:
-     * - PATCH /api/admin/rooms/{roomId} (방 정보 수정)
-     * - POST /api/admin/rooms/{roomId}/members (멤버 추가)  
-     * - DELETE /api/admin/rooms/{roomId}/members/{userId} (멤버 삭제)
-     */
     @Operation(
         summary = "방 수정",
         description = "방 정보 수정(만료일), 멘티 추가/삭제를 한 번에 처리합니다. " +
@@ -211,10 +203,10 @@ public class AdminController {
             @Parameter(description = "방 ID") @PathVariable String roomId,
             @Valid @RequestBody AdminRoomManageRequest request) {
 
-        log.info("방 수정 요청: roomId={}, hasExpiredAtUpdate={}, addCount={}, removeCount={}",
-                roomId, request.hasExpiredAtUpdate(),
-                request.hasMemberAddition() ? request.getAddMenteeIds().size() : 0,
-                request.hasMemberRemoval() ? request.getRemoveMenteeIds().size() : 0);
+        log.info("방 수정 요청: roomId={}, addCount={}, removeCount={}",
+                roomId,
+                request.getAddMenteeIds().size(),
+                request.getRemoveMenteeIds().size());
 
         AdminRoomManageResponse response = adminService.updateRoom(roomId, request);
 
