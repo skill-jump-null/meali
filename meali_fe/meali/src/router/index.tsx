@@ -58,6 +58,14 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/admin/rooms/edit/:roomId',
+    element: (
+      <ProtectedRoute requiredRole="ADMIN">
+        <AdminCreateRoomPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/admin/mentors',
     element: (
       <ProtectedRoute requiredRole="ADMIN">
@@ -70,14 +78,6 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute requiredRole="ADMIN">
         <AdminMenteePage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/admin/signup',
-    element: (
-      <ProtectedRoute requiredRole="ADMIN">
-        <AdminSignupPage />
       </ProtectedRoute>
     ),
   },
