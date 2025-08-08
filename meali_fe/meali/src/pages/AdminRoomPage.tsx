@@ -5,10 +5,13 @@ import TableBox from '@/components/organisms/TableBox';
 import IconText from '@/components/molecules/IconText';
 import Button from '@/components/atoms/Button';
 import { useAppNavigate } from '@/router/hooks';
-import { useAdminRooms } from '@/api/admin';
+import { useAdminRooms, useDeleteRoom } from '@/api/admin';
 
 const AdminRoomPage: React.FC = () => {
   const { admin } = useAppNavigate();
+
+  // 방 삭제 mutation
+  const deleteRoomMutation = useDeleteRoom();
 
   // Admin 방 목록 조회 - 기본 파라미터 설정
   const {
@@ -24,6 +27,13 @@ const AdminRoomPage: React.FC = () => {
 
   const handleManualCreate = () => {
     admin.goToCreateRoom();
+  };
+
+  const handleDeleteMultipleRooms = (roomIds: string[]) => {
+    // 각 방을 순차적으로 삭제
+    roomIds.forEach((roomId) => {
+      deleteRoomMutation.mutate(roomId);
+    });
   };
 
   // 디버깅: 받은 데이터 구조 확인
@@ -72,7 +82,7 @@ const AdminRoomPage: React.FC = () => {
         {/* 헤더 및 버튼 */}
         <div className="flex justify-between">
           <div className="mb-6">
-            <IconText iconName="Cog6ToothIcon" textChildren="방 목록" textVariant="heading6" />
+            <IconText iconName="HomeIcon" textChildren="방 목록" textVariant="heading6" />
           </div>
           <div className="flex-shrink-0">
             <Button
@@ -99,7 +109,7 @@ const AdminRoomPage: React.FC = () => {
             </Button>
           </div>
         ) : (
-          <TableBox roomData={roomData} />
+          <TableBox roomData={roomData} onDeleteMultipleRooms={handleDeleteMultipleRooms} />
         )}
       </div>
     </AdminLayout>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Text from '../atoms/Text';
+import Button from '../atoms/Button';
 import InputButton from './InputButton';
 import { useLocation } from 'react-router-dom';
 import { useAppNavigate } from '@/router/hooks';
@@ -80,19 +81,22 @@ const TableContent: React.FC<TableContentProps> = ({
         <Text textVariant="title">{`${startAt} ~ ${expiredAt}`}</Text>
       </td>
       <td className="w-2/12 text-center">
-        <InputButton
-          inputVariant="checkboxRadio"
-          type="checkbox"
-          inputClassName="focus:ring !border-2"
-          buttonVariant="default"
-          buttonSize="sm"
-          buttonChildren="수정"
-          buttonClassName="hover:border-primary" // 여기만 특수하게 사용
-          className="pe-2"
-          onChange={handleCheckboxChange}
-          onButtonClick={handleEditClick}
-          checked={onSelect ? isSelected : isChecked}
-        />
+        <div className="flex items-center justify-center gap-2">
+          <input
+            type="checkbox"
+            checked={onSelect ? isSelected : isChecked}
+            onChange={handleCheckboxChange}
+            className="w-4 h-4 border-2 border-primary text-primary focus:ring-primary"
+          />
+          <Button
+            buttonVariant="default"
+            buttonSize="sm"
+            onClick={handleEditClick}
+            className="hover:border-primary"
+          >
+            수정
+          </Button>
+        </div>
       </td>
     </tr>
   );

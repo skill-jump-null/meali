@@ -9,6 +9,7 @@ import AdminMentorPage from '../pages/AdminMentorPage';
 import AdminMenteePage from '../pages/AdminMenteePage';
 import AdminCreateRoomPage from '../pages/AdminCreateRoomPage';
 import ProtectedRoute from './ProtectedRoute';
+import StudyRoomPage from '../pages/StudyRoomPage';
 import ChatPage from '../pages/ChatPage';
 import MyPage from '../pages/MyPage';
 
@@ -29,6 +30,10 @@ export const router = createBrowserRouter([
   {
     path: '/room/:roomId/notices', // 공지사항 목록 페이지
     element: <NoticeListPage />,
+  },
+  {
+    path: '/room/:roomId/study', // 스터디룸 페이지
+    element: <StudyRoomPage />,
   },
   {
     path: '/room/:roomId/notices/create', // 공지사항 작성 페이지
