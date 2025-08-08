@@ -48,18 +48,9 @@ public class Room {
         this.participantCount = members.size();
     }
 
-    /**
-     * 방 정보를 일괄 업데이트하는 메서드
-     * 
-     * @param expiredAt 새로운 만료일 (null이면 기존값 유지)
-     * @param participantCount 새로운 참여자 수 (null이면 기존값 유지)
-     */
+    //  방 정보를 일괄 업데이트
     public void updateRoomInfo(LocalDateTime expiredAt, Integer participantCount) {
-        if (expiredAt != null) {
-            this.expiredAt = expiredAt;
-        }
-        if (participantCount != null) {
-            this.participantCount = participantCount;
-        }
+        this.expiredAt = expiredAt;
+        this.participantCount = participantCount;
     }
 }
