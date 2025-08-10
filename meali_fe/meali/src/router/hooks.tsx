@@ -79,6 +79,15 @@ export const useAppNavigate = () => {
       navigate(routes.roomChat(targetRoomId), options);
     }, // 채팅 페이지로 이동
 
+    goToAIProblem: (roomId?: string, options?: NavigationOptions) => {
+      const targetRoomId = roomId || currentRoomId;
+      if (!targetRoomId) {
+        console.warn('Room ID가 필요합니다.');
+        return;
+      }
+      navigate(routes.roomAIProblem(targetRoomId), options);
+    }, // AI 문제 페이지로 이동
+
     goToStudy: (roomId?: string, options?: NavigationOptions) => {
       const targetRoomId = roomId || currentRoomId;
       if (!targetRoomId) {
@@ -86,7 +95,7 @@ export const useAppNavigate = () => {
         return;
       }
       navigate(routes.roomStudy(targetRoomId), options);
-    }, // 스터디룸 페이지로 이동
+    },
 
     // Room 진입
     goToRoom: (roomId: string, options?: NavigationOptions) => {
