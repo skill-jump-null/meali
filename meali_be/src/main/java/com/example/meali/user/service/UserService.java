@@ -50,7 +50,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final ParentRepository parentRepository;
     private final TeacherRepository teacherRepository;
-    private final FileUploadService fileUploadeService;
+    private final FileUploadService fileUploadService;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
     private final RoomMemberRepository roomMemberRepository;
@@ -123,7 +123,7 @@ public class UserService {
         log.info("프로필 이미지 업로드 시작: userId={}", user.getId());
 
         // 파일 업로드 및 URL 반환
-        String imageUrl = fileUploadeService.uploadProfileImage(imageFile, user.getId());
+        String imageUrl = fileUploadService.uploadProfileImage(imageFile, user.getId());
 
         if (imageUrl == null || imageUrl.trim().isEmpty()) {
             log.error("이미지 URL이 없음: userId={}", user.getId());
@@ -524,7 +524,6 @@ public class UserService {
 
         return new MentoringInfoResponse.MentoringRoom(
                 room.getId(),
-                room.getTitle(),
                 room.getParticipantCount(),
                 room.getCreatedAt() != null ? room.getCreatedAt().toString() : null,
                 room.getExpiredAt() != null ? room.getExpiredAt().toString() : null,

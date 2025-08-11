@@ -20,6 +20,9 @@ export const routes = {
   // Dashboard 경로 - JWT 토큰에서 사용자 정보 추출
   dashboard: '/dashboard',
 
+  // 마이페이지 경로
+  myPage: '/mypage',
+
   // 관리자 경로
   admin: {
     rooms: '/admin/rooms',
@@ -35,6 +38,8 @@ export const routes = {
   roomNoticeCreate: (roomId: string) => `/room/${roomId}/notices/create`,
   roomNoticeEdit: (roomId: string, noticeId: string) => `/room/${roomId}/notices/${noticeId}/edit`,
   roomChat: (roomId: string) => `/room/${roomId}/chat`,
+  roomAIProblem: (roomId: string) => `/room/${roomId}/ai-problem`,
+  roomStudy: (roomId: string) => `/room/${roomId}/study`,
 } as const;
 
 // 경로 타입

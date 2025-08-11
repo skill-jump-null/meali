@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.Map;
 
@@ -17,7 +18,7 @@ import java.util.Map;
 public class ChatKafkaConsumerService {
 
     private final ChatService chatService;
-    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @KafkaListener(topics = "chat.message", groupId = "meali-web-group")
@@ -38,11 +39,13 @@ public class ChatKafkaConsumerService {
             Map<String, Object> broadcastData = Map.of(
                     "roomId", roomId,
                     "senderId", userId,
-                    "chatMessageId", savedMessage.getChatMessageId() != null ? savedMessage.getChatMessageId() : "",
+                    "chatMessageId", StringUtils.hasText(savedMessage.getChatMessageId()) ? savedMessage.getChatMessageId() : "",
+                    "originMessageId", StringUtils.hasText(savedMessage.getOriginMessageId()) ? savedMessage.getOriginMessageId() : "",
+                    "originMessageContent", StringUtils.hasText(savedMessage.getOriginMessageContent()) ? savedMessage.getOriginMessageContent() : "",
                     "userName", savedMessage.getUserName(),
                     "content", savedMessage.getContent(),
                     "createdAt", savedMessage.getCreatedAt(),
-                    "profileImage", savedMessage.getProfileImage() != null ? savedMessage.getProfileImage() : ""
+                    "profileImage", StringUtils.hasText(savedMessage.getProfileImage()) ? savedMessage.getProfileImage() : ""
             );
 
             kafkaTemplate.send("chat.broadcast", roomId, objectMapper.writeValueAsString(broadcastData));
@@ -50,6 +53,7 @@ public class ChatKafkaConsumerService {
 
         } catch (Exception e) {
             log.error("채팅 메시지 처리 실패: {}", e.getMessage());
+            e.printStackTrace();
         }
     }
 }

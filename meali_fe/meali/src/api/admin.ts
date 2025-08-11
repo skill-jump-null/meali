@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
 
@@ -34,7 +34,7 @@ export interface SignupResponse {
   };
 }
 
-export interface ApiError {
+export interface NoticeApiError {
   success: false;
   errorCode: string;
   message: string;
@@ -425,6 +425,55 @@ export const useCsvUpload = () => {
     },
     onError: (error) => {
       console.error('CSV 업로드 실패:', error);
+    },
+  });
+};
+
+// 방 삭제 관련 타입 정의
+export interface DeleteRoomResponse {
+  success: boolean;
+  message: string;
+  data: null;
+  errorCode: string;
+}
+
+// 방 삭제 API 함수
+export const deleteRoomApi = async (roomId: string): Promise<DeleteRoomResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.DELETE_ROOM(roomId)), {
+    method: 'DELETE',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error: NoticeApiError = data;
+    throw new Error(error.message || '방 삭제에 실패했습니다.');
+  }
+
+  return data;
+};
+
+export const useDeleteRoom = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<DeleteRoomResponse, Error, string>({
+    mutationFn: (roomId) => deleteRoomApi(roomId),
+    onSuccess: (data, roomId) => {
+      console.log('방 삭제 성공:', data);
+
+      // 관리자 방 목록 쿼리를 무효화하여 UI 새로고침
+      queryClient.invalidateQueries({
+        queryKey: ['adminRooms'],
+        exact: false, // 모든 adminRooms 쿼리 무효화 (다양한 params 포함)
+      });
+
+      // 또는 더 구체적으로 캐시에서 직접 제거할 수도 있습니다
+      // queryClient.removeQueries({ queryKey: ['adminRooms'] });
+    },
+    onError: (error) => {
+      console.error('방 삭제 실패:', error);
     },
   });
 };

@@ -1,11 +1,13 @@
 package com.example.chatservice.handler;
 
+import com.example.chatservice.security.JwtTokenProvider;
 import com.example.chatservice.service.ChatMessageService;
 import com.example.chatservice.service.RoomSubscriptionService;
 import com.example.chatservice.service.UserSessionManager;
 import com.example.chatservice.service.WebSocketErrorService;
 import com.example.chatservice.service.AutoSubscriptionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -27,33 +29,59 @@ public class GlobalWebSocketHandler extends TextWebSocketHandler {
     private final UserSessionManager sessionManager;
     private final WebSocketErrorService errorService;
     private final AutoSubscriptionService autoSubscriptionService;
+    private final JwtTokenProvider jwtTokenProvider;
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
-        String userId = extractUserIdFromPath(session);
-
         try {
-            // 1. 세션 등록
+            // 1. Cookie에서 JWT 토큰 추출
+            String token = extractToken(session);
+            if (token == null) {
+                log.warn("JWT 토큰이 없습니다.");
+                session.close(CloseStatus.NOT_ACCEPTABLE);
+                return;
+            }
+
+            // 2. JWT 토큰에서 사용자 ID 추출
+            String userId = jwtTokenProvider.getUserIdFromToken(token);
+            if (userId == null || !jwtTokenProvider.validateToken(token)) {
+                log.warn("유효하지 않은 JWT 토큰입니다.");
+                session.close(CloseStatus.NOT_ACCEPTABLE);
+                return;
+            }
+
+            // 3. 세션에 userId 저장
+            session.getAttributes().put("userId", userId);
+
+            // 4. 세션 등록
             sessionManager.registerSession(userId, session);
 
-            // 2. 사용자의 모든 방 자동 구독
+            // 5. 사용자의 모든 방 자동 구독
             autoSubscriptionService.subscribeUserRooms(userId);
 
-            // 3. 연결 성공 메시지 전송
+            // 6. 연결 성공 메시지 전송
             errorService.sendSuccess(session, "CONNECTION_ESTABLISHED",
                     Map.of("userId", userId, "timestamp", System.currentTimeMillis()));
 
             log.info("사용자 {} 웹소켓 연결 및 자동 구독 완료", userId);
 
         } catch (Exception e) {
-            log.error("사용자 {} 연결 처리 실패: {}", userId, e.getMessage());
-            errorService.sendError(session, "CONNECTION_FAILED", "연결 처리 중 오류가 발생했습니다.");
+            log.error("웹소켓 연결 처리 실패: {}", e.getMessage());
+            try {
+                session.close(CloseStatus.SERVER_ERROR);
+            } catch (Exception closeException) {
+                log.error("웹소켓 연결 해제 실패: {}", closeException.getMessage());
+            }
         }
     }
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
-        String userId = extractUserIdFromPath(session);
+        String userId = (String) session.getAttributes().get("userId");
+        if (userId == null) {
+            session.close(CloseStatus.NOT_ACCEPTABLE);
+            return;
+        }
 
         try {
             // 활동 시간 업데이트
@@ -86,7 +114,8 @@ public class GlobalWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
-        String userId = extractUserIdFromPath(session);
+        String userId = (String) session.getAttributes().get("userId");
+        if (userId == null) return;
 
         try {
             // 1. 모든 방 구독 해제
@@ -100,6 +129,54 @@ public class GlobalWebSocketHandler extends TextWebSocketHandler {
         } catch (Exception e) {
             log.error("사용자 {} 연결 해제 처리 실패: {}", userId, e.getMessage());
         }
+    }
+
+    private String extractToken(WebSocketSession session){
+        String tokenFromHeader = extractTokenFromHeader(session);
+        if(tokenFromHeader != null) {
+            return tokenFromHeader;
+        }
+
+        return extractTokenFromCookie(session);
+    }
+
+    private String extractTokenFromHeader(WebSocketSession session) {
+        try {
+            List<String> authHeaders = session.getHandshakeHeaders().get("Authorization");
+            if(authHeaders == null || authHeaders.isEmpty()) {
+                return null;
+            }
+
+            String authHeader = authHeaders.get(0);
+            if(authHeader != null && authHeader.startsWith("Bearer ")) {
+                return authHeader.substring(7);
+            }
+        } catch (Exception e) {
+            log.error("헤더에서 토큰 추출 실패: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    private String extractTokenFromCookie(WebSocketSession session) {
+        try {
+            List<String> cookieHeaders = session.getHandshakeHeaders().get("Cookie");
+            if (cookieHeaders == null || cookieHeaders.isEmpty()) {
+                return null;
+            }
+
+            String cookieHeader = cookieHeaders.get(0);
+            String[] cookies = cookieHeader.split(";");
+
+            for (String cookie : cookies) {
+                String[] parts = cookie.trim().split("=", 2);
+                if (parts.length == 2 && "accessToken".equals(parts[0])) {
+                    return parts[1];
+                }
+            }
+        } catch (Exception e) {
+            log.error("쿠키에서 토큰 추출 실패: {}", e.getMessage());
+        }
+        return null;
     }
 
     private void handleSubscribeRoom(WebSocketSession session, String userId, Map<String, Object> payload) {
@@ -147,11 +224,6 @@ public class GlobalWebSocketHandler extends TextWebSocketHandler {
         } catch (Exception e) {
             log.error("하트비트 처리 실패: {}", e.getMessage());
         }
-    }
-
-    private String extractUserIdFromPath(WebSocketSession session) {
-        String path = session.getUri().getPath();
-        return path.substring(path.lastIndexOf('/') + 1);
     }
 
     /**

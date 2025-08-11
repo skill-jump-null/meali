@@ -12,9 +12,6 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class AdminRoomUpdateRequest {
-//    title 없앨예정
-//    @Size(max = 200, message = "방 제목은 200자를 초과할 수 없습니다.")
-//    private String title;
 
     private LocalDateTime expiredAt;
 }

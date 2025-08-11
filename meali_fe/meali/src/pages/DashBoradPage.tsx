@@ -9,7 +9,7 @@ import DashboardLayout from '../components/templates/DashBoradLayout';
 
 const DashboardPage: React.FC = () => {
   const logoutMutation = useLogout();
-  const { goToRoom } = useAppNavigate();
+  const { goToRoom, goToMyPage } = useAppNavigate();
   const { formatToKoreanDate } = useDateFormat();
 
   const { data: profileData, isLoading: profileLoading, error: profileError } = useProfile();
@@ -48,6 +48,7 @@ const DashboardPage: React.FC = () => {
   const profile = profileData.data.user;
   const formattedProfileData = {
     avatarName: profile.name,
+    avatarSrc: profile.profileImage || undefined,
     nameText: profile.name,
     emailText: profile.email,
     school: profile.school,
@@ -93,7 +94,7 @@ const DashboardPage: React.FC = () => {
 
   // 설정
   const handleSettingsClick = () => {
-    console.log('설정 클릭');
+    goToMyPage();
   };
   // 로그아웃
   const handleLogoutClick = () => {

@@ -13,10 +13,11 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 public class WebSocketConfig implements WebSocketConfigurer {
 
     private final GlobalWebSocketHandler globalWebSocketHandler;
+
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        // 글로벌 웹 소켓 연결(사용자별 1개)
-        registry.addHandler(globalWebSocketHandler, "/ws/user/{userId}")
+        // JWT 인증 기반 웹소켓 연결
+        registry.addHandler(globalWebSocketHandler, "/ws/chat")
                 .setAllowedOrigins("*");
     }
 }

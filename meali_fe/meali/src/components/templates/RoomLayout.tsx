@@ -6,15 +6,23 @@ export interface RoomLayoutProps {
   userRole: UserRole;
   children: React.ReactNode;
   className?: string;
+  showTopTabs?: boolean; // optional: hide top tabs on certain pages
 }
 
-const RoomLayout: React.FC<RoomLayoutProps> = ({ userRole, children, className = '' }) => {
+const RoomLayout: React.FC<RoomLayoutProps> = ({
+  userRole,
+  children,
+  className = '',
+  showTopTabs = true,
+}) => {
   return (
     <div className={`min-h-screen min-w-[530px] bg-background ${className}`}>
       {/* 상단 탭 영역 */}
-      <div className="relative">
-        <TopTabGroup userRole={userRole} />
-      </div>
+      {showTopTabs && (
+        <div className="relative">
+          <TopTabGroup userRole={userRole} />
+        </div>
+      )}
 
       {/* 메인 영역 */}
       <div className="relative">

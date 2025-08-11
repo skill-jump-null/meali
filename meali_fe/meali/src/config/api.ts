@@ -1,11 +1,10 @@
-import { useAuthStore } from '../store/authStore';
-
-// API 설정 상수들
 export const API_CONFIG = {
-  // BASE_URL: 'http://70.12.246.155:8080',
-  BASE_URL: import.meta.env.PROD ? 'http://i13a407.p.ssafy.io:8080' : '', // 프록시 사용
-  //   BASE_URL: 'http://i13a407.p.ssafy.io:8080', // 직접 서버 연결
-  //   BASE_URL: 'http://70.12.246.155:8080',
+  BASE_URL: import.meta.env.PROD ? 'https://i13a407.p.ssafy.io' : '', // 개발 시 Vite 프록시 이용
+
+  WEBSOCKET_URL: import.meta.env.PROD
+    ? 'wss://i13a407.p.ssafy.io/ws/chat'
+    : `ws://${window.location.host}/ws/chat`,
+
   ENDPOINTS: {
     AUTH: {
       LOGOUT: '/api/auth/signout',
@@ -14,6 +13,8 @@ export const API_CONFIG = {
     },
     USER: {
       PROFILE: '/api/users/profile',
+      PROFILE_IMAGE: '/api/users/profile/image',
+      PASSWORD: '/api/users/password',
     },
     ROOM: {
       LIST: '/api/rooms',
@@ -27,9 +28,10 @@ export const API_CONFIG = {
     },
     ADMIN: {
       SIGNUP: '/api/admin/users/signup',
-      CREATE_ROOM: '/api/admin/rooms',
       SEARCH_USERS: '/api/admin/users/search',
       ROOMS: '/api/admin/rooms',
+      CREATE_ROOM: '/api/admin/rooms',
+      DELETE_ROOM: (roomId: string) => `/api/admin/rooms/${roomId}`,
     },
   },
   HEADERS: {
@@ -37,18 +39,20 @@ export const API_CONFIG = {
   },
 } as const;
 
-// API URL 생성 헬퍼 함수
+// // API URL 생성 헬퍼 함수
+// export const createApiUrl = (endpoint: string): string => {
+//   return `${API_CONFIG.BASE_URL}${endpoint}`;
+// };
+
+// API URL 생성 헬퍼 함수 (동일 오리진 상대경로만 작성하는 함수)
 export const createApiUrl = (endpoint: string): string => {
-  return `${API_CONFIG.BASE_URL}${endpoint}`;
+  return `${endpoint}`;
 };
 
-// 인증 헤더 생성 함수 (현재 미사용 - 쿠키 기반 인증으로 변경)
+// 인증 헤더 생성 함수 (현재 쿠키 기반이라 기본값만 둠)
 export const createAuthHeaders = (): Record<string, string> => {
-  const { accessToken } = useAuthStore.getState();
-
   return {
     ...API_CONFIG.HEADERS,
-    // ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
   };
 };
 

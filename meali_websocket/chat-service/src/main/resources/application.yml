@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: 8082
 
 spring:
   data:
@@ -24,6 +24,13 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       auto-offset-reset: latest
 
+jwt:
+  secret: ${JWT_SECRET}
+  access-token:
+    expire-time: 1800000
+  refresh-token:
+    expire-time: 604800000
+
 chat:
   main-server:
     url: http://localhost:8080
@@ -40,3 +47,12 @@ logging:
   level:
     com.example.chatservice: DEBUG
     org.springframework.kafka: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always

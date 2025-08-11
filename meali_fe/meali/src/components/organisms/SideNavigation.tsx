@@ -22,7 +22,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
   const { data: profileData, isLoading: profileLoading } = useProfile();
   const { roomId: currentRoomId } = useRoomParams(); // 현재 방 ID 가져오기
   const logoutMutation = useLogout();
-  const { goToRoom } = useAppNavigate();
+  const { goToRoom, goToMyPage } = useAppNavigate();
   const { formatToKoreanDate } = useDateFormat();
 
   // 사이드바 토글 핸들러
@@ -37,7 +37,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
 
   // 설정 핸들러
   const handleSettings = () => {
-    // TODO: 설정 페이지로 이동 또는 모달 열기
+    goToMyPage();
   };
 
   // 방 클릭 핸들러
@@ -111,7 +111,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
     <>
       {/* 오버레이 */}
       {!isCollapsed && (
-        <div className="fixed inset-0 bg-black bg-opacity-20 z-40 transition-opacity duration-300" />
+        <div className="fixed inset-0 bg-black bg-opacity-20 z-30 transition-opacity duration-300" />
       )}
 
       {/* 사이드바 */}

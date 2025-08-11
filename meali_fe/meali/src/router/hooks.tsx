@@ -13,6 +13,7 @@ export const useAppNavigate = () => {
     // 기본 네비게이션
     goBack: () => navigate(-1),
     goHome: (options?: NavigationOptions) => navigate(routes.home, options),
+    goToMyPage: (options?: NavigationOptions) => navigate(routes.myPage, options),
 
     // Dashboard 네비게이션
     goToDashboard: (options?: NavigationOptions) => {
@@ -77,6 +78,24 @@ export const useAppNavigate = () => {
       }
       navigate(routes.roomChat(targetRoomId), options);
     }, // 채팅 페이지로 이동
+
+    goToAIProblem: (roomId?: string, options?: NavigationOptions) => {
+      const targetRoomId = roomId || currentRoomId;
+      if (!targetRoomId) {
+        console.warn('Room ID가 필요합니다.');
+        return;
+      }
+      navigate(routes.roomAIProblem(targetRoomId), options);
+    }, // AI 문제 페이지로 이동
+
+    goToStudy: (roomId?: string, options?: NavigationOptions) => {
+      const targetRoomId = roomId || currentRoomId;
+      if (!targetRoomId) {
+        console.warn('Room ID가 필요합니다.');
+        return;
+      }
+      navigate(routes.roomStudy(targetRoomId), options);
+    },
 
     // Room 진입
     goToRoom: (roomId: string, options?: NavigationOptions) => {
