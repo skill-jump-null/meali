@@ -57,7 +57,7 @@ const YourChatBox: React.FC<YourChatBoxProps> = ({
           <>
             <div className="mb-1 overflow-hidden w-full max-w-full">
               <ReplyBox
-                replyToText={`${reply.replyName}에게 답장`}
+                replyToText={`${reply.replyName}`}
                 contentText={reply.replyContent}
                 className="max-w-full overflow-hidden pt-0 w-full"
               />

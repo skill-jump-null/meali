@@ -1,12 +1,9 @@
 export const API_CONFIG = {
-  BASE_URL: import.meta.env.PROD
-    ? 'https://i13a407.p.ssafy.io:8080' // 프로덕션 - https 프로토콜로 변경 권장
-    : '', // 개발 시 Vite 프록시 이용
+  BASE_URL: import.meta.env.PROD ? 'https://i13a407.p.ssafy.io' : '', // 개발 시 Vite 프록시 이용
 
-  // WebSocket URL 자동 분기 (개발 환경은 프록시 타게, 프로덕션은 실제 서버)
   WEBSOCKET_URL: import.meta.env.PROD
     ? 'wss://i13a407.p.ssafy.io/ws/chat'
-    : 'ws://localhost:5173/ws/chat', // 프록시 타게
+    : `ws://${window.location.host}/ws/chat`,
 
   ENDPOINTS: {
     AUTH: {
@@ -42,9 +39,14 @@ export const API_CONFIG = {
   },
 } as const;
 
-// API URL 생성 헬퍼 함수
+// // API URL 생성 헬퍼 함수
+// export const createApiUrl = (endpoint: string): string => {
+//   return `${API_CONFIG.BASE_URL}${endpoint}`;
+// };
+
+// API URL 생성 헬퍼 함수 (동일 오리진 상대경로만 작성하는 함수)
 export const createApiUrl = (endpoint: string): string => {
-  return `${API_CONFIG.BASE_URL}${endpoint}`;
+  return `${endpoint}`;
 };
 
 // 인증 헤더 생성 함수 (현재 쿠키 기반이라 기본값만 둠)

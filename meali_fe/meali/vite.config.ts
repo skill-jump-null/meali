@@ -17,17 +17,9 @@ export default defineConfig({
               proxyReq.setHeader('cookie', req.headers.cookie);
             }
           });
-          proxy.on('proxyRes', (proxyRes) => {
-            const setCookie = proxyRes.headers['set-cookie'];
-            if (setCookie) {
-              proxyRes.headers['set-cookie'] = setCookie.map((cookie) =>
-                cookie.replace(/; secure/gi, '').replace(/; samesite=none/gi, '; samesite=lax'),
-              );
-            }
-          });
         },
       },
-      '/ws': {
+      '/ws/chat': {
         target: 'wss://i13a407.p.ssafy.io',
         changeOrigin: true,
         ws: true,
@@ -36,14 +28,6 @@ export default defineConfig({
           proxy.on('proxyReq', (proxyReq, req) => {
             if (req.headers.cookie) {
               proxyReq.setHeader('cookie', req.headers.cookie);
-            }
-          });
-          proxy.on('proxyRes', (proxyRes) => {
-            const setCookie = proxyRes.headers['set-cookie'];
-            if (setCookie) {
-              proxyRes.headers['set-cookie'] = setCookie.map((cookie) =>
-                cookie.replace(/; secure/gi, '').replace(/; samesite=none/gi, '; samesite=lax'),
-              );
             }
           });
         },

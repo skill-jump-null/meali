@@ -2,17 +2,21 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { API_CONFIG } from '@/config/api';
 import { useAuthStore } from '@/store/authStore';
 
-// 송신 메시지 타입 정의 (SEND_MESSAGE)
+/**
+ * WebSocket 메시지 타입 정의
+ */
+
+// 클라이언트에서 서버로 전송하는 메시지 타입
 export interface SendMessagePayload {
   type: 'SEND_MESSAGE';
   roomId: string;
   data: {
     content: string;
-    originMessageId?: string | null;
+    originMessageId?: string | null; // 답글인 경우 원본 메시지 ID
   };
 }
 
-// 수신 메시지 타입 정의
+// 서버에서 클라이언트로 전송하는 채팅 메시지 타입
 export interface ChatMessageResponse {
   type: 'CHAT_MESSAGE';
   timestamp: number;
@@ -29,6 +33,7 @@ export interface ChatMessageResponse {
   };
 }
 
+// 연결 확인 메시지 타입
 export interface ConnectionEstablishedResponse {
   type: 'CONNECTION_ESTABLISHED';
   success: boolean;
@@ -38,7 +43,7 @@ export interface ConnectionEstablishedResponse {
   };
 }
 
-// 통합 WebSocket 메시지 타입
+// 모든 WebSocket 메시지의 통합 타입
 export type WebSocketMessage =
   | SendMessagePayload
   | ChatMessageResponse
@@ -46,141 +51,134 @@ export type WebSocketMessage =
 
 // WebSocket 연결 상태
 export type WebSocketStatus =
-  | 'CONNECTING'
-  | 'CONNECTED'
-  | 'DISCONNECTED'
-  | 'RECONNECTING'
-  | 'ERROR';
+  | 'CONNECTING' // 연결 중
+  | 'CONNECTED' // 연결됨
+  | 'DISCONNECTED' // 연결 해제됨
+  | 'RECONNECTING' // 재연결 중
+  | 'ERROR'; // 오류
 
+/**
+ * useWebSocket 훅의 Props 타입
+ */
 export interface UseWebSocketProps {
-  roomId?: string; // 선택적으로 변경 (로그인 후 바로 연결)
-  onMessage?: (message: WebSocketMessage) => void;
-  onConnect?: () => void;
-  onDisconnect?: () => void;
-  onError?: (error: Event) => void;
+  onMessage?: (message: WebSocketMessage) => void; // 메시지 수신 시 콜백
+  onConnect?: () => void; // 연결 성공 시 콜백
+  onDisconnect?: () => void; // 연결 해제 시 콜백
+  onError?: (error: Event) => void; // 오류 발생 시 콜백
 }
 
+/**
+ * WebSocket 연결을 관리하는 커스텀 훅
+ *
+ * 주요 기능:
+ * - 사용자 인증 기반 자동 연결/해제
+ * - 연결 실패 시 자동 재연결 (최대 10회)
+ * - 메시지 송수신
+ * - 연결 상태 관리
+ */
 export const useWebSocket = ({
-  roomId,
   onMessage,
   onConnect,
   onDisconnect,
   onError,
 }: UseWebSocketProps) => {
+  // 상태 관리
   const [status, setStatus] = useState<WebSocketStatus>('DISCONNECTED');
   const [isConnected, setIsConnected] = useState(false);
-  const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<number | null>(null);
-  const connectionAttemptRef = useRef<number>(0); // 연결 시도 횟수 추적
+
+  // Refs
+  const wsRef = useRef<WebSocket | null>(null); // WebSocket 인스턴스
+  const reconnectTimeoutRef = useRef<number | null>(null); // 재연결 타이머
+  const connectionAttemptRef = useRef<number>(0); // 연결 시도 횟수
+
+  // 사용자 정보 (인증된 사용자만 WebSocket 연결 가능)
   const user = useAuthStore((state) => state.user);
 
-  // WebSocket 연결 함수 (로그인 후 바로 연결)
+  /**
+   * WebSocket 연결 함수
+   * 사용자가 로그인된 상태에서만 연결을 시도합니다.
+   */
   const connect = useCallback(() => {
     if (!user) {
-      console.warn('User is missing - cannot connect to WebSocket');
       return;
     }
 
-    // 이미 연결 중이거나 연결되어 있으면 중복 연결 방지
-    if (
-      wsRef.current &&
-      (wsRef.current.readyState === WebSocket.CONNECTING ||
-        wsRef.current.readyState === WebSocket.OPEN)
-    ) {
-      console.log('WebSocket is already connecting or connected');
+    // 중복 연결 방지
+    if (wsRef.current) {
+      const state = wsRef.current.readyState;
+      if (state === WebSocket.CONNECTING || state === WebSocket.OPEN) {
+        return;
+      }
+    }
+
+    // 최대 재연결 시도 횟수 제한
+    if (connectionAttemptRef.current >= 10) {
+      setStatus('ERROR');
       return;
     }
 
-    try {
-      setStatus('CONNECTING');
+    setStatus('CONNECTING');
+    setIsConnected(false);
+
+    // WebSocket 연결 생성 (/ws/chat 엔드포인트)
+    const baseUrl = API_CONFIG.WEBSOCKET_URL.replace(/\/$/, '');
+    wsRef.current = new WebSocket(baseUrl);
+
+    // 연결 성공 시
+    wsRef.current.onopen = () => {
+      setStatus('CONNECTED');
+      setIsConnected(true);
+      connectionAttemptRef.current = 0;
+      onConnect?.();
+    };
+
+    // 메시지 수신 시
+    wsRef.current.onmessage = (event) => {
+      try {
+        const message: WebSocketMessage = JSON.parse(event.data);
+        onMessage?.(message);
+      } catch (error) {
+        console.error('Failed to parse WebSocket message:', error);
+      }
+    };
+
+    // 연결 종료 시
+    wsRef.current.onclose = (event) => {
+      setStatus('DISCONNECTED');
       setIsConnected(false);
+      onDisconnect?.();
 
-      // API_CONFIG의 WEBSOCKET_URL 사용 (환경에 따라 자동 분기)
-      const wsUrl = API_CONFIG.WEBSOCKET_URL;
-      console.log(
-        `Attempting WebSocket connection to: ${wsUrl} (attempt ${connectionAttemptRef.current + 1})`,
-      );
-
-      wsRef.current = new WebSocket(wsUrl);
-
-      wsRef.current.onopen = () => {
-        console.log('WebSocket connected successfully to:', wsUrl);
-        setStatus('CONNECTED');
-        setIsConnected(true);
-        connectionAttemptRef.current = 0; // 성공 시 카운터 리셋
-        onConnect?.();
-      };
-
-      wsRef.current.onmessage = (event) => {
-        try {
-          const message: WebSocketMessage = JSON.parse(event.data);
-          console.log('Received message:', message);
-
-          // CONNECTION_ESTABLISHED 메시지 처리
-          if (message.type === 'CONNECTION_ESTABLISHED') {
-            if (message.success) {
-              console.log('WebSocket connection established successfully:', message.data);
-              setStatus('CONNECTED');
-            } else {
-              console.error('WebSocket connection failed:', message.data);
-              setStatus('ERROR');
-            }
-          }
-
-          onMessage?.(message);
-        } catch (error) {
-          console.error('Failed to parse WebSocket message:', error);
-        }
-      };
-
-      wsRef.current.onclose = () => {
-        console.log('WebSocket disconnected');
-        setStatus('DISCONNECTED');
-        setIsConnected(false);
-        onDisconnect?.();
-
-        // 연결 시도 횟수 증가
+      // 정상 종료(1000)가 아닌 경우 재연결 시도
+      if (event.code !== 1000 && connectionAttemptRef.current < 10) {
         connectionAttemptRef.current += 1;
-
-        // 자동 재연결 (5초 후)
         reconnectTimeoutRef.current = window.setTimeout(() => {
-          console.log(`Attempting to reconnect... (attempt ${connectionAttemptRef.current})`);
           setStatus('RECONNECTING');
           connect();
         }, 5000);
-      };
-
-      wsRef.current.onerror = (error) => {
-        console.error('WebSocket error:', error);
-        console.error('WebSocket URL:', wsRef.current?.url);
-        console.error('WebSocket readyState:', wsRef.current?.readyState);
-
-        // WebSocket 상태 코드 설명
-        if (wsRef.current?.readyState === WebSocket.CLOSED) {
-          console.error('WebSocket is closed. This may be due to:');
-          console.error('1. Server not running');
-          console.error('2. Network connectivity issues');
-          console.error('3. CORS or SSL/TLS certificate issues');
-          console.error('4. Firewall blocking the connection');
-          console.error('5. Proxy configuration issues (if using dev proxy)');
-        }
-
+      } else if (connectionAttemptRef.current >= 10) {
         setStatus('ERROR');
-        onError?.(error);
-      };
-    } catch (error) {
-      console.error('Failed to create WebSocket connection:', error);
-      setStatus('ERROR');
-    }
-  }, [roomId, user, onMessage, onConnect, onDisconnect, onError]);
+      }
+    };
 
-  // WebSocket 연결 해제 함수
+    // 연결 오류 시
+    wsRef.current.onerror = (error) => {
+      setStatus('ERROR');
+      onError?.(error);
+    };
+  }, [user]); // 불필요한 의존성 제거로 무한 재생성 방지
+
+  /**
+   * WebSocket 연결 해제 함수
+   * 재연결 타이머도 함께 정리합니다.
+   */
   const disconnect = useCallback(() => {
+    // 재연결 타이머 정리
     if (reconnectTimeoutRef.current) {
       window.clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
     }
 
+    // WebSocket 연결 종료
     if (wsRef.current) {
       wsRef.current.close();
     }
@@ -188,34 +186,24 @@ export const useWebSocket = ({
     wsRef.current = null;
     setStatus('DISCONNECTED');
     setIsConnected(false);
-  }, [roomId, user]);
+  }, []);
 
-  // 메시지 전송 함수 (새로운 API 명세에 맞게 수정)
+  /**
+   * 메시지 전송 함수
+   * @param roomId - 채팅방 ID
+   * @param content - 메시지 내용
+   * @param originMessageId - 답글인 경우 원본 메시지 ID (선택적)
+   * @returns 전송 성공 여부
+   */
   const sendMessage = useCallback(
-    (content: string, originMessageId?: string | null) => {
-      if (!user) {
-        console.warn('User information is missing');
+    (roomId: string, content: string, originMessageId?: string | null) => {
+      // 사용자 정보 확인
+      if (!user || !roomId) {
         return false;
       }
 
-      if (!roomId) {
-        console.warn('Room ID is missing');
-        return false;
-      }
-
-      // WebSocket 연결 상태를 더 엄격하게 체크
-      if (!wsRef.current) {
-        console.warn('WebSocket is not initialized');
-        return false;
-      }
-
-      if (wsRef.current.readyState === WebSocket.CONNECTING) {
-        console.warn('WebSocket is still connecting. Please wait...');
-        return false;
-      }
-
-      if (wsRef.current.readyState !== WebSocket.OPEN) {
-        console.warn('WebSocket is not connected. Current state:', wsRef.current.readyState);
+      // WebSocket 연결 상태 확인
+      if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
         return false;
       }
 
@@ -230,41 +218,48 @@ export const useWebSocket = ({
 
       try {
         wsRef.current.send(JSON.stringify(message));
-        console.log('Message sent:', message);
         return true;
       } catch (error) {
-        console.error('Failed to send message:', error);
         return false;
       }
     },
-    [roomId, user, isConnected],
+    [user],
   );
 
-  // 컴포넌트 마운트 시 연결, 언마운트 시 해제
+  /**
+   * 컴포넌트 마운트/언마운트 시 자동 연결/해제
+   * 사용자 정보가 변경될 때마다 재연결
+   */
   useEffect(() => {
-    connect();
+    let connectionTimeoutId: number | null = null;
 
+    if (user) {
+      // 인증 쿠키가 완전히 적용될 시간을 위해 약간의 지연 후 연결
+      connectionTimeoutId = window.setTimeout(() => {
+        connect();
+      }, 500);
+    }
+
+    // Cleanup: 컴포넌트 언마운트 시 연결 해제
     return () => {
+      if (connectionTimeoutId) {
+        clearTimeout(connectionTimeoutId);
+      }
       disconnect();
     };
-  }, [connect, disconnect]);
+  }, [user?.userId]); // connect, disconnect 제거로 무한 루프 방지
 
-  // roomId 변경 시 재연결
-  useEffect(() => {
-    if (roomId && user) {
-      disconnect();
-      connect();
-    }
-  }, [roomId, user?.userId]);
-
+  /**
+   * 훅에서 반환하는 객체
+   */
   return {
-    status,
-    isConnected,
-    connect,
-    disconnect,
-    sendMessage,
-    // 연결 시도 횟수 리셋
+    status, // 현재 연결 상태
+    isConnected, // 연결 여부 (boolean)
+    connect, // 수동 연결 함수
+    disconnect, // 수동 해제 함수
+    sendMessage, // 메시지 전송 함수
     resetConnectionAttempts: () => {
+      // 연결 시도 횟수 초기화
       connectionAttemptRef.current = 0;
     },
   };
