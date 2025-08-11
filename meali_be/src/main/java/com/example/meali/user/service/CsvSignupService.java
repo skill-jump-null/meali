@@ -20,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,18 +53,22 @@ public class CsvSignupService {
         int successCount = 0;
         int failureCount = 0;
 
-        // 입력받기
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(csvFile.getInputStream(), StandardCharsets.UTF_8))) {
+        // 입력받기 (다중 인코딩 지원)
+        BufferedReader reader = createReaderWithEncoding(csvFile);
+        try {
             String line;
             int rowNumber = 0;
             boolean isHeaderRow = true;
 
             while ((line = reader.readLine()) != null) {
                 rowNumber++;
-                // 첫 번째 줄(헤더)은 건너뛰기
+                // 첫 번째 줄(헤더)은 건너뛰기 및 BOM 제거
                 if (isHeaderRow) {
                     isHeaderRow = false;
+                    // UTF-8 BOM 제거 (첫 번째 줄에서)
+                    if (line.startsWith("\uFEFF")) {
+                        line = line.substring(1);
+                    }
                     log.info("CSV 헤더 행 건너뛰기: {}", line);
                     continue;
                 }
@@ -94,6 +100,14 @@ public class CsvSignupService {
         } catch (Exception e) {
             log.error("CSV 파일 읽기 중 오류 발생", e);
             throw new CustomException(ErrorCode.SERVER_001);
+        } finally {
+            try {
+                if (reader != null) {
+                    reader.close();
+                }
+            } catch (IOException e) {
+                log.warn("BufferedReader 닫기 실패", e);
+            }
         }
 
         // 결과 메시지 생성
@@ -106,7 +120,7 @@ public class CsvSignupService {
         );
     }
 
-    // CSV 파일 유효성 검사
+    // CSV 파일 유효성 검사 -> 형식 체크해야 함
     public void validateCsvFile(MultipartFile csvFile) {
         if (csvFile == null || csvFile.isEmpty()) {  // 파일 자체가 있는지
             throw new CustomException(ErrorCode.USER_002);
@@ -325,13 +339,6 @@ public class CsvSignupService {
     private boolean processMentorRow(CsvRowDto dto, int rowNum,
                                      List<CsvUploadResultResponse.CreatedUserInfo> createdUsers,
                                      List<CsvUploadResultResponse.FailedRowInfo> failedRows) {
-        // 유효성 검사
-        if (!dto.isValid()) {
-            failedRows.add(new CsvUploadResultResponse.FailedRowInfo(
-                    rowNum, dto.getEmail(), "이미 가입된 이메일임"
-            ));
-            return false;
-        }
 
         // 이메일 중복 체크
         if (userRepository.existsByEmail(dto.getEmail())) {
@@ -434,6 +441,76 @@ public class CsvSignupService {
                 savedMentee.getEmail(), savedMentee.getName(), parent.getName(), teacher.getName());
         return true;
 
+    }
+
+    // 다중 인코딩을 지원하는 BufferedReader 생성
+    private BufferedReader createReaderWithEncoding(MultipartFile csvFile) {
+        try {
+            // 먼저 UTF-8로 시도
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(csvFile.getInputStream(), StandardCharsets.UTF_8));
+            
+            // 첫 번째 줄을 읽어서 한글 깨짐 확인
+            reader.mark(8192); // 8KB 정도 마크
+            String firstLine = reader.readLine();
+            
+            if (firstLine != null && containsGarbledText(firstLine)) {
+                log.info("UTF-8로 읽었을 때 한글 깨짐 감지, CP949(EUC-KR)로 재시도");
+                reader.close();
+                
+                // CP949(Windows 기본 인코딩)로 다시 시도
+                reader = new BufferedReader(
+                        new InputStreamReader(csvFile.getInputStream(), Charset.forName("CP949")));
+                reader.mark(8192);
+                String retryFirstLine = reader.readLine();
+                
+                if (retryFirstLine != null && containsGarbledText(retryFirstLine)) {
+                    // CP949도 실패하면 ISO-8859-1로 시도
+                    log.info("CP949로도 깨짐 감지, ISO-8859-1로 재시도");
+                    reader.close();
+                    reader = new BufferedReader(
+                            new InputStreamReader(csvFile.getInputStream(), StandardCharsets.ISO_8859_1));
+                } else {
+                    log.info("CP949 인코딩 사용");
+                }
+            } else {
+                log.info("UTF-8 인코딩 사용");
+            }
+            
+            reader.reset(); // 마크된 위치로 되돌림
+            return reader;
+            
+        } catch (IOException e) {
+            log.error("CSV 파일 인코딩 감지 실패, UTF-8 기본 사용", e);
+            try {
+                return new BufferedReader(
+                        new InputStreamReader(csvFile.getInputStream(), StandardCharsets.UTF_8));
+            } catch (IOException ex) {
+                throw new CustomException(ErrorCode.SERVER_001);
+            }
+        }
+    }
+
+    // 깨진 문자 감지 (한글 문자 범위 확인)
+    private boolean containsGarbledText(String text) {
+        if (text == null) return false;
+        
+        // 한글이 포함된 CSV인데 한글 유니코드 범위에 없는 문자들이 많으면 깨진 것으로 판단
+        int koreanCount = 0;
+        int garbledCount = 0;
+        
+        for (char c : text.toCharArray()) {
+            if (c >= 0xAC00 && c <= 0xD7AF) { // 한글 완성형 범위
+                koreanCount++;
+            } else if (c >= 0x3130 && c <= 0x318F) { // 한글 자모 범위
+                koreanCount++;
+            } else if ((c >= 0x80 && c <= 0xFF) || c == 0xFFFD) { // 깨진 문자 범위
+                garbledCount++;
+            }
+        }
+        
+        // 깨진 문자가 한글보다 많으면 인코딩 문제로 판단
+        return garbledCount > 0 && garbledCount > koreanCount;
     }
 
 
