@@ -2,13 +2,15 @@ import { useAuthStore } from '../store/authStore';
 
 // API 설정 상수들
 export const API_CONFIG = {
-  // BASE_URL: 'http://70.12.246.155:8080',
   BASE_URL: import.meta.env.PROD ? 'http://i13a407.p.ssafy.io:8080' : '', // 프록시 사용
   //   BASE_URL: 'http://i13a407.p.ssafy.io:8080', // 직접 서버 연결
-  //   BASE_URL: 'http://70.12.246.155:8080',
-  WEBSOCKET_URL: 'ws://i13a407.p.ssafy.io:8082/ws/chat', // 채팅 소켓 서버
-  // 개발 환경에서 WebSocket 서버에 연결할 수 없을 때 모크 모드 사용
-  USE_MOCK_WEBSOCKET: import.meta.env.DEV && !import.meta.env.VITE_WEBSOCKET_ENABLED,
+  // 개발환경과 프로덕션 환경에 따른 WebSocket URL 설정
+  // WEBSOCKET_URL: import.meta.env.PROD
+  //   ? 'wss://i13a407.p.ssafy.io/ws/chat' // 프로덕션: WSS 사용
+  //   : 'ws://i13a407.p.ssafy.io:8082/ws/chat', // 개발: WS 사용 (포트 8082)
+  // // 백업 WebSocket URL (메인이 실패할 경우)
+  // WEBSOCKET_FALLBACK_URL: 'ws://localhost:8082/ws/chat',
+  WEBSOCKET_URL: 'wss://i13a407.p.ssafy.io/ws/chat',
   ENDPOINTS: {
     AUTH: {
       LOGOUT: '/api/auth/signout',
@@ -52,7 +54,6 @@ export const createApiUrl = (endpoint: string): string => {
 export const createAuthHeaders = (): Record<string, string> => {
   return {
     ...API_CONFIG.HEADERS,
-    // ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
   };
 };
 
