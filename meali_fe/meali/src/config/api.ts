@@ -39,17 +39,17 @@ export const API_CONFIG = {
   },
 } as const;
 
-// // API URL 생성 헬퍼 함수
-// export const createApiUrl = (endpoint: string): string => {
-//   return `${API_CONFIG.BASE_URL}${endpoint}`;
-// };
-
-// API URL 생성 헬퍼 함수 (동일 오리진 상대경로만 작성하는 함수)
+// API URL 생성 헬퍼 함수
 export const createApiUrl = (endpoint: string): string => {
-  return `${endpoint}`;
+  return `${API_CONFIG.BASE_URL}${endpoint}`;
 };
 
-// 인증 헤더 생성 함수 (현재 쿠키 기반이라 기본값만 둠)
+// // API URL 생성 헬퍼 함수 (동일 오리진 상대경로만 작성하는 함수)
+// export const createApiUrl = (endpoint: string): string => {
+//   return `${endpoint}`;
+// };
+
+// 인증 헤더 생성 함수 (현재 미사용 - 쿠키 기반 인증으로 변경)
 export const createAuthHeaders = (): Record<string, string> => {
   return {
     ...API_CONFIG.HEADERS,
