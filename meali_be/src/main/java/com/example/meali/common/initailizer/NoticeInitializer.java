@@ -25,7 +25,7 @@ public class NoticeInitializer implements DataInitializer {
     public void initialize() {
         if (noticeRepository.count() == 0) {
             Notice notice = Notice.builder()
-                    .room(roomRepository.findByTitle("Java 스터디"))
+                    .room(roomRepository.findAll().stream().findFirst().orElse(null))
                     .user(userRepository.findByEmail("mentor1@example.com").orElseThrow())
                     .title("첫 번째 공지")
                     .content("이번 주 스터디는 화요일에 진행됩니다.")

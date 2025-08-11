@@ -30,7 +30,6 @@ public class AdminRoomListResponse {
     @Builder
     public static class AdminRoomInfo {
         private String id;
-        private String title;
         private int participantCount;
         private LocalDateTime createdAt;
         private LocalDateTime expiredAt;
@@ -56,7 +55,6 @@ public class AdminRoomListResponse {
 
             return AdminRoomInfo.builder()
                     .id(room.getId())
-                    .title(room.getTitle())
                     .participantCount(room.getParticipantCount())
                     .createdAt(room.getCreatedAt())
                     .expiredAt(room.getExpiredAt())

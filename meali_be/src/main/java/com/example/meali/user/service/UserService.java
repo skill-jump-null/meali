@@ -524,7 +524,6 @@ public class UserService {
 
         return new MentoringInfoResponse.MentoringRoom(
                 room.getId(),
-                room.getTitle(),
                 room.getParticipantCount(),
                 room.getCreatedAt() != null ? room.getCreatedAt().toString() : null,
                 room.getExpiredAt() != null ? room.getExpiredAt().toString() : null,
