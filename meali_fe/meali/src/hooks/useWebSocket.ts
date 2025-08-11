@@ -249,6 +249,8 @@ export const useWebSocket = ({
     };
   }, [user?.userId]); // connect, disconnect 제거로 무한 루프 방지
 
+  // 쿠키 기반 인증이므로 토큰 변경 재연결 로직 제거
+
   /**
    * 훅에서 반환하는 객체
    */
