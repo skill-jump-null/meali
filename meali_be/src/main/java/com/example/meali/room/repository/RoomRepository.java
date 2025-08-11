@@ -17,7 +17,6 @@ public interface RoomRepository extends JpaRepository<Room, String> {
 
     List<Room> findAllByMembersUserId(String userId);
     Optional<Room> findByIdAndMembersUserId(String roomId, String userId);
-    Room findByTitle(String keyword);
 
     // ----- 관리자 기능 추가 -----
     // 모든 방 목록 조회 (페이징) - 관리자용 | [GET] /api/admin/rooms
@@ -43,8 +42,5 @@ public interface RoomRepository extends JpaRepository<Room, String> {
     @Query("SELECT rm.user FROM RoomMember rm WHERE rm.room.id = :roomId AND rm.user.role = 'MENTEE' ORDER BY rm.user.name ASC")
     List<User> findRoomMentees(@Param("roomId") String roomId);
 
-    // 방 제목으로 검색 (페이징)
-    @Query("SELECT r FROM Room r WHERE r.title LIKE %:title% ORDER BY r.createdAt DESC")
-    Page<Room> findByTitleContaining(@Param("title") String title, Pageable pageable);
 
 }

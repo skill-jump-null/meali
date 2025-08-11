@@ -11,35 +11,8 @@ export interface MainHeaderProps {
 }
 
 const MainHeader: React.FC<MainHeaderProps> = ({ activeItem, className = '' }) => {
-  //   const [currentActiveItem, setCurrentActiveItem] = useState<string>('');
-  //   const navigationItems = [
-  //     { label: 'Home', href: '#home' },
-  //     { label: 'About', href: '#about' },
-  //     { label: 'Features', href: '#features' },
-  //   ];
-  //   const displayActiveItem = activeItem || currentActiveItem;
-  //   useEffect(() => {
-  //     const updateActiveItem = () => {
-  //       const hash = window.location.hash.slice(1);
-  //       const matchedItem = navigationItems.find((item) => item.href === `#${hash}`);
-  //       if (matchedItem) {
-  //         setCurrentActiveItem(matchedItem.label);
-  //       } else if (hash === '' || hash === 'home') {
-  //         setCurrentActiveItem('Home');
-  //       }
-  //     };
-
-  //     updateActiveItem();
-
-  //     window.addEventListener('hashchange', updateActiveItem);
-
-  //     return () => {
-  //       window.removeEventListener('hashchange', updateActiveItem);
-  //     };
-  //   }, []);
-
   const logoutMutation = useLogout();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, status } = useAuth();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
 
   const handleLoginClick = () => {
@@ -61,26 +34,13 @@ const MainHeader: React.FC<MainHeaderProps> = ({ activeItem, className = '' }) =
             <img src={logo} alt="메아리 로고" className="h-8 w-auto" />
           </a>
 
-          {/* 네비게이션 영역 */}
-          {/* <nav className="flex items-center space-x-8">
-            {navigationItems.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className={`transition-colors duration-200 font-medium ${
-                  displayActiveItem === item.label
-                    ? 'text-text-primary'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav> */}
-
           {/* 로그인/로그아웃 버튼 영역 */}
           <div className="flex items-center space-x-4">
-            {isAuthenticated ? (
+            {status === 'loading' || status === 'idle' ? (
+              <Button buttonVariant="filled" buttonSize="sm" disabled className="px-6 py-2">
+                로딩중...
+              </Button>
+            ) : isAuthenticated ? (
               <Button
                 buttonVariant="default"
                 buttonSize="sm"

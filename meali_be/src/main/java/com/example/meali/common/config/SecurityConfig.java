@@ -52,6 +52,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(Arrays.asList(  // 명시적인 도메인 설정
                 "http://localhost:5173",           // 개발환경 프론트엔드
                 "http://localhost:3000",           // React 기본 포트
+                "http://localhost:5080",
                 "http://i13a407.p.ssafy.io:3000",  // 프론트엔드가 3000포트로 배포되는 경우
                 "https://i13a407.p.ssafy.io"       // HTTPS로 배포되는 경우 (포트 없음)
         ));

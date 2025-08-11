@@ -22,7 +22,6 @@ public class RoomInitializer implements DataInitializer {
 
             roomRepository.save(Room.builder()
                     .participantCount(5)
-                    .title("Java 스터디")
                     .createdAt(LocalDateTime.now())
                     .expiredAt(LocalDateTime.of(2025,7,28,0,0))
                     .build());

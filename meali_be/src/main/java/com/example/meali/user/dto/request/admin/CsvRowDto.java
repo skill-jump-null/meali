@@ -46,7 +46,20 @@ public class CsvRowDto {
                 birth = null;
             }
         }
-        String sex = csvRow.length > 8 ? csvRow[8].trim() : null;
+        // sex 필드 처리 (길이 제한 1글자)
+        String sex = null;
+        if (csvRow.length > 8 && !csvRow[8].trim().isEmpty()) {
+            String rawSex = csvRow[8].trim();
+            // "남성" -> "M", "여성" -> "F", "M"/"F" 그대로 유지
+            if ("남성".equals(rawSex) || "남".equals(rawSex) || "M".equalsIgnoreCase(rawSex)) {
+                sex = "M";
+            } else if ("여성".equals(rawSex) || "여".equals(rawSex) || "F".equalsIgnoreCase(rawSex)) {
+                sex = "F";
+            } else {
+                // 첫 글자만 사용 (길이 제한 대응)
+                sex = rawSex.substring(0, 1).toUpperCase();
+            }
+        }
 
         // 멘티 전용 필드들 (멘토인 경우 빈 값)
         String parentName = csvRow.length > 9 ? csvRow[9].trim() : null;

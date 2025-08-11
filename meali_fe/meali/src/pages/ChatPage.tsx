@@ -41,28 +41,40 @@ const ChatPage: React.FC = () => {
     if (chatData?.pages && chatData.pages.length > 0) {
       const allMessages = chatData.pages
         .flatMap((page) =>
-          page.data.messages.map((msg) => ({
-            id: msg.chatMessageId,
-            content: msg.content,
-            timestamp: new Date(msg.createdAt).toLocaleTimeString('ko-KR', {
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: false,
-            }),
-            isMyMessage: msg.userId === user?.userId,
-            userName: msg.userName,
-            userAvatar: msg.profileImage,
-            reply:
-              msg.originMessageId && msg.originMessageContent
-                ? {
-                    replyName: '원본 메시지',
-                    replyContent: msg.originMessageContent,
-                  }
-                : undefined,
-          })),
+          page.data.messages.map((msg) => {
+            // 답글 정보 처리
+            let replyInfo: ChatMessage['reply'] = undefined;
+            if (msg.originMessageId && msg.originMessageContent) {
+              // 원본 메시지 작성자 정보 찾기 (현재 페이지에서)
+              const allMsgsInPages = chatData.pages.flatMap((p) => p.data.messages);
+              const originalMessage = allMsgsInPages.find(
+                (m) => m.chatMessageId === msg.originMessageId,
+              );
+
+              replyInfo = {
+                replyName: originalMessage?.userName || '알 수 없는 사용자',
+                replyContent: msg.originMessageContent,
+              };
+            }
+
+            return {
+              id: msg.chatMessageId,
+              content: msg.content,
+              timestamp: new Date(msg.createdAt).toLocaleTimeString('ko-KR', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              }),
+              isMyMessage: msg.userId === user?.userId,
+              userName: msg.userName,
+              userAvatar: msg.profileImage,
+              reply: replyInfo,
+            };
+          }),
         )
         .reverse(); // 최신 순으로 정렬
 
+      console.log('기존 채팅 메시지 로드 완료:', allMessages.length, '개');
       setChatMessages(allMessages);
     }
   }, [chatData, user?.userId]);
@@ -86,11 +98,35 @@ const ChatPage: React.FC = () => {
       return;
     }
 
-    // WebSocket으로 메시지 전송 (새로운 API 스펙)
+    // WebSocket으로 메시지 전송
     const originMessageId = replyInfo?.messageId || null;
-    const success = sendMessage(message.trim(), originMessageId);
+    const success = sendMessage(roomId!, message.trim(), originMessageId);
 
     if (success) {
+      // Optimistic update: 전송 즉시 UI에 임시 메시지 추가
+      const tempMessage: ChatMessage = {
+        id: `temp-${Date.now()}`, // 임시 ID
+        content: message.trim(),
+        timestamp: new Date().toLocaleTimeString('ko-KR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }),
+        isMyMessage: true,
+        userName: user?.name || '나',
+        userAvatar: user?.profileImage || undefined,
+        reply: replyInfo
+          ? {
+              replyName: replyInfo.replyToText,
+              replyContent: replyInfo.contentText,
+            }
+          : undefined,
+      };
+
+      // 임시 메시지를 즉시 화면에 추가
+      setChatMessages((prev) => [...prev, tempMessage]);
+      console.log('임시 메시지 추가:', tempMessage);
+
       setMessage(''); // 전송 후 입력창 비우기
       setReplyInfo(null); // 답글 모드 해제
     } else {
@@ -129,48 +165,77 @@ const ChatPage: React.FC = () => {
   // WebSocket 메시지 핸들러
   const handleWebSocketMessage = useCallback(
     (wsMessage: WebSocketMessage) => {
+      console.log('📨 WebSocket 메시지 수신:', wsMessage);
+
       // CHAT_MESSAGE 타입의 메시지 처리
       if (wsMessage.type === 'CHAT_MESSAGE') {
         const messageData = wsMessage.data;
-        const newMessage: ChatMessage = {
-          id: messageData.chatMessageId,
-          content: messageData.content,
-          timestamp: new Date(messageData.createdAt).toLocaleTimeString('ko-KR', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          }),
-          isMyMessage: messageData.senderId === user?.userId,
-          userName: messageData.userName,
-          userAvatar: messageData.profileImage,
-          reply:
-            messageData.originMessageId && messageData.originMessageContent
-              ? {
-                  replyName: '원본 메시지',
-                  replyContent: messageData.originMessageContent,
-                }
-              : undefined,
-        };
 
-        setChatMessages((prev) => [...prev, newMessage]);
+        // 중복 메시지 방지: 이미 존재하는 메시지인지 확인
+        setChatMessages((prevMessages) => {
+          const existingMessage = prevMessages.find((msg) => msg.id === messageData.chatMessageId);
+          if (existingMessage) {
+            console.log('중복 메시지 무시:', messageData.chatMessageId);
+            return prevMessages;
+          }
+
+          // 내가 보낸 메시지인 경우, 임시 메시지를 실제 메시지로 교체
+          let updatedMessages = [...prevMessages];
+          if (messageData.senderId === user?.userId) {
+            // 최근 임시 메시지를 찾아서 제거 (같은 내용의 메시지)
+            for (let i = updatedMessages.length - 1; i >= 0; i--) {
+              const msg = updatedMessages[i];
+              if (
+                msg.id.startsWith('temp-') &&
+                msg.content === messageData.content &&
+                msg.isMyMessage
+              ) {
+                console.log('임시 메시지 제거:', msg.id);
+                updatedMessages.splice(i, 1);
+                break; // 가장 최근 것만 제거
+              }
+            }
+          }
+
+          // 답글 정보 처리 개선
+          let replyInfo: ChatMessage['reply'] = undefined;
+          if (messageData.originMessageId && messageData.originMessageContent) {
+            // 원본 메시지를 찾아서 작성자 정보 가져오기
+            const originalMessage = updatedMessages.find(
+              (msg) => msg.id === messageData.originMessageId,
+            );
+            replyInfo = {
+              replyName: originalMessage?.userName || '알 수 없는 사용자',
+              replyContent: messageData.originMessageContent,
+            };
+          }
+
+          const newMessage: ChatMessage = {
+            id: messageData.chatMessageId,
+            content: messageData.content,
+            timestamp: new Date(messageData.createdAt).toLocaleTimeString('ko-KR', {
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }),
+            isMyMessage: messageData.senderId === user?.userId,
+            userName: messageData.userName,
+            userAvatar: messageData.profileImage,
+            reply: replyInfo,
+          };
+
+          console.log('새 메시지 추가:', newMessage);
+          return [...updatedMessages, newMessage];
+        });
       } else if (wsMessage.type === 'CONNECTION_ESTABLISHED') {
-        console.log('WebSocket 연결 설정됨:', wsMessage);
+        console.log('✅ WebSocket 연결 완전히 설정됨:', wsMessage);
       }
-      // SendMessagePayload는 클라이언트에서 서버로 보내는 메시지이므로 처리하지 않음
     },
     [user?.userId],
   );
 
   // WebSocket 연결
-  const {
-    isConnected,
-    sendMessage,
-    status,
-    connect,
-    connectWithFallback,
-    resetConnectionAttempts,
-  } = useWebSocket({
-    roomId, // roomId를 WebSocket에 전달
+  const { isConnected, sendMessage, status, connect, resetConnectionAttempts } = useWebSocket({
     onMessage: handleWebSocketMessage,
     onConnect: () => {
       console.log('채팅방에 연결되었습니다.');
@@ -257,15 +322,6 @@ const ChatPage: React.FC = () => {
                   className="px-3 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
                 >
                   재연결
-                </button>
-                <button
-                  onClick={() => {
-                    resetConnectionAttempts();
-                    connectWithFallback();
-                  }}
-                  className="px-3 py-1 text-xs bg-orange-500 text-white rounded hover:bg-orange-600 transition-colors"
-                >
-                  대체 서버
                 </button>
               </div>
             )}

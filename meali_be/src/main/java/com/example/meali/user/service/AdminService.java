@@ -7,11 +7,12 @@ import com.example.meali.room.entity.RoomMember;
 import com.example.meali.room.entity.RoomMemberId;
 import com.example.meali.room.repository.RoomMemberRepository;
 import com.example.meali.room.repository.RoomRepository;
+import com.example.meali.chat.repository.ChattingMessageRepository;
 import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
-import com.example.meali.user.dto.request.admin.AdminRoomMemberRequest;
+import com.example.meali.user.dto.request.admin.AdminRoomManageRequest;
 import com.example.meali.user.dto.response.admin.AdminRoomCreateResponse;
 import com.example.meali.user.dto.response.admin.AdminRoomListResponse;
-import com.example.meali.user.dto.response.admin.AdminRoomMemberResponse;
+import com.example.meali.user.dto.response.admin.AdminRoomManageResponse;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class AdminService {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final RoomMemberRepository roomMemberRepository;
+    private final ChattingMessageRepository chattingMessageRepository;
 
     // 전체 방 목록 조회 (페이징) | [GET] /api/admin/rooms
     public AdminRoomListResponse getAllRooms(int page, int size, String status) {
@@ -81,8 +83,8 @@ public class AdminService {
     // 새 멘토링 방 생성 | [POST] /api/admin/rooms
     @Transactional
     public AdminRoomCreateResponse createRoom(AdminRoomCreateRequest request) {
-        log.info("방 생성 시작: title={}, mentorId={}, menteeCount={}",
-                request.getTitle(), request.getMentorId(), request.getMenteeids().size());
+        log.info("방 생성 시작: mentorId={}, menteeCount={}",
+                request.getMentorId(), request.getMenteeids().size());
 
         User mentor = userRepository.findById(request.getMentorId())
                 .orElseThrow(()->new CustomException(ErrorCode.ADMIN_002));
@@ -103,7 +105,6 @@ public class AdminService {
 
         // 방 생성
         Room room = Room.builder()
-                .title(request.getTitle())
                 .participantCount(1+mentees.size())
                 .createdAt(request.getCreatedAt() != null ? request.getCreatedAt() : LocalDateTime.now())
                 .expiredAt(request.getExpiredAt())
@@ -155,7 +156,6 @@ public class AdminService {
         if(request.getExpiredAt()!=null && !request.getExpiredAt().equals(room.getExpiredAt())) {
             room = Room.builder()
                     .id(room.getId())
-                    .title(room.getTitle())
                     .participantCount(room.getParticipantCount())
                     .createdAt(room.getCreatedAt())
                     .expiredAt(request.getExpiredAt())
@@ -180,7 +180,6 @@ public class AdminService {
     }
 
     // 방 삭제 | [DELETE] /api/admin/rooms/{roomId}
-
     @Transactional
     public void deleteRoom(String roomId) {
         log.info("방 삭제 시작: roomId={}", roomId);
@@ -188,46 +187,117 @@ public class AdminService {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(()->new CustomException(ErrorCode.ROOM_001));
 
-        // 방 멤버부터 삭제
-        List<RoomMember> members = roomMemberRepository.findAllByRoomId(roomId);
-        if(!members.isEmpty()) {
-            roomMemberRepository.deleteAll(members);
-            log.info("방 멤버 삭제 완료: roomId={}, memberCount={}", roomId, members.size());
-        }
+        // 1. 채팅 메시지 bulk soft delete (CASCADE 대신 수동 처리)
+        chattingMessageRepository.softDeleteByRoomId(roomId);
+        log.info("채팅 메시지 soft delete 완료: roomId={}", roomId);
 
-        // 방 삭제
+        // 2. 방 멤버 bulk soft delete
+        roomMemberRepository.softDeleteByRoomId(roomId);
+
+        // 3. 방 삭제 (Notice는 CASCADE로 자동 soft delete)
         roomRepository.delete(room);
         log.info("방 삭제 완료: roomId={}", roomId);
     }
 
-    // 방에 멤버 추가 | [POST] /api/admin/rooms/{roomId}/members
+    /**
+     * 방 통합 관리 (만료일 수정, 멤버 추가/삭제를 한 번에 처리)
+     * [PUT] /api/admin/rooms/{roomId}
+     * 
+     * @param roomId 방 ID
+     * @param request 통합 관리 요청 (만료일, 추가할 멘티 목록, 삭제할 멘티 목록)
+     * @return 방 관리 결과 응답
+     */
     @Transactional
-    public AdminRoomMemberResponse addRoomMembers(String roomId, AdminRoomMemberRequest request) {
-        log.info("방 멤버 추가 시작: roomId={}, userCount={}", roomId, request.getUserIds().size());
+    public AdminRoomManageResponse updateRoom(String roomId, AdminRoomManageRequest request) {
+        log.info("방 통합 관리 시작: roomId={}, expiredAt={}, addCount={}, removeCount={}",
+                roomId, request.getExpiredAt(), request.getAddMenteeIds().size(), request.getRemoveMenteeIds().size());
 
-        // 방 존재 확인
+        // 1. 방 존재 확인
         Room room = roomRepository.findById(roomId)
-                .orElseThrow(()->new CustomException(ErrorCode.ROOM_001));
+                .orElseThrow(() -> new CustomException(ErrorCode.ROOM_001));
 
-        // 추가할 사용자들 조회
-        List<User> usersToAdd = userRepository.findByIdIn(request.getUserIds());
-        if(usersToAdd.size() != request.getUserIds().size()) {
-            throw new CustomException(ErrorCode.USER_002);
+        // 2. 멤버 관리 처리 (삭제 → 추가 순서)
+        List<User> removedMembers = removeRoomMembers(roomId, request.getRemoveMenteeIds());
+        List<User> addedMembers = addRoomMembersInternal(roomId, request.getAddMenteeIds());
+
+        // 3. 방 정보 업데이트 (받은 값 그대로 적용)
+        int newParticipantCount = roomMemberRepository.findAllByRoomId(roomId).size();
+        room.updateRoomInfo(request.getExpiredAt(), newParticipantCount);
+
+        // 4. 변경사항 저장 및 응답 생성
+        Room savedRoom = roomRepository.save(room);
+        List<User> currentMembers = roomRepository.findRoomMembers(roomId);
+
+        log.info("방 통합 관리 완료: roomId={}, totalMembers={}, addedCount={}, removedCount={}", 
+                roomId, currentMembers.size(), addedMembers.size(), removedMembers.size());
+
+        return AdminRoomManageResponse.of(savedRoom, currentMembers, addedMembers, removedMembers);
+    }
+
+
+    /**
+     * 방에서 여러 멤버 삭제 헬퍼 메서드
+     * @param roomId 방 ID
+     * @param userIdsToRemove 삭제할 사용자 ID 목록
+     * @return 실제로 삭제된 사용자 목록
+     */
+    private List<User> removeRoomMembers(String roomId, List<String> userIdsToRemove) {
+        List<User> removedUsers = new ArrayList<>();
+        
+        for (String userId : userIdsToRemove) {
+            // 방에 멤버가 존재하는지 확인 후 삭제
+            roomMemberRepository.findByRoomIdAndUserId(roomId, userId)
+                    .ifPresent(roomMember -> {
+                        roomMemberRepository.delete(roomMember);
+                        removedUsers.add(roomMember.getUser());
+                        log.debug("멤버 삭제: roomId={}, userId={}", roomId, userId);
+                    });
+        }
+        
+        return removedUsers;
+    }
+
+    /**
+     * 방에 여러 멤버 추가 헬퍼 메서드
+     * @param roomId 방 ID
+     * @param userIdsToAdd 추가할 사용자 ID 목록
+     * @return 실제로 추가된 사용자 목록
+     */
+    private List<User> addRoomMembersInternal(String roomId, List<String> userIdsToAdd) {
+        // 방 정보 조회
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new CustomException(ErrorCode.ROOM_001));
+
+        // 추가할 사용자들 조회 및 검증
+        List<User> usersToAdd = userRepository.findByIdIn(userIdsToAdd);
+        if (usersToAdd.size() != userIdsToAdd.size()) {
+            log.warn("일부 사용자를 찾을 수 없음: 요청={}, 조회={}", userIdsToAdd.size(), usersToAdd.size());
+            // 존재하지 않는 사용자 ID가 있어도 예외 발생시키지 않고 계속 진행
         }
 
-        // 이미 방에 참여 중인 사용자 확인
-        List<User> newMembers = usersToAdd.stream()
-                .filter(user -> !roomMemberRepository.existsByRoomIdAndUserId(roomId,user.getId()))
+        // 멘티 역할 검증 (멘토는 추가하지 않음)
+        List<User> menteesToAdd = usersToAdd.stream()
+                .filter(user -> "MENTEE".equals(user.getRole()))
                 .collect(Collectors.toList());
 
-        if(newMembers.isEmpty()) {
-            throw new CustomException(ErrorCode.USER_005);
+        if (menteesToAdd.size() != usersToAdd.size()) {
+            log.warn("멘티가 아닌 사용자 제외: 전체={}, 멘티={}", usersToAdd.size(), menteesToAdd.size());
+        }
+
+        // 이미 방에 참여 중인 멘티 제외
+        List<User> newMembers = menteesToAdd.stream()
+                .filter(user -> !roomMemberRepository.existsByRoomIdAndUserId(roomId, user.getId()))
+                .collect(Collectors.toList());
+
+        if (newMembers.isEmpty()) {
+            log.info("추가할 새로운 멤버가 없음: roomId={}", roomId);
+            return new ArrayList<>();
         }
 
         // 새 멤버들 방에 추가
         List<RoomMember> roomMembersToAdd = newMembers.stream()
                 .map(user -> RoomMember.builder()
-                        .id(new RoomMemberId(roomId,user.getId()))
+                        .id(new RoomMemberId(roomId, user.getId()))
                         .room(room)
                         .user(user)
                         .build())
@@ -238,7 +308,6 @@ public class AdminService {
         int newParticipantCount = roomMemberRepository.findAllByRoomId(roomId).size();
         Room updatedRoom = Room.builder()
                 .id(room.getId())
-                .title(room.getTitle())
                 .participantCount(newParticipantCount)
                 .createdAt(room.getCreatedAt())
                 .expiredAt(room.getExpiredAt())
@@ -249,12 +318,7 @@ public class AdminService {
         log.info("방 멤버 추가 완료: roomId={}, addedCount={}, totalCount={}",
                 roomId, newMembers.size(), newParticipantCount);
 
-        return AdminRoomMemberResponse.builder()
-                .message("멤버가 추가되었습니다.")
-                .addedMembers(newMembers.stream()
-                        .map(AdminRoomMemberResponse.AddedMemberInfo::from)
-                        .collect(Collectors.toList()))
-                .build();
+        return newMembers;
     }
 
     // 방에서 멤버 제거 [DELETE] | /api/admin/rooms/{roomId}/members/{userId}
@@ -277,7 +341,6 @@ public class AdminService {
         int newParticipantCount = roomMemberRepository.findAllByRoomId(roomId).size();  // 걍 -1?
         Room updatedRoom = Room.builder()
                 .id(room.getId())
-                .title(room.getTitle())
                 .participantCount(newParticipantCount)
                 .createdAt(room.getCreatedAt())
                 .expiredAt(room.getExpiredAt())
