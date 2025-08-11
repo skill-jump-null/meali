@@ -162,14 +162,7 @@ const ChatPage: React.FC = () => {
   );
 
   // WebSocket 연결
-  const {
-    isConnected,
-    sendMessage,
-    status,
-    connect,
-    connectWithFallback,
-    resetConnectionAttempts,
-  } = useWebSocket({
+  const { isConnected, sendMessage, status, connect, resetConnectionAttempts } = useWebSocket({
     roomId, // roomId를 WebSocket에 전달
     onMessage: handleWebSocketMessage,
     onConnect: () => {
@@ -257,15 +250,6 @@ const ChatPage: React.FC = () => {
                   className="px-3 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
                 >
                   재연결
-                </button>
-                <button
-                  onClick={() => {
-                    resetConnectionAttempts();
-                    connectWithFallback();
-                  }}
-                  className="px-3 py-1 text-xs bg-orange-500 text-white rounded hover:bg-orange-600 transition-colors"
-                >
-                  대체 서버
                 </button>
               </div>
             )}

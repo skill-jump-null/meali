@@ -7,24 +7,38 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://i13a407.p.ssafy.io:8080',
+        target: 'https://i13a407.p.ssafy.io',
         changeOrigin: true,
-        secure: false, // HTTPS가 아닌 경우
-        configure: (proxy, _options) => {
-          proxy.on('proxyReq', (proxyReq, req, _res) => {
-            // 모든 헤더 전달
+        secure: false,
+        ws: true,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
             if (req.headers.cookie) {
               proxyReq.setHeader('cookie', req.headers.cookie);
             }
-
-            // Authorization 헤더도 명시적으로 전달
-            if (req.headers.authorization) {
-              proxyReq.setHeader('authorization', req.headers.authorization);
+          });
+          proxy.on('proxyRes', (proxyRes) => {
+            const setCookie = proxyRes.headers['set-cookie'];
+            if (setCookie) {
+              proxyRes.headers['set-cookie'] = setCookie.map((cookie) =>
+                cookie.replace(/; secure/gi, '').replace(/; samesite=none/gi, '; samesite=lax'),
+              );
             }
           });
-
-          proxy.on('proxyRes', (proxyRes, req, res) => {
-            // 응답 쿠키 처리
+        },
+      },
+      '/ws': {
+        target: 'wss://i13a407.p.ssafy.io',
+        changeOrigin: true,
+        ws: true,
+        secure: false,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            if (req.headers.cookie) {
+              proxyReq.setHeader('cookie', req.headers.cookie);
+            }
+          });
+          proxy.on('proxyRes', (proxyRes) => {
             const setCookie = proxyRes.headers['set-cookie'];
             if (setCookie) {
               proxyRes.headers['set-cookie'] = setCookie.map((cookie) =>

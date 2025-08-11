@@ -1,16 +1,13 @@
-import { useAuthStore } from '../store/authStore';
-
-// API 설정 상수들
 export const API_CONFIG = {
-  BASE_URL: import.meta.env.PROD ? 'http://i13a407.p.ssafy.io:8080' : '', // 프록시 사용
-  //   BASE_URL: 'http://i13a407.p.ssafy.io:8080', // 직접 서버 연결
-  // 개발환경과 프로덕션 환경에 따른 WebSocket URL 설정
-  // WEBSOCKET_URL: import.meta.env.PROD
-  //   ? 'wss://i13a407.p.ssafy.io/ws/chat' // 프로덕션: WSS 사용
-  //   : 'ws://i13a407.p.ssafy.io:8082/ws/chat', // 개발: WS 사용 (포트 8082)
-  // // 백업 WebSocket URL (메인이 실패할 경우)
-  // WEBSOCKET_FALLBACK_URL: 'ws://localhost:8082/ws/chat',
-  WEBSOCKET_URL: 'wss://i13a407.p.ssafy.io/ws/chat',
+  BASE_URL: import.meta.env.PROD
+    ? 'https://i13a407.p.ssafy.io:8080' // 프로덕션 - https 프로토콜로 변경 권장
+    : '', // 개발 시 Vite 프록시 이용
+
+  // WebSocket URL 자동 분기 (개발 환경은 프록시 타게, 프로덕션은 실제 서버)
+  WEBSOCKET_URL: import.meta.env.PROD
+    ? 'wss://i13a407.p.ssafy.io/ws/chat'
+    : 'ws://localhost:5173/ws/chat', // 프록시 타게
+
   ENDPOINTS: {
     AUTH: {
       LOGOUT: '/api/auth/signout',
@@ -50,7 +47,7 @@ export const createApiUrl = (endpoint: string): string => {
   return `${API_CONFIG.BASE_URL}${endpoint}`;
 };
 
-// 인증 헤더 생성 함수 (현재 미사용 - 쿠키 기반 인증으로 변경)
+// 인증 헤더 생성 함수 (현재 쿠키 기반이라 기본값만 둠)
 export const createAuthHeaders = (): Record<string, string> => {
   return {
     ...API_CONFIG.HEADERS,

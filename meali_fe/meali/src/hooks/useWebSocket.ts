@@ -75,117 +75,104 @@ export const useWebSocket = ({
   const user = useAuthStore((state) => state.user);
 
   // WebSocket 연결 함수 (로그인 후 바로 연결)
-  const connect = useCallback(
-    (useFallback = false) => {
-      if (!user) {
-        console.warn('User is missing - cannot connect to WebSocket');
-        return;
-      }
+  const connect = useCallback(() => {
+    if (!user) {
+      console.warn('User is missing - cannot connect to WebSocket');
+      return;
+    }
 
-      // 이미 연결 중이거나 연결되어 있으면 중복 연결 방지
-      if (
-        wsRef.current &&
-        (wsRef.current.readyState === WebSocket.CONNECTING ||
-          wsRef.current.readyState === WebSocket.OPEN)
-      ) {
-        console.log('WebSocket is already connecting or connected');
-        return;
-      }
+    // 이미 연결 중이거나 연결되어 있으면 중복 연결 방지
+    if (
+      wsRef.current &&
+      (wsRef.current.readyState === WebSocket.CONNECTING ||
+        wsRef.current.readyState === WebSocket.OPEN)
+    ) {
+      console.log('WebSocket is already connecting or connected');
+      return;
+    }
 
-      try {
-        setStatus('CONNECTING');
+    try {
+      setStatus('CONNECTING');
+      setIsConnected(false);
+
+      // API_CONFIG의 WEBSOCKET_URL 사용 (환경에 따라 자동 분기)
+      const wsUrl = API_CONFIG.WEBSOCKET_URL;
+      console.log(
+        `Attempting WebSocket connection to: ${wsUrl} (attempt ${connectionAttemptRef.current + 1})`,
+      );
+
+      wsRef.current = new WebSocket(wsUrl);
+
+      wsRef.current.onopen = () => {
+        console.log('WebSocket connected successfully to:', wsUrl);
+        setStatus('CONNECTED');
+        setIsConnected(true);
+        connectionAttemptRef.current = 0; // 성공 시 카운터 리셋
+        onConnect?.();
+      };
+
+      wsRef.current.onmessage = (event) => {
+        try {
+          const message: WebSocketMessage = JSON.parse(event.data);
+          console.log('Received message:', message);
+
+          // CONNECTION_ESTABLISHED 메시지 처리
+          if (message.type === 'CONNECTION_ESTABLISHED') {
+            if (message.success) {
+              console.log('WebSocket connection established successfully:', message.data);
+              setStatus('CONNECTED');
+            } else {
+              console.error('WebSocket connection failed:', message.data);
+              setStatus('ERROR');
+            }
+          }
+
+          onMessage?.(message);
+        } catch (error) {
+          console.error('Failed to parse WebSocket message:', error);
+        }
+      };
+
+      wsRef.current.onclose = () => {
+        console.log('WebSocket disconnected');
+        setStatus('DISCONNECTED');
         setIsConnected(false);
+        onDisconnect?.();
 
-        // 기본 URL 또는 fallback URL 선택
-        const wsUrl = API_CONFIG.WEBSOCKET_URL;
-        console.log(
-          `Attempting WebSocket connection to: ${wsUrl} (attempt ${connectionAttemptRef.current + 1})`,
-        );
+        // 연결 시도 횟수 증가
+        connectionAttemptRef.current += 1;
 
-        wsRef.current = new WebSocket(wsUrl);
+        // 자동 재연결 (5초 후)
+        reconnectTimeoutRef.current = window.setTimeout(() => {
+          console.log(`Attempting to reconnect... (attempt ${connectionAttemptRef.current})`);
+          setStatus('RECONNECTING');
+          connect();
+        }, 5000);
+      };
 
-        wsRef.current.onopen = () => {
-          console.log('WebSocket connected successfully to:', wsUrl);
-          setStatus('CONNECTED');
-          setIsConnected(true);
-          connectionAttemptRef.current = 0; // 성공 시 카운터 리셋
-          onConnect?.();
-        };
+      wsRef.current.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        console.error('WebSocket URL:', wsRef.current?.url);
+        console.error('WebSocket readyState:', wsRef.current?.readyState);
 
-        wsRef.current.onmessage = (event) => {
-          try {
-            const message: WebSocketMessage = JSON.parse(event.data);
-            console.log('Received message:', message);
+        // WebSocket 상태 코드 설명
+        if (wsRef.current?.readyState === WebSocket.CLOSED) {
+          console.error('WebSocket is closed. This may be due to:');
+          console.error('1. Server not running');
+          console.error('2. Network connectivity issues');
+          console.error('3. CORS or SSL/TLS certificate issues');
+          console.error('4. Firewall blocking the connection');
+          console.error('5. Proxy configuration issues (if using dev proxy)');
+        }
 
-            // CONNECTION_ESTABLISHED 메시지 처리
-            if (message.type === 'CONNECTION_ESTABLISHED') {
-              if (message.success) {
-                console.log('WebSocket connection established successfully:', message.data);
-                setStatus('CONNECTED');
-              } else {
-                console.error('WebSocket connection failed:', message.data);
-                setStatus('ERROR');
-              }
-            }
-
-            onMessage?.(message);
-          } catch (error) {
-            console.error('Failed to parse WebSocket message:', error);
-          }
-        };
-
-        wsRef.current.onclose = () => {
-          console.log('WebSocket disconnected');
-          setStatus('DISCONNECTED');
-          setIsConnected(false);
-          onDisconnect?.();
-
-          // 연결 시도 횟수 증가
-          connectionAttemptRef.current += 1;
-
-          // 자동 재연결 (5초 후)
-          reconnectTimeoutRef.current = window.setTimeout(() => {
-            console.log(`Attempting to reconnect... (attempt ${connectionAttemptRef.current})`);
-            setStatus('RECONNECTING');
-
-            // 첫 번째 시도는 기본 URL, 두 번째 시도부터는 fallback URL 사용
-            const useFallback = connectionAttemptRef.current > 1;
-            if (useFallback) {
-              console.log('Trying fallback WebSocket URL...');
-            }
-            connect(useFallback);
-          }, 5000);
-        };
-
-        wsRef.current.onerror = (error) => {
-          console.error('WebSocket error:', error);
-          console.error('WebSocket URL:', wsRef.current?.url);
-          console.error('WebSocket readyState:', wsRef.current?.readyState);
-
-          // WebSocket 상태 코드 설명
-          if (wsRef.current?.readyState === WebSocket.CLOSED) {
-            console.error('WebSocket is closed. This may be due to:');
-            console.error('1. Server not running');
-            console.error('2. Network connectivity issues');
-            console.error('3. CORS or SSL/TLS certificate issues');
-            console.error('4. Firewall blocking the connection');
-
-            // fallback URL 시도 제안
-            if (!wsRef.current?.url.includes('localhost')) {
-              console.error('5. Consider trying fallback URL (localhost:8082)');
-            }
-          }
-
-          setStatus('ERROR');
-          onError?.(error);
-        };
-      } catch (error) {
-        console.error('Failed to create WebSocket connection:', error);
         setStatus('ERROR');
-      }
-    },
-    [roomId, user, onMessage, onConnect, onDisconnect, onError],
-  );
+        onError?.(error);
+      };
+    } catch (error) {
+      console.error('Failed to create WebSocket connection:', error);
+      setStatus('ERROR');
+    }
+  }, [roomId, user, onMessage, onConnect, onDisconnect, onError]);
 
   // WebSocket 연결 해제 함수
   const disconnect = useCallback(() => {
@@ -276,8 +263,6 @@ export const useWebSocket = ({
     connect,
     disconnect,
     sendMessage,
-    // fallback URL로 수동 연결 시도
-    connectWithFallback: () => connect(true),
     // 연결 시도 횟수 리셋
     resetConnectionAttempts: () => {
       connectionAttemptRef.current = 0;
