@@ -318,12 +318,7 @@ public class AdminService {
         log.info("방 멤버 추가 완료: roomId={}, addedCount={}, totalCount={}",
                 roomId, newMembers.size(), newParticipantCount);
 
-        return AdminRoomMemberResponse.builder()
-                .message("멤버가 추가되었습니다.")
-                .addedMembers(newMembers.stream()
-                        .map(AdminRoomMemberResponse.AddedMemberInfo::from)
-                        .collect(Collectors.toList()))
-                .build();
+        return newMembers;
     }
 
     // 방에서 멤버 제거 [DELETE] | /api/admin/rooms/{roomId}/members/{userId}
