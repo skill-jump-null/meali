@@ -34,11 +34,7 @@ export const useAppNavigate = () => {
 
     // 로그아웃
     logout: () => {
-      // 토큰 제거
-      sessionStorage.removeItem('accessToken');
-      sessionStorage.removeItem('refreshToken');
-      sessionStorage.removeItem('user');
-      // 홈으로 이동
+      useAuthStore.getState().logout();
       navigate(routes.home, { replace: true });
     },
 
