@@ -8,13 +8,11 @@ import lombok.Getter;
 @AllArgsConstructor
 public class RoomResponseDto {
     private String roomId;
-    private String title;
     private int participantCount;
 
     public static RoomResponseDto from(Room room) {
         return new RoomResponseDto(
                 room.getId().toString(),
-                room.getTitle(),
                 room.getParticipantCount()
         );
     }

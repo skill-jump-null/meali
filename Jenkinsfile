@@ -5,8 +5,10 @@ pipeline {
         BACKUP_DIR = '/tmp/backup'
         BE_APP_NAME = 'meali_be_app'
         WS_APP_NAME = 'meali_websocket_app'
+        FE_APP_NAME = 'meali-fe'
         BE_DEPLOY_DIR = '/host_app/jenkins_deploy/meali_be'
         WS_DEPLOY_DIR = '/host_app/jenkins_deploy/meali_websocket'
+        FE_DEPLOY_DIR = '/host_app/jenkins_deploy/meali_fe'
     }
 
     stages {
@@ -40,6 +42,23 @@ pipeline {
                         export JAVA_HOME=/usr/lib/jvm/java-21-oracle
                         export PATH=$JAVA_HOME/bin:$PATH
                         java -version
+                    '''
+                }
+            }
+        }
+
+        stage('📦 Node.js Setup') {
+            steps {
+                echo '=== Node.js Setup ==='
+                script {
+                    sh '''
+                        if ! node --version 2>&1 | grep -q "v20\\."; then
+                            echo "Installing Node.js 20..."
+                            curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+                            apt-get install -y nodejs
+                        fi
+                        node --version
+                        npm --version
                     '''
                 }
             }
@@ -79,6 +98,26 @@ pipeline {
             }
         }
 
+        stage('🏗️ Build Frontend') {
+            steps {
+                echo '=== Building meali_fe ==='
+                dir("meali_fe/meali") {
+                    script {
+                        sh '''
+                            echo "Installing dependencies..."
+                            npm ci
+                            
+                            echo "Building frontend..."
+                            npm run build
+                            
+                            echo "Build output:"
+                            ls -la dist/
+                        '''
+                    }
+                }
+            }
+        }
+
         stage('📦 Copy to Deployment Directories') {
             parallel {
                 stage('Copy Backend') {
@@ -112,6 +151,22 @@ pipeline {
                         }
                     }
                 }
+                stage('Copy Frontend') {
+                    steps {
+                        echo '=== Copying meali_fe to deployment directory ==='
+                        script {
+                            sh '''
+                                mkdir -p ${FE_DEPLOY_DIR}
+                                rm -rf ${FE_DEPLOY_DIR}/*
+                                cp -r ${WORKSPACE}/meali_fe/meali/* ${FE_DEPLOY_DIR}/
+                                chown -R 1000:1000 ${FE_DEPLOY_DIR}/
+                                chmod -R 755 ${FE_DEPLOY_DIR}/
+                                echo "=== Frontend deployment directory contents ==="
+                                ls -la ${FE_DEPLOY_DIR}/
+                            '''
+                        }
+                    }
+                }
             }
         }
 
@@ -136,6 +191,14 @@ pipeline {
                             TIMESTAMP=$(date +%Y%m%d_%H%M%S)
                             docker tag $WS_CURRENT_IMAGE ${WS_APP_NAME}:backup_$TIMESTAMP
                             echo "WebSocket image backed up as: ${WS_APP_NAME}:backup_$TIMESTAMP"
+                        fi
+
+                        # Backup FE image
+                        FE_CURRENT_IMAGE=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep ${FE_APP_NAME} | head -1)
+                        if [ ! -z "$FE_CURRENT_IMAGE" ]; then
+                            TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+                            docker tag $FE_CURRENT_IMAGE ${FE_APP_NAME}:backup_$TIMESTAMP
+                            echo "Frontend image backed up as: ${FE_APP_NAME}:backup_$TIMESTAMP"
                         fi
                     '''
                 }
@@ -225,6 +288,31 @@ pipeline {
                         }
                     }
                 }
+                stage('Deploy Frontend') {
+                    steps {
+                        echo '=== Deploying meali_fe ==='
+                        script {
+                            sh '''
+                                cd ${FE_DEPLOY_DIR}
+                                echo "Building new Frontend Docker image..."
+                                docker build -t ${FE_APP_NAME}:latest .
+
+                                echo "Stopping existing Frontend container..."
+                                docker stop ${FE_APP_NAME} || true
+                                docker rm ${FE_APP_NAME} || true
+
+                                echo "Starting new Frontend container..."
+                                docker run -d \\
+                                    --name ${FE_APP_NAME} \\
+                                    --network host \\
+                                    --restart unless-stopped \\
+                                    ${FE_APP_NAME}:latest
+
+                                echo "Frontend container started successfully"
+                            '''
+                        }
+                    }
+                }
             }
         }
 
@@ -280,6 +368,31 @@ pipeline {
                         }
                     }
                 }
+                stage('Frontend Health Check') {
+                    steps {
+                        echo '=== Frontend Health Check ==='
+                        script {
+                            sh '''
+                                echo "Waiting for Frontend application to start..."
+                                sleep 20
+
+                                for i in {1..12}; do
+                                    echo "Frontend health check attempt $i/12..."
+                                    if curl -f http://localhost:80 2>/dev/null; then
+                                        echo "✅ Frontend health check passed!"
+                                        exit 0
+                                    fi
+                                    echo "Retrying in 10 seconds..."
+                                    sleep 10
+                                done
+
+                                echo "❌ Frontend health check failed"
+                                docker logs --tail 20 ${FE_APP_NAME}
+                                exit 1
+                            '''
+                        }
+                    }
+                }
             }
         }
 
@@ -300,6 +413,13 @@ pipeline {
                         if [ ! -z "$OLD_WS_IMAGES" ]; then
                             echo "Removing old websocket backup images..."
                             echo "$OLD_WS_IMAGES" | xargs docker rmi || true
+                        fi
+
+                        # Cleanup old frontend images
+                        OLD_FE_IMAGES=$(docker images --format "{{.Repository}}:{{.Tag}}" | grep "${FE_APP_NAME}:backup_" | tail -n +4)
+                        if [ ! -z "$OLD_FE_IMAGES" ]; then
+                            echo "Removing old frontend backup images..."
+                            echo "$OLD_FE_IMAGES" | xargs docker rmi || true
                         fi
 
                         docker image prune -f
@@ -354,6 +474,21 @@ pipeline {
                             --network host \\
                             --restart unless-stopped \\
                             ${WS_APP_NAME}:latest
+                    fi
+
+                    # Rollback Frontend
+                    cd ${FE_DEPLOY_DIR} || exit 0
+                    LATEST_FE_BACKUP=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep '${FE_APP_NAME}:backup_' | head -1)
+                    if [ ! -z "$LATEST_FE_BACKUP" ]; then
+                        echo "🔄 Rolling back Frontend to: $LATEST_FE_BACKUP"
+                        docker stop ${FE_APP_NAME} || true
+                        docker rm ${FE_APP_NAME} || true
+                        docker tag $LATEST_FE_BACKUP ${FE_APP_NAME}:latest
+                        docker run -d \\
+                            --name ${FE_APP_NAME} \\
+                            --network host \\
+                            --restart unless-stopped \\
+                            ${FE_APP_NAME}:latest
                     fi
                 '''
             }

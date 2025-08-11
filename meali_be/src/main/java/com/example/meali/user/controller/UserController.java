@@ -11,11 +11,13 @@ import com.example.meali.user.dto.response.profile.ProfileUpdateResponse;
 import com.example.meali.user.dto.response.profile.UserProfileResponse;
 import com.example.meali.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -61,7 +63,7 @@ public class UserController {
 
     // 프로필 이미지 업로드
     @Operation(summary = "프로필 이미지 업로드", description = "사용자의 프로필 이미지를 업로드합니다.")
-    @PostMapping("/profile/image")
+    @PostMapping(value = "/profile/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ProfileImageUploadResponse>> uploadProfileImage(@RequestParam("image") MultipartFile image){
         log.info("프로필 이미지 업로드 요청: fileName",
                 image != null ? image.getOriginalFilename() : "null");
