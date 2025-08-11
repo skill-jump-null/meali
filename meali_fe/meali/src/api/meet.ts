@@ -7,18 +7,7 @@ import {
   RoomEvent,
   Track,
 } from 'livekit-client';
-import { API_CONFIG } from '@/config/api';
-
-// LiveKit 서버 설정
-export const LIVEKIT_CONFIG = {
-  // 개발/프로덕션 환경에 따른 LiveKit URL 설정
-  LIVEKIT_URL: import.meta.env.PROD ? 'wss://i13a407.p.ssafy.io:7443/' : 'ws://localhost:7880/',
-
-  // 토큰 요청 서버 URL
-  TOKEN_SERVER_URL: import.meta.env.PROD
-    ? 'https://i13a407.p.ssafy.io:6443/'
-    : 'http://localhost:6080/',
-} as const;
+import { LIVE_KIT_CONFIG, getToken } from '@/lib/livekit-config';
 
 // 트랙 정보 타입
 export interface TrackInfo {
@@ -32,34 +21,12 @@ export interface MeetingRoomOptions {
   participantName: string;
 }
 
-// 토큰 요청 API
+// 토큰 요청 API (기존 함수를 래핑)
 export const getMeetingToken = async (
   roomName: string,
   participantName: string,
 ): Promise<string> => {
-  try {
-    const response = await fetch(`${LIVEKIT_CONFIG.TOKEN_SERVER_URL}token`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        roomName,
-        participantName,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(`토큰 생성 실패: ${error.errorMessage || response.statusText}`);
-    }
-
-    const data = await response.json();
-    return data.token;
-  } catch (error) {
-    console.error('토큰 요청 오류:', error);
-    throw error;
-  }
+  return getToken(roomName, participantName);
 };
 
 // LiveKit Room 생성 및 초기 설정
@@ -74,7 +41,7 @@ export const connectToMeetingRoom = async (
 ): Promise<void> => {
   try {
     const token = await getMeetingToken(options.roomName, options.participantName);
-    await room.connect(LIVEKIT_CONFIG.LIVEKIT_URL, token);
+    await room.connect(LIVE_KIT_CONFIG.LIVEKIT_URL, token);
     await room.localParticipant.enableCameraAndMicrophone();
   } catch (error) {
     console.error('회의실 연결 오류:', error);

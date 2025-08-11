@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import StudyRoomLayout from '@/components/templates/StudyRoomLayout';
 import { Participant } from '@/components/organisms/AvatarGroup';
 import { useMeetingRoom } from '@/hooks/useMeetingRoom';
+import { useRealtimeAnnotation } from '@/hooks/useRealtimeAnnotation';
 import { useRoomParams } from '@/router/hooks';
 import { useAuthStore } from '@/store/authStore';
 import VideoComponent from '@/components/molecules/VideoComponent';
 import AudioComponent from '@/components/molecules/AudioComponent';
 import ScreenShareComponent from '@/components/molecules/ScreenShareComponent';
+import AnnotationCanvas from '@/components/molecules/AnnotationCanvas';
 
 const StudyRoomPage: React.FC = () => {
   const { roomId } = useRoomParams();
@@ -34,6 +36,13 @@ const StudyRoomPage: React.FC = () => {
     activeScreenShareTrack,
     activeScreenShareIdentity,
   } = useMeetingRoom();
+
+  // 실시간 주석 기능
+  const { remoteDrawings, sendDrawingData, clearAllAnnotations, isReceivingData } =
+    useRealtimeAnnotation({
+      room,
+      participantId: user?.name || 'Unknown',
+    });
 
   // 참가자 정보 (실시간 업데이트)
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -134,13 +143,27 @@ const StudyRoomPage: React.FC = () => {
                   isScreenShare={true}
                   onAnnotationMode={true}
                 >
-                  {/* TODO: 주석 캔버스 컴포넌트 추가 */}
+                  <AnnotationCanvas
+                    width={800}
+                    height={600}
+                    participantId={user?.name || 'Unknown'}
+                    onDrawingData={sendDrawingData}
+                    remoteDrawings={remoteDrawings}
+                  />
                 </ScreenShareComponent>
               )}
             </div>
           ) : (
             // 일반 비디오 그리드 모드
-            <div className="grid grid-cols-2 gap-4 h-full">
+            <div
+              className={`grid gap-4 w-full h-full ${
+                remoteTracks.filter((t) => t.trackPublication.kind === 'video').length === 0
+                  ? 'grid-cols-1'
+                  : remoteTracks.filter((t) => t.trackPublication.kind === 'video').length === 1
+                    ? 'grid-cols-2'
+                    : 'grid-cols-2 grid-rows-2'
+              }`}
+            >
               {/* 로컬 비디오 */}
               {localTrack && (
                 <VideoComponent
@@ -171,14 +194,14 @@ const StudyRoomPage: React.FC = () => {
 
         {/* 사이드 비디오 패널 (화면 공유 시에만 표시) */}
         {hasScreenShare && (
-          <div className="flex-1 max-w-xs flex flex-col gap-4">
-            <h3 className="text-lg font-semibold text-gray-800">
+          <div className="flex flex-col gap-4 max-w-xs h-full">
+            <div className="text-base font-semibold text-gray-700">
               참가자 ({participants.length}명)
-            </h3>
+            </div>
 
             {/* 로컬 비디오 (작은 크기) */}
             {localTrack && (
-              <div className="h-32">
+              <div className="h-36">
                 <VideoComponent
                   track={localTrack}
                   participantIdentity={user?.name || '나'}
@@ -190,7 +213,7 @@ const StudyRoomPage: React.FC = () => {
             {/* 원격 비디오들 (작은 크기) */}
             {remoteTracks.map((remoteTrack) =>
               remoteTrack.trackPublication.kind === 'video' ? (
-                <div key={remoteTrack.trackPublication.trackSid} className="h-32">
+                <div key={remoteTrack.trackPublication.trackSid} className="h-36">
                   <VideoComponent
                     track={remoteTrack.trackPublication.videoTrack!}
                     participantIdentity={remoteTrack.participantIdentity}
@@ -209,8 +232,27 @@ const StudyRoomPage: React.FC = () => {
 
       {/* 연결 상태 표시 */}
       {!isConnected && (
-        <div className="fixed top-4 right-4 bg-yellow-500 text-white px-4 py-2 rounded-lg shadow-lg">
+        <div className="fixed top-4 right-4 px-4 py-3 bg-yellow-500 text-white rounded-lg font-medium z-50 shadow-lg">
           화상회의 연결 중...
+        </div>
+      )}
+
+      {/* 주석 데이터 수신 상태 표시 */}
+      {isReceivingData && (
+        <div className="fixed bottom-20 right-4 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-bold z-50 shadow-lg">
+          📡 주석 데이터 수신 중...
+        </div>
+      )}
+
+      {/* 화면 공유 시 주석 컨트롤 */}
+      {hasScreenShare && (
+        <div className="fixed bottom-4 right-4 flex gap-2">
+          <button
+            onClick={clearAllAnnotations}
+            className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold transition-colors shadow-lg"
+          >
+            🗑️ 주석 지우기
+          </button>
         </div>
       )}
 
@@ -218,10 +260,10 @@ const StudyRoomPage: React.FC = () => {
       <div className="fixed bottom-4 left-4 flex gap-2">
         <button
           onClick={toggleCamera}
-          className={`px-4 py-2 rounded-lg font-medium ${
+          className={`px-4 py-2 rounded-lg font-semibold transition-colors shadow-lg ${
             isCameraEnabled
-              ? 'bg-green-600 text-white hover:bg-green-700'
-              : 'bg-red-600 text-white hover:bg-red-700'
+              ? 'bg-green-500 hover:bg-green-600 text-white'
+              : 'bg-red-500 hover:bg-red-600 text-white'
           }`}
         >
           📹 {isCameraEnabled ? 'ON' : 'OFF'}

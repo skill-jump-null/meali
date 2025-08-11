@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { RemoteAudioTrack } from 'livekit-client';
+import { LocalAudioTrack, RemoteAudioTrack } from 'livekit-client';
 
 interface AudioComponentProps {
-  track: RemoteAudioTrack;
+  track: LocalAudioTrack | RemoteAudioTrack;
 }
 
 const AudioComponent: React.FC<AudioComponentProps> = ({ track }) => {

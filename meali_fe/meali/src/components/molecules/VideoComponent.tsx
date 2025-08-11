@@ -32,30 +32,23 @@ const VideoComponent: React.FC<VideoComponentProps> = ({
 
   return (
     <div
-      className={`relative w-full h-full bg-gray-900 rounded-lg overflow-hidden ${className}`}
+      className={`relative w-full h-full bg-gray-800 rounded-lg overflow-hidden ${className}`}
       style={style}
+      id={`camera-${participantIdentity}`}
     >
+      <div className="absolute bottom-2 left-2 bg-black/60 text-white px-2 py-1 rounded text-sm font-medium z-10">
+        <p className="m-0">
+          {participantIdentity} {local && '(You)'}
+        </p>
+      </div>
       <video
         ref={videoRef}
-        className="w-full h-full object-cover"
+        id={track.sid}
+        className={`w-full h-full object-cover ${local ? 'scale-x-[-1]' : ''}`}
         autoPlay
         playsInline
         muted={local}
       />
-
-      {/* 참가자 이름 표시 */}
-      <div className="absolute bottom-2 left-2 bg-black bg-opacity-60 text-white px-2 py-1 rounded text-sm">
-        {participantIdentity} {local && '(나)'}
-      </div>
-
-      {/* 로컬 비디오일 경우 미러 효과 */}
-      {local && (
-        <style>{`
-          video {
-            transform: scaleX(-1);
-          }
-        `}</style>
-      )}
     </div>
   );
 };
