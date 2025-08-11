@@ -123,4 +123,37 @@ public interface UserRepository extends JpaRepository<User, String> {
             "ORDER BY u.name ASC")
     List<User> searchUsersByRoleNotInRoom(@Param("role") String role, @Param("roomId") String roomId);
 
+    // ==============================
+    // Soft Delete 복구 기능
+    // ==============================
+    
+    /**
+     * 삭제된 사용자를 포함한 ID로 조회 (복구용)
+     * @Where 어노테이션을 무시하고 직접 쿼리 작성
+     */
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> findWithDeleted(@Param("id") String id);
+    
+    /**
+     * 삭제된 사용자를 포함한 이메일로 조회 (복구용)
+     */
+    @Query("SELECT u FROM User u WHERE u.email = :email")
+    Optional<User> findByEmailWithDeleted(@Param("email") String email);
+    
+    /**
+     * 삭제된 사용자만 조회 (휴지통 기능용)
+     * 네이티브 쿼리로 @SQLRestriction 우회
+     */
+    @Query(value = "SELECT * FROM user WHERE deleted = 1 ORDER BY name ASC", nativeQuery = true)
+    List<User> findDeletedUsers();
+    
+    /**
+     * 삭제된 사용자만 페이징 조회 (휴지통 기능용)
+     * 네이티브 쿼리로 @SQLRestriction 우회
+     */
+    @Query(value = "SELECT * FROM user WHERE deleted = 1 ORDER BY name ASC", 
+           countQuery = "SELECT count(*) FROM user WHERE deleted = 1",
+           nativeQuery = true)
+    Page<User> findDeletedUsers(Pageable pageable);
+
 }

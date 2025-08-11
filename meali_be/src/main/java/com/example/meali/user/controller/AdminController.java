@@ -165,8 +165,8 @@ public class AdminController {
     public ResponseEntity<ApiResponse<AdminRoomCreateResponse>> createRoom(
             @Valid @RequestBody AdminRoomCreateRequest request) {
 
-        log.info("방 생성 요청: title={}, mentorId={}, menteeCount={}",
-                request.getTitle(), request.getMentorId(), request.getMenteeids().size());
+        log.info("방 생성 요청: mentorId={}, menteeCount={}",
+                request.getMentorId(), request.getMenteeids().size());
 
         AdminRoomCreateResponse response = adminService.createRoom(request);
 

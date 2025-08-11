@@ -7,6 +7,7 @@ import com.example.meali.room.entity.RoomMember;
 import com.example.meali.room.entity.RoomMemberId;
 import com.example.meali.room.repository.RoomMemberRepository;
 import com.example.meali.room.repository.RoomRepository;
+import com.example.meali.chat.repository.ChattingMessageRepository;
 import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomMemberRequest;
 import com.example.meali.user.dto.response.admin.AdminRoomCreateResponse;
@@ -36,6 +37,7 @@ public class AdminService {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final RoomMemberRepository roomMemberRepository;
+    private final ChattingMessageRepository chattingMessageRepository;
 
     // 전체 방 목록 조회 (페이징) | [GET] /api/admin/rooms
     public AdminRoomListResponse getAllRooms(int page, int size, String status) {
@@ -81,8 +83,8 @@ public class AdminService {
     // 새 멘토링 방 생성 | [POST] /api/admin/rooms
     @Transactional
     public AdminRoomCreateResponse createRoom(AdminRoomCreateRequest request) {
-        log.info("방 생성 시작: title={}, mentorId={}, menteeCount={}",
-                request.getTitle(), request.getMentorId(), request.getMenteeids().size());
+        log.info("방 생성 시작: mentorId={}, menteeCount={}",
+                request.getMentorId(), request.getMenteeids().size());
 
         User mentor = userRepository.findById(request.getMentorId())
                 .orElseThrow(()->new CustomException(ErrorCode.ADMIN_002));
@@ -103,7 +105,6 @@ public class AdminService {
 
         // 방 생성
         Room room = Room.builder()
-                .title(request.getTitle())
                 .participantCount(1+mentees.size())
                 .createdAt(request.getCreatedAt() != null ? request.getCreatedAt() : LocalDateTime.now())
                 .expiredAt(request.getExpiredAt())
@@ -155,7 +156,6 @@ public class AdminService {
         if(request.getExpiredAt()!=null && !request.getExpiredAt().equals(room.getExpiredAt())) {
             room = Room.builder()
                     .id(room.getId())
-                    .title(room.getTitle())
                     .participantCount(room.getParticipantCount())
                     .createdAt(room.getCreatedAt())
                     .expiredAt(request.getExpiredAt())
@@ -188,14 +188,14 @@ public class AdminService {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(()->new CustomException(ErrorCode.ROOM_001));
 
-        // 방 멤버부터 삭제
-        List<RoomMember> members = roomMemberRepository.findAllByRoomId(roomId);
-        if(!members.isEmpty()) {
-            roomMemberRepository.deleteAll(members);
-            log.info("방 멤버 삭제 완료: roomId={}, memberCount={}", roomId, members.size());
-        }
+        // 1. 채팅 메시지 bulk soft delete (CASCADE 대신 수동 처리)
+        chattingMessageRepository.softDeleteByRoomId(roomId);
+        log.info("채팅 메시지 soft delete 완료: roomId={}", roomId);
 
-        // 방 삭제
+        // 2. 방 멤버 bulk soft delete
+        roomMemberRepository.softDeleteByRoomId(roomId);
+
+        // 3. 방 삭제 (Notice는 CASCADE로 자동 soft delete)
         roomRepository.delete(room);
         log.info("방 삭제 완료: roomId={}", roomId);
     }
@@ -238,7 +238,6 @@ public class AdminService {
         int newParticipantCount = roomMemberRepository.findAllByRoomId(roomId).size();
         Room updatedRoom = Room.builder()
                 .id(room.getId())
-                .title(room.getTitle())
                 .participantCount(newParticipantCount)
                 .createdAt(room.getCreatedAt())
                 .expiredAt(room.getExpiredAt())
@@ -277,7 +276,6 @@ public class AdminService {
         int newParticipantCount = roomMemberRepository.findAllByRoomId(roomId).size();  // 걍 -1?
         Room updatedRoom = Room.builder()
                 .id(room.getId())
-                .title(room.getTitle())
                 .participantCount(newParticipantCount)
                 .createdAt(room.getCreatedAt())
                 .expiredAt(room.getExpiredAt())

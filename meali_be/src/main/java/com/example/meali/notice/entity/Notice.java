@@ -1,10 +1,13 @@
 package com.example.meali.notice.entity;
 
+import com.example.meali.common.entity.BaseEntity;
 import com.example.meali.room.entity.Room;
 import com.example.meali.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
@@ -18,12 +21,14 @@ import java.time.LocalDateTime;
         @Index(name = "idx_notice_created_at", columnList = "created_at"),
         @Index(name = "idx_notice_room_created_at", columnList = "room_id, created_at")
 })
+@SQLDelete(sql = "UPDATE notice SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
 @Builder
-public class Notice {
+public class Notice extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
