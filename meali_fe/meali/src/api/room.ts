@@ -297,9 +297,7 @@ export interface RoomDetailResponse {
 export const fetchRoomDetailApi = async (roomId: string): Promise<RoomDetailResponse> => {
   const response = await fetch(createApiUrl(`/api/rooms/${roomId}/init`), {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: API_CONFIG.HEADERS,
     credentials: 'include',
   });
 

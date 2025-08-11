@@ -1,6 +1,39 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
-import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
+import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
+import { API_CONFIG, createApiUrl } from '../config/api';
+
+// Fetch 유틸리티 함수
+const apiRequest = async <T>(
+  endpoint: string,
+  options: {
+    method?: string;
+    body?: any;
+    headers?: Record<string, string>;
+  } = {},
+): Promise<T> => {
+  const { method = 'GET', body, headers = {} } = options;
+
+  const config: RequestInit = {
+    method,
+    headers: {
+      ...API_CONFIG.HEADERS,
+      ...headers,
+    },
+    credentials: 'include',
+  };
+
+  if (body && method !== 'GET') {
+    config.body = JSON.stringify(body);
+  }
+
+  const response = await fetch(createApiUrl(endpoint), config);
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
+};
 
 export interface SignupRequest {
   email: string;
@@ -104,32 +137,16 @@ export const convertToApiFormat = (formData: FormData): SignupRequest => {
 
 export const signupApi = async (signupData: SignupRequest): Promise<SignupResponse> => {
   try {
-    const response = await axios.post<SignupResponse>(
-      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.SIGNUP),
-      signupData,
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          // 필요시 인증 헤더 추가:
-          ...createAuthHeaders(),
-        },
-        withCredentials: true, // credentials: 'include'와 동일
-      },
-    );
+    const response = await apiRequest<SignupResponse>(API_CONFIG.ENDPOINTS.ADMIN.SIGNUP, {
+      method: 'POST',
+      body: signupData,
+    });
 
-    console.log('회원가입 응답:', response.data);
-    return response.data;
+    console.log('회원가입 응답:', response);
+    return response;
   } catch (error) {
     console.error('회원가입 오류:', error);
-
-    if (axios.isAxiosError(error) && error.response) {
-      // 서버에서 온 에러 응답
-      const errorData = error.response.data;
-      throw new Error(errorData.message || '회원가입에 실패했습니다.');
-    } else {
-      // 네트워크 오류 등
-      throw new Error('네트워크 오류가 발생했습니다.');
-    }
+    throw error;
   }
 };
 
@@ -225,28 +242,16 @@ export interface AdminRoomsResponse {
 // 관리자 방 목록 조회 API
 export const getAdminRooms = async (params: AdminRoomsParams): Promise<AdminRoomsResponse> => {
   try {
-    const response = await axios.get<AdminRoomsResponse>(
-      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.ROOMS),
-      {
-        params,
-        headers: {
-          ...createAuthHeaders(),
-        },
-        withCredentials: true,
-      },
-    );
+    const queryString = new URLSearchParams(params as any).toString();
+    const endpoint = `${API_CONFIG.ENDPOINTS.ADMIN.ROOMS}?${queryString}`;
 
-    console.log('관리자 방 목록 조회 응답:', response.data);
-    return response.data;
+    const response = await apiRequest<AdminRoomsResponse>(endpoint);
+
+    console.log('관리자 방 목록 조회 응답:', response);
+    return response;
   } catch (error) {
     console.error('관리자 방 목록 조회 오류:', error);
-
-    if (axios.isAxiosError(error) && error.response) {
-      const errorData = error.response.data;
-      throw new Error(errorData.message || '방 목록 조회에 실패했습니다.');
-    } else {
-      throw new Error('네트워크 오류가 발생했습니다.');
-    }
+    throw error;
   }
 };
 
@@ -256,6 +261,21 @@ export const useAdminRooms = (params: AdminRoomsParams) => {
     queryKey: ['adminRooms', params],
     queryFn: () => getAdminRooms(params),
     staleTime: 5 * 60 * 1000, // 5분
+    retry: 3,
+  });
+};
+
+// 관리자 방 목록 무한 쿼리 Hook
+export const useInfiniteAdminRooms = (params: Omit<AdminRoomsParams, 'page'>) => {
+  return useInfiniteQuery({
+    queryKey: ['infiniteAdminRooms', params],
+    queryFn: ({ pageParam = 1 }) => getAdminRooms({ ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      const hasNext = lastPage.data.pagination.hasNext;
+      return hasNext ? allPages.length + 1 : undefined;
+    },
+    staleTime: 5 * 60 * 1000,
     retry: 3,
   });
 };
@@ -319,28 +339,16 @@ export const getAdminUsers = async (params: AdminUsersParams): Promise<AdminUser
       ...(params.type && { type: params.type }),
     };
 
-    const response = await axios.get<AdminUsersResponse>(
-      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS),
-      {
-        params: queryParams,
-        headers: {
-          ...createAuthHeaders(),
-        },
-        withCredentials: true,
-      },
-    );
+    const queryString = new URLSearchParams(queryParams).toString();
+    const endpoint = `${API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS}?${queryString}`;
 
-    console.log('관리자 사용자 검색 응답:', response.data);
-    return response.data;
+    const response = await apiRequest<AdminUsersResponse>(endpoint);
+
+    console.log('관리자 사용자 검색 응답:', response);
+    return response;
   } catch (error) {
     console.error('관리자 사용자 검색 오류:', error);
-
-    if (axios.isAxiosError(error) && error.response) {
-      const errorData = error.response.data;
-      throw new Error(errorData.message || '사용자 검색에 실패했습니다.');
-    } else {
-      throw new Error('네트워크 오류가 발생했습니다.');
-    }
+    throw error;
   }
 };
 
@@ -350,6 +358,21 @@ export const useAdminUsers = (params: AdminUsersParams) => {
     queryKey: ['adminUsers', params],
     queryFn: () => getAdminUsers(params),
     staleTime: 5 * 60 * 1000, // 5분
+    retry: 3,
+  });
+};
+
+// 관리자 사용자 무한 쿼리 Hook
+export const useInfiniteAdminUsers = (params: Omit<AdminUsersParams, 'page'>) => {
+  return useInfiniteQuery({
+    queryKey: ['infiniteAdminUsers', params],
+    queryFn: ({ pageParam = 1 }) => getAdminUsers({ ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      const hasNext = lastPage.data.pagination.hasNext;
+      return hasNext ? allPages.length + 1 : undefined;
+    },
+    staleTime: 5 * 60 * 1000,
     retry: 3,
   });
 };
@@ -390,28 +413,26 @@ export const uploadCsvSignup = async (
     formData.append('csvFile', file);
     formData.append('role', role);
 
-    const response = await axios.post<CsvUploadResponse>(
-      createApiUrl('/api/admin/users/csv-signup'),
-      formData,
-      {
-        headers: {
-          ...createAuthHeaders(),
-          'Content-Type': 'multipart/form-data',
-        },
+    const response = await fetch(createApiUrl('/api/admin/users/csv-signup'), {
+      method: 'POST',
+      headers: {
+        // FormData를 사용할 때는 Content-Type을 설정하지 않음 (브라우저가 자동으로 multipart/form-data 설정)
       },
-    );
+      credentials: 'include',
+      body: formData,
+    });
 
-    console.log('CSV 업로드 응답:', response.data);
-    return response.data;
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log('CSV 업로드 응답:', data);
+    return data;
   } catch (error) {
     console.error('CSV 업로드 오류:', error);
-
-    if (axios.isAxiosError(error) && error.response) {
-      const errorData = error.response.data;
-      throw new Error(errorData.message || 'CSV 업로드에 실패했습니다.');
-    } else {
-      throw new Error('네트워크 오류가 발생했습니다.');
-    }
+    throw error;
   }
 };
 

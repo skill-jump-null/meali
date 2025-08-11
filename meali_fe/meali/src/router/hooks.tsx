@@ -24,8 +24,11 @@ export const useAppNavigate = () => {
     admin: {
       goToRooms: (options?: NavigationOptions) => navigate(routes.admin.rooms, options),
       goToCreateRoom: (options?: NavigationOptions) => navigate(routes.admin.createRoom, options),
-      goToEditRoom: (roomId: string, options?: NavigationOptions) =>
-        navigate(`/admin/rooms/edit/${roomId}`, options),
+      goToEditRoom: (roomId: string, roomData?: any, options?: NavigationOptions) =>
+        navigate(`/admin/rooms/edit/${roomId}`, {
+          state: { roomData, isEdit: true },
+          ...options,
+        }),
       goToMentors: (options?: NavigationOptions) => navigate(routes.admin.mentors, options),
       goToMentees: (options?: NavigationOptions) => navigate(routes.admin.mentees, options),
       goToSignupFrom: (from: 'mentors' | 'mentees', options?: NavigationOptions) =>
