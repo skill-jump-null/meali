@@ -71,11 +71,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="삭제"
-          buttonClassName={
-            hasSelectedItems
-              ? 'bg-red-500 text-white hover:bg-red-600'
-              : 'opacity-50 cursor-not-allowed'
-          }
+          buttonClassName={hasSelectedItems ? 'bg-red text-white hover:bg-red' : ''}
           className="pe-2"
           onChange={onSelectAll}
           onButtonClick={hasSelectedItems ? onBulkDelete : undefined}
@@ -136,11 +132,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="삭제"
-          buttonClassName={
-            hasSelectedItems
-              ? 'bg-red-500 text-white hover:bg-red-600'
-              : 'opacity-50 cursor-not-allowed'
-          }
+          buttonClassName={hasSelectedItems ? 'bg-red text-white hover:bg-red' : ''}
           className="pe-2"
           onChange={onSelectAll}
           onButtonClick={hasSelectedItems ? onBulkDelete : undefined}
