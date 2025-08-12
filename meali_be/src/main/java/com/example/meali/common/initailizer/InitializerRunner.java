@@ -11,7 +11,7 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-@Profile("local")
+//@Profile("local")
 public class InitializerRunner implements CommandLineRunner {
 
     private final List<DataInitializer> initializers;
