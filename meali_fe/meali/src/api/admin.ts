@@ -247,6 +247,17 @@ export const getAdminRooms = async (params: AdminRoomsParams): Promise<AdminRoom
 
     console.log('관리자 방 목록 조회 응답:', response);
     console.log('📊 방 목록 pagination 구조:', response.data?.pagination);
+    console.log('🔍 상세 pagination 정보:', {
+      page: response.data?.pagination?.page,
+      totalPages: response.data?.pagination?.totalPages,
+      total: response.data?.pagination?.total,
+      size: response.data?.pagination?.size,
+      roomsLength: response.data?.rooms?.length,
+    });
+
+    // 강제 알림으로 pagination 정보 확인
+    console.warn('🚨 PAGINATION DEBUG:', JSON.stringify(response.data?.pagination, null, 2));
+
     return response;
   } catch (error) {
     console.error('관리자 방 목록 조회 오류:', error);
@@ -271,6 +282,7 @@ export const useInfiniteAdminRooms = (params: Omit<AdminRoomsParams, 'page'>) =>
     queryFn: ({ pageParam = 1 }) => getAdminRooms({ ...params, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
+      console.warn('🚨 getNextPageParam 실행됨 (방 목록)!');
       const pagination = lastPage.data.pagination;
       const currentPage = pagination.page || 0; // 0부터 시작
       const totalPages = pagination.totalPages || 0;
@@ -355,6 +367,18 @@ export const getAdminUsers = async (params: AdminUsersParams): Promise<AdminUser
 
     console.log('관리자 사용자 검색 응답:', response);
     console.log('👥 사용자 목록 pagination 구조:', response.data?.pagination);
+    console.log('🔍 상세 사용자 pagination 정보:', {
+      page: response.data?.pagination?.page,
+      totalPages: response.data?.pagination?.totalPages,
+      total: response.data?.pagination?.total,
+      size: response.data?.pagination?.size,
+      usersLength: response.data?.users?.length,
+      role: queryParams.role,
+    });
+
+    // 강제 알림으로 pagination 정보 확인
+    console.warn('🚨 USER PAGINATION DEBUG:', JSON.stringify(response.data?.pagination, null, 2));
+
     return response;
   } catch (error) {
     console.error('관리자 사용자 검색 오류:', error);

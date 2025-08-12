@@ -34,7 +34,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/room/:roomId/study', // 스터디룸 페이지
-    element: <StudyRoomPage />,
+    element: <StudyRoomPage />, // 잠시만 넣은거임 나중에 바꾸셈
   },
   {
     path: '/room/:roomId/notices/create', // 공지사항 작성 페이지
