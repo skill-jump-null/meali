@@ -70,9 +70,7 @@ export const fetchProfileApi = async (): Promise<ProfileResponse> => {
   });
 
   const data = await response.json();
-  console.log('Profile API Response:', data);
 
-  // 응답이 성공적이지 않으면 에러 처리
   if (!response.ok) {
     throw new Error('프로필 조회에 실패했습니다.');
   }
@@ -100,8 +98,7 @@ export const useProfile = () => {
         data: {
           user: {
             ...user,
-            // localhost 절대주소, /uploads 상대주소 등을 현재/공개 호스트 기준으로 정규화
-            profileImage: user.profileImage || null,
+            profileImage: user.profileImage || null, // 프로필 이미지
           },
         },
       };

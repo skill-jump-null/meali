@@ -5,8 +5,8 @@ import type { User } from '../api/auth';
 // 인증 상태 타입
 interface AuthState {
   user: User | null;
+  // 초기 상태 | 서버에서 인증 확인중 | 인증 완료 | 인증되지 않음(로그아웃 상태)
   status: 'idle' | 'loading' | 'authenticated' | 'guest';
-  isAuthenticated: boolean; // convenience flag
   login: (user: User) => void;
   logout: () => void;
   updateUser: (user: Partial<User>) => void;
@@ -15,19 +15,18 @@ interface AuthState {
 }
 
 // useAuthStore
-// : persist 미들웨어로 user만 localStorage 캐시 (세션 스토리지 사용 X)
+// : persist 미들웨어로 user 정보만 localStorage에 캐시
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       user: null,
       status: 'idle',
-      isAuthenticated: false,
 
       login: (user: User) => {
-        set({ user, isAuthenticated: true, status: 'authenticated' });
+        set({ user, status: 'authenticated' });
       },
       logout: () => {
-        set({ user: null, isAuthenticated: false, status: 'guest' });
+        set({ user: null, status: 'guest' });
       },
       updateUser: (updatedUser: Partial<User>) => {
         const currentUser = get().user;
@@ -35,31 +34,30 @@ export const useAuthStore = create<AuthState>()(
           set({ user: { ...currentUser, ...updatedUser } });
         }
       },
-      setStatus: (status) => set({ status, isAuthenticated: status === 'authenticated' }),
+      setStatus: (status) => set({ status }),
       setUser: (user) => {
-        // 서버 검증 완료 후에만 authenticated 상태로 설정
-        const status = get().status;
+        const status = get().status; // 현재 상태 확인
+
+        // 부트스트랩 중 서버에서 받은 유저 데이터
         if (user && status === 'loading') {
-          // 부트스트랩 중 서버에서 받은 유저 데이터
-          set({ user, isAuthenticated: true, status: 'authenticated' });
-        } else if (!user) {
+          set({ user, status: 'authenticated' });
           // 로그아웃 또는 서버 검증 실패
-          set({ user: null, isAuthenticated: false, status: 'guest' });
-        } else {
+        } else if (!user) {
+          set({ user: null, status: 'guest' });
           // 캐시 복원 등 기타 경우 - 인증 상태는 변경하지 않음
+        } else {
           set({ user });
         }
       },
     }),
     {
-      name: 'auth-user-cache',
-      partialize: (state) => ({ user: state.user }), // user만 저장
-      // localStorage 사용 (디폴트)
+      name: 'auth-user', // localStorage 키
+      partialize: (state) => ({ user: state.user }), // user 정보만 저장
+      // localStorage 사용
       onRehydrateStorage: () => (state) => {
         // 복원 시 status는 항상 idle로 시작 (부트스트랩이 다시 검증)
         if (state) {
           state.status = 'idle';
-          state.isAuthenticated = false;
         }
       },
     },

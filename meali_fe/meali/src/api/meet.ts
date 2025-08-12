@@ -5,9 +5,9 @@ import {
   RemoteTrackPublication,
   Room,
   RoomEvent,
-  Track,
 } from 'livekit-client';
-import { LIVE_KIT_CONFIG, getToken } from '@/lib/livekit-config';
+import { LIVE_KIT_CONFIG } from '@/lib/livekit-config';
+import { apiPost } from '@/api/request';
 
 // 트랙 정보 타입
 export interface TrackInfo {
@@ -21,12 +21,35 @@ export interface MeetingRoomOptions {
   participantName: string;
 }
 
-// 토큰 요청 API (기존 함수를 래핑)
+// 토큰 요청 API
 export const getMeetingToken = async (
   roomName: string,
   participantName: string,
 ): Promise<string> => {
-  return getToken(roomName, participantName);
+  const response = await fetch(LIVE_KIT_CONFIG.TOKEN_SERVER_URL + 'token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify({
+      roomName,
+      participantName,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`토큰 요청 실패: HTTP ${response.status}`);
+  }
+
+  const data = await response.json();
+  const token = data.token;
+
+  if (!token) {
+    throw new Error('토큰 필드를 찾을 수 없음');
+  }
+
+  return token;
 };
 
 // LiveKit Room 생성 및 초기 설정
@@ -39,12 +62,32 @@ export const connectToMeetingRoom = async (
   room: Room,
   options: MeetingRoomOptions,
 ): Promise<void> => {
+  console.log('회의실 연결 시작:', options);
+
+  const token = await getMeetingToken(options.roomName, options.participantName);
+  console.log('사용할 토큰:', token);
+
+  const livekitUrl = LIVE_KIT_CONFIG.LIVEKIT_URL;
+  console.log('LiveKit 서버 연결 시도:', livekitUrl);
+
   try {
-    const token = await getMeetingToken(options.roomName, options.participantName);
-    await room.connect(LIVE_KIT_CONFIG.LIVEKIT_URL, token);
-    await room.localParticipant.enableCameraAndMicrophone();
+    console.log('LiveKit connect() 호출 중...');
+    await room.connect(livekitUrl, token);
+    console.log('LiveKit 서버 연결 성공!');
+
+    // 연결 성공 시 카메라/마이크 활성화 시도
+    try {
+      console.log('카메라/마이크 활성화 시도...');
+      await room.localParticipant.enableCameraAndMicrophone();
+      console.log('카메라/마이크 활성화 성공');
+    } catch (mediaError) {
+      console.warn('카메라/마이크 활성화 실패 (사용자 권한 필요):', mediaError);
+      // 미디어 활성화 실패해도 연결은 유지
+    }
+
+    console.log('회의실 연결 완료');
   } catch (error) {
-    console.error('회의실 연결 오류:', error);
+    console.error('LiveKit 연결 실패:', error);
     throw error;
   }
 };

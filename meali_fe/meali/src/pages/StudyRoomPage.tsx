@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import StudyRoomLayout from '@/components/templates/StudyRoomLayout';
 import { Participant } from '@/components/organisms/AvatarGroup';
 import { useMeetingRoom } from '@/hooks/useMeetingRoom';
@@ -21,9 +21,7 @@ const StudyRoomPage: React.FC = () => {
     isConnecting,
     error,
     localTrack,
-    localScreenShareTrack,
     remoteTracks,
-    screenShareTrack,
     isCameraEnabled,
     isMicEnabled,
     isScreenSharing,
@@ -47,12 +45,26 @@ const StudyRoomPage: React.FC = () => {
   // 참가자 정보 (실시간 업데이트)
   const [participants, setParticipants] = useState<Participant[]>([]);
 
+  // 무한루프 방지를 위한 ref
+  const hasAttemptedConnection = useRef(false);
+
   // 방 자동 입장
   useEffect(() => {
+    // 이미 연결 시도했으면 스킵
+    if (hasAttemptedConnection.current) {
+      return;
+    }
+
     if (roomId && user && !isConnected && !isConnecting) {
+      hasAttemptedConnection.current = true;
+
+      // 중첩된 user 객체 처리
+      const actualUser = (user as any).user || user;
+      const participantName = actualUser.name || actualUser.userId || 'Unknown';
+
       joinRoom({
         roomName: roomId,
-        participantName: user.name,
+        participantName: participantName,
       });
     }
   }, [roomId, user, isConnected, isConnecting, joinRoom]);
