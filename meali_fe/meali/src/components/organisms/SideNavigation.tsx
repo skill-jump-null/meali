@@ -97,6 +97,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
   const profile = profileData?.data?.user;
   const profileInfo = profile
     ? {
+        avatarSrc: profile.profileImage || undefined,
         avatarName: profile.name,
         nameText: profile.name,
         emailText: profile.email,
@@ -210,6 +211,7 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ className }) => {
                 <div className="text-center text-gray-500">프로필 로딩중...</div>
               ) : (
                 <ProfileBox
+                  avatarSrc={profileInfo.avatarSrc}
                   avatarName={profileInfo.avatarName}
                   nameText={profileInfo.nameText}
                   emailText={profileInfo.emailText}
