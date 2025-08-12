@@ -43,7 +43,6 @@ public class MeetingController {
 			return ResponseEntity.badRequest()
 					.body(Map.of("errorMessage", "roomName and participantName are required"));
 		}
-
 		// 방 정보 업데이트
 		updateRoomInfo(roomName, participantName);
 

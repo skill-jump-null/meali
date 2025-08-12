@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문제 생성 API 테스트</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .loading {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .status {
+            text-align: center;
+            margin: 20px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.online {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .status.offline {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 문제 생성 API 테스트</h1>
+        
+        <div class="status" id="status">
+            서비스 상태 확인 중...
+        </div>
+        
+        <form id="problemForm">
+                    <div class="form-group">
+            <label for="imagePath">이미지 경로:</label>
+            <input type="text" id="imagePath" name="imagePath" 
+                   placeholder="로컬 경로: /path/to/image.jpg 또는 S3: s3://bucket/path" required>
+            <small style="color: #666; font-size: 12px;">
+                로컬 파일 경로 또는 S3 URL을 입력하세요. PaddleOCR을 사용하여 이미지에서 텍스트를 추출합니다.
+            </small>
+        </div>
+            
+            <div class="form-group">
+                <label for="subject">과목:</label>
+                <select id="subject" name="subject" required>
+                    <option value="">과목을 선택하세요</option>
+                    <option value="math">수학</option>
+                    <option value="english">영어</option>
+                    <option value="korean">국어</option>
+                </select>
+            </div>
+            
+            <button type="submit" id="submitBtn">문제 생성</button>
+        </form>
+        
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8080/api/v1/problems';
+        
+        // 페이지 로드 시 서비스 상태 확인
+        window.addEventListener('load', checkServiceStatus);
+        
+        // 폼 제출 이벤트
+        document.getElementById('problemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await generateProblem();
+        });
+        
+        // 서비스 상태 확인
+        async function checkServiceStatus() {
+            const statusDiv = document.getElementById('status');
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    statusDiv.textContent = '✅ 서비스 온라인';
+                    statusDiv.className = 'status online';
+                } else {
+                    statusDiv.textContent = '❌ 서비스 오프라인';
+                    statusDiv.className = 'status offline';
+                }
+            } catch (error) {
+                statusDiv.textContent = '❌ 서비스 연결 실패';
+                statusDiv.className = 'status offline';
+            }
+        }
+        
+        // 문제 생성
+        async function generateProblem() {
+            const submitBtn = document.getElementById('submitBtn');
+            const resultDiv = document.getElementById('result');
+            
+            // 입력값 가져오기
+            const imagePath = document.getElementById('imagePath').value;
+            const subject = document.getElementById('subject').value;
+            
+            // 버튼 비활성화 및 로딩 표시
+            submitBtn.disabled = true;
+            submitBtn.textContent = '문제 생성 중...';
+            
+            // 결과 영역 초기화
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result loading';
+            resultDiv.textContent = '문제를 생성하고 있습니다...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        imagePath: imagePath,
+                        subject: subject
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    // 성공 응답
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `✅ 문제 생성 성공!
+
+📚 과목: ${result.data.subject}
+📝 문제: ${result.data.problem}
+
+📊 응답 정보:
+${JSON.stringify(result, null, 2)}`;
+                } else {
+                    // 에러 응답
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = `❌ 문제 생성 실패
+
+🚨 에러 메시지: ${result.message || '알 수 없는 오류가 발생했습니다.'}
+
+📊 응답 정보:
+${JSON.stringify(result, null, 2)}`;
+                }
+                
+            } catch (error) {
+                // 네트워크 오류
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ 네트워크 오류
+
+🚨 오류 내용: ${error.message}
+
+💡 확인사항:
+1. Spring Boot 서버가 실행 중인지 확인
+2. 파이썬 모듈이 실행 중인지 확인
+3. CORS 설정이 올바른지 확인`;
+            } finally {
+                // 버튼 상태 복원
+                submitBtn.disabled = false;
+                submitBtn.textContent = '문제 생성';
+            }
+        }
+        
+        // 예시 이미지 경로 설정
+        document.getElementById('imagePath').addEventListener('focus', function() {
+            if (!this.value) {
+                this.value = '/path/to/sample.jpg';
+            }
+        });
+    </script>
+</body>
+</html>
