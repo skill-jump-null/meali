@@ -11,12 +11,15 @@ import { useAuthStore } from '@/store/authStore';
 function App() {
   useAuthBootstrap();
   // 간단한 로딩 처리 (필요 시 개선)
-  const status = useAuthStore((s) => s.status);
+  const status = useAuthStore((state) => state.status);
+
+  // 초기 로딩 중이거나 서버 검증 중일 때만 로딩 표시
   if (status === 'loading' || status === 'idle') {
     return (
       <div className="flex items-center justify-center h-screen text-gray-500">Loading...</div>
     );
   }
+
   return <RouterProvider router={router} />;
 }
 

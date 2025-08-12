@@ -21,10 +21,20 @@ const AdminRoomPage: React.FC = () => {
       status: 'all',
     });
 
+  // // 디버깅용 로그 추가
+  // console.log('🔍 무한 스크롤 상태:', {
+  //   hasNextPage,
+  //   isFetchingNextPage,
+  //   pagesCount: data?.pages?.length || 0,
+  //   totalRooms: data?.pages?.reduce((sum, page) => sum + (page.data.rooms?.length || 0), 0) || 0,
+  // });
+
   // Intersection Observer for infinite scroll
   const targetRef = useIntersectionObserver({
     onIntersect: () => {
+      // console.log('🚀 무한 스크롤 트리거 발생!', { hasNextPage, isFetchingNextPage });
       if (hasNextPage && !isFetchingNextPage) {
+        // console.log('📄 다음 페이지 요청 중...');
         fetchNextPage();
       }
     },

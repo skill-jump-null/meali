@@ -54,6 +54,17 @@ const AdminMenteePage: React.FC = () => {
     return data.pages.flatMap((page) => page.data.users || []);
   }, [data]);
 
+  // // 무한 스크롤 상태 로깅
+  // React.useEffect(() => {
+  //   const totalUsers = allUsers.length;
+  //   console.log('🔍 무한 스크롤 상태 (멘티):', {
+  //     hasNextPage,
+  //     isFetchingNextPage,
+  //     pagesCount: data?.pages?.length || 0,
+  //     totalUsers,
+  //   });
+  // }, [hasNextPage, isFetchingNextPage, data?.pages?.length, allUsers.length]);
+
   // 사용자 데이터를 TableBox 형식으로 변환
   const userData = React.useMemo(() => {
     return allUsers.map((user: any) => ({
