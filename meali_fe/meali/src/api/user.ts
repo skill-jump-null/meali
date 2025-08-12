@@ -81,7 +81,7 @@ export const fetchProfileApi = async (): Promise<ProfileResponse> => {
 
 // useProfile - 프로필 조회
 export const useProfile = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, status } = useAuth();
   const userId = user?.userId;
 
   return useQuery<ProfileResponse, Error>({
@@ -89,7 +89,7 @@ export const useProfile = () => {
     queryFn: () => {
       return fetchProfileApi();
     },
-    enabled: isAuthenticated && !!userId, // 사용자 ID가 있을 때만 실행
+    enabled: isAuthenticated && !!userId && status === 'authenticated', // 완전히 인증된 상태에서만 실행
     staleTime: 2 * 60 * 1000,
     retry: 1,
     select: (resp) => {
