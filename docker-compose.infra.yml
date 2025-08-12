@@ -110,6 +110,23 @@ services:
       kafka:
         condition: service_healthy
 
+  # 파이썬 AI 모듈
+  python-ai:
+    build: ./meali_python
+    container_name: meali_python_ai
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - ./meali_python:/app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
 # 볼륨 및 네트워크 추가
 volumes:
   redis_data:
