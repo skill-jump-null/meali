@@ -295,7 +295,7 @@ pipeline {
                             sh '''
                                 cd ${FE_DEPLOY_DIR}
                                 echo "Building new Frontend Docker image..."
-                                docker build -t ${FE_APP_NAME}:latest .
+                                docker build --no-cache -t ${FE_APP_NAME}:latest .
 
                                 echo "Stopping existing Frontend container..."
                                 docker stop ${FE_APP_NAME} || true

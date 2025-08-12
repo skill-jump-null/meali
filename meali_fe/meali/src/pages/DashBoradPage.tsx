@@ -5,9 +5,9 @@ import { useProfile } from '../api/user';
 import { useRooms } from '../api/room';
 import { useAppNavigate } from '../router/hooks';
 import { useDateFormat } from '../hooks/useDateFormat';
-import DashboardLayout from '@/components/templates/DashBoardLayout';
+import DashboardLayout from '../components/templates/DashboardLayout';
 
-const DashboardPage: React.FC = () => {
+const DashBoardPage: React.FC = () => {
   const logoutMutation = useLogout();
   const { goToRoom, goToMyPage } = useAppNavigate();
   const { formatToKoreanDate } = useDateFormat();
@@ -142,4 +142,4 @@ const DashboardPage: React.FC = () => {
   );
 };
 
-export default DashboardPage;
+export default DashBoardPage;
