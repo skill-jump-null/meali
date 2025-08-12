@@ -26,30 +26,34 @@ export const getMeetingToken = async (
   roomName: string,
   participantName: string,
 ): Promise<string> => {
-  const response = await fetch(LIVE_KIT_CONFIG.TOKEN_SERVER_URL + 'token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-    body: JSON.stringify({
+  try {
+    console.log('토큰 요청 시작:', { roomName, participantName });
+
+    const response = await apiPost('/api/meeting/token', {
       roomName,
       participantName,
-    }),
-  });
+    });
 
-  if (!response.ok) {
-    throw new Error(`토큰 요청 실패: HTTP ${response.status}`);
+    console.log('apiPost 응답:', response);
+    console.log('응답 타입:', typeof response);
+
+    if (response === undefined) {
+      throw new Error('서버 응답이 undefined입니다');
+    }
+
+    const token = response.token;
+
+    if (!token) {
+      console.log('토큰이 없음. 응답 전체:', response);
+      console.log('응답 키들:', response ? Object.keys(response) : 'response is null/undefined');
+      throw new Error('토큰 필드를 찾을 수 없음');
+    }
+
+    return token;
+  } catch (error) {
+    console.error('Meeting token request failed:', error);
+    throw new Error(`토큰 요청 실패: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
-
-  const data = await response.json();
-  const token = data.token;
-
-  if (!token) {
-    throw new Error('토큰 필드를 찾을 수 없음');
-  }
-
-  return token;
 };
 
 // LiveKit Room 생성 및 초기 설정
