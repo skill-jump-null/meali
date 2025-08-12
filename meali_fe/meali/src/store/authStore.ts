@@ -15,7 +15,7 @@ interface AuthState {
 }
 
 // useAuthStore
-// : persist 미들웨어로 user 정보만 localStorage에 캐시
+// : persist 미들웨어로 user 정보와 인증 상태를 localStorage에 캐시
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -42,22 +42,30 @@ export const useAuthStore = create<AuthState>()(
         if (user && status === 'loading') {
           set({ user, status: 'authenticated' });
           // 로그아웃 또는 서버 검증 실패
-        } else if (!user) {
+        } else if (!user && status === 'loading') {
           set({ user: null, status: 'guest' });
           // 캐시 복원 등 기타 경우 - 인증 상태는 변경하지 않음
-        } else {
+        } else if (user) {
           set({ user });
         }
       },
     }),
     {
       name: 'auth-user', // localStorage 키
-      partialize: (state) => ({ user: state.user }), // user 정보만 저장
+      partialize: (state) => ({
+        user: state.user,
+        // 인증된 상태면 저장, 그렇지 않으면 idle로 저장
+        status: state.status === 'authenticated' ? 'authenticated' : 'idle',
+      }),
       // localStorage 사용
       onRehydrateStorage: () => (state) => {
-        // 복원 시 status는 항상 idle로 시작 (부트스트랩이 다시 검증)
+        // 복원 시 인증된 상태였다면 재검증을 위해 loading으로 변경
         if (state) {
-          state.status = 'idle';
+          if (state.status === 'authenticated' && state.user) {
+            state.status = 'loading'; // 서버 재검증 필요
+          } else {
+            state.status = 'idle';
+          }
         }
       },
     },

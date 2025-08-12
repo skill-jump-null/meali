@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
+import { useAuthStore } from '../store/authStore';
 import { API_CONFIG, createApiUrl } from '../config/api';
 
 // 유저 상세 프로필 조회 타입
@@ -80,7 +81,7 @@ export const fetchProfileApi = async (): Promise<ProfileResponse> => {
 
 // useProfile - 프로필 조회
 export const useProfile = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, status } = useAuth();
   const userId = user?.userId;
 
   return useQuery<ProfileResponse, Error>({
@@ -88,7 +89,7 @@ export const useProfile = () => {
     queryFn: () => {
       return fetchProfileApi();
     },
-    enabled: isAuthenticated && !!userId, // 사용자 ID가 있을 때만 실행
+    enabled: isAuthenticated && !!userId && status === 'authenticated', // 완전히 인증된 상태에서만 실행
     staleTime: 2 * 60 * 1000,
     retry: 1,
     select: (resp) => {
@@ -296,11 +297,24 @@ export const updateProfileApi = async (
 // useUpdateProfile - 프로필 수정 훅
 export const useUpdateProfile = () => {
   const queryClient = useQueryClient();
+  const updateUser = useAuthStore((state) => state.updateUser);
+
   return useMutation<UpdateProfileResponse, Error, UpdateProfileRequest>({
     mutationFn: updateProfileApi,
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // 전역 user 상태 업데이트 (기본 정보만)
+      const updatedUserInfo = {
+        name: data.data.user.name,
+        school: data.data.user.school,
+        grade: data.data.user.grade,
+        profileImage: data.data.user.profileImage,
+      };
+      updateUser(updatedUserInfo);
+
       // 프로필 캐시 갱신
       queryClient.invalidateQueries({ queryKey: ['profile'] });
+
+      console.log('프로필 정보가 전역 상태에 업데이트되었습니다:', updatedUserInfo);
     },
   });
 };
@@ -326,12 +340,13 @@ export const uploadProfileImageApi = async (file: File): Promise<UploadProfileIm
 
   const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.USER.PROFILE_IMAGE), {
     method: 'POST',
-    // 주의: multipart/form-data는 브라우저가 boundary 포함헤더 자동 셋업 -> Content-Type 설정하지 않기
     credentials: 'include',
     body: formData,
   });
 
   const data = await response.json();
+  console.log('프로필 이미지 업로드 응답:', data.profileImage);
+
   if (!response.ok) {
     throw new Error(data.message || '프로필 이미지 업로드에 실패했습니다.');
   }
@@ -341,11 +356,21 @@ export const uploadProfileImageApi = async (file: File): Promise<UploadProfileIm
 // useUploadProfileImage - 프로필 이미지 업로드 훅
 export const useUploadProfileImage = () => {
   const queryClient = useQueryClient();
+  const updateUser = useAuthStore((state) => state.updateUser);
+
   return useMutation<UploadProfileImageResponse, Error, File>({
     mutationFn: uploadProfileImageApi,
-    onSuccess: () => {
-      // 프로필 캐시 갱신
-      queryClient.invalidateQueries({ queryKey: ['profile'] });
+    onSuccess: async (data) => {
+      // 전역 user 상태의 profileImage 업데이트
+      updateUser({ profileImage: data.data.profileImage });
+
+      // 프로필 캐시 갱신 - 서버에서 최신 프로필 정보를 다시 가져옴
+      await queryClient.invalidateQueries({ queryKey: ['profile'] });
+
+      console.log('프로필 이미지가 전역 상태에 업데이트되었습니다:', data.data.profileImage);
+    },
+    onError: (error) => {
+      console.error('프로필 이미지 업로드 실패:', error);
     },
   });
 };
