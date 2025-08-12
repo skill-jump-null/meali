@@ -116,15 +116,7 @@ export async function apiRequest<T = any>(
       // 토큰 갱신 실패 - 세션 만료 처리
       isRefreshing = false;
       flush401Queue();
-
-      // 현재 로그인된 사용자가 있는 경우에만 로그아웃 처리
-      // 이미 guest 상태이거나 로그인되지 않은 상태에서는 불필요한 로그아웃 방지
-      const currentAuthState = useAuthStore.getState();
-      if (currentAuthState.status === 'authenticated' && currentAuthState.user) {
-        console.warn('Token refresh failed, logging out user');
-        useAuthStore.getState().logout();
-      }
-
+      useAuthStore.getState().logout(); // 사용자 로그아웃 처리
       throw refreshError; // 에러를 상위로 전파
     }
   }
@@ -160,7 +152,10 @@ export async function apiRequest<T = any>(
   }
 
   // 성공 응답에서 실제 데이터만 추출하여 반환
-  return (json as BaseApiSuccess<T>).data;
+  // success 필드가 있으면 표준 응답 구조, 없으면 직접 반환
+  const result =
+    (json as any).success !== undefined ? (json as BaseApiSuccess<T>).data : (json as T);
+  return result;
 }
 
 /**

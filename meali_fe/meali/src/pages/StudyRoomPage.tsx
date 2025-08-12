@@ -14,6 +14,9 @@ const StudyRoomPage: React.FC = () => {
   const { roomId } = useRoomParams();
   const user = useAuthStore((state) => state.user);
 
+  // 주석 표시 상태
+  const [isAnnotationVisible, setIsAnnotationVisible] = useState(true);
+
   // 회의실 관련 상태 및 함수들
   const {
     room,
@@ -103,6 +106,11 @@ const StudyRoomPage: React.FC = () => {
     window.history.back();
   };
 
+  // 주석 토글 핸들러
+  const handleAnnotationToggle = () => {
+    setIsAnnotationVisible(!isAnnotationVisible);
+  };
+
   // 연결 상태 처리
   if (isConnecting) {
     return (
@@ -137,14 +145,31 @@ const StudyRoomPage: React.FC = () => {
       participants={participants}
       onScreenShare={toggleScreenShare}
       onMicToggle={toggleMicrophone}
+      onCameraToggle={toggleCamera}
       onLeaveRoom={handleLeaveRoom}
+      onAnnotationToggle={handleAnnotationToggle}
+      onClearAnnotations={clearAllAnnotations}
       isMicOn={isMicEnabled}
+      isCameraOn={isCameraEnabled}
       isScreenSharing={isScreenSharing}
+      isAnnotationOn={isAnnotationVisible}
+      hasScreenShare={hasScreenShare}
+      localTrack={localTrack}
+      remoteTracks={remoteTracks.map((track) => ({
+        trackPublication: {
+          trackSid: track.trackPublication.trackSid,
+          kind: track.trackPublication.kind as 'video' | 'audio',
+          videoTrack: track.trackPublication.videoTrack,
+          audioTrack: track.trackPublication.audioTrack,
+        },
+        participantIdentity: track.participantIdentity,
+      }))}
+      user={user ? { name: user.name } : undefined}
     >
       {/* 화상회의 메인 영역 */}
       <div className="flex gap-4 w-full h-full">
         {/* 메인 비디오 영역 */}
-        <div className={`${hasScreenShare ? 'flex-[3]' : 'flex-1'} flex flex-col gap-4`}>
+        <div className="flex-1 flex flex-col gap-4">
           {hasScreenShare ? (
             // 화면 공유 모드
             <div className="relative h-full">
@@ -153,15 +178,17 @@ const StudyRoomPage: React.FC = () => {
                   track={activeScreenShareTrack}
                   participantIdentity={activeScreenShareIdentity || 'Unknown'}
                   isScreenShare={true}
-                  onAnnotationMode={true}
+                  onAnnotationMode={isAnnotationVisible}
                 >
-                  <AnnotationCanvas
-                    width={800}
-                    height={600}
-                    participantId={user?.name || 'Unknown'}
-                    onDrawingData={sendDrawingData}
-                    remoteDrawings={remoteDrawings}
-                  />
+                  {isAnnotationVisible && (
+                    <AnnotationCanvas
+                      width={800}
+                      height={600}
+                      participantId={user?.name || 'Unknown'}
+                      onDrawingData={sendDrawingData}
+                      remoteDrawings={remoteDrawings}
+                    />
+                  )}
                 </ScreenShareComponent>
               )}
             </div>
@@ -182,6 +209,7 @@ const StudyRoomPage: React.FC = () => {
                   track={localTrack}
                   participantIdentity={user?.name || '나'}
                   local={true}
+                  isMicEnabled={isMicEnabled}
                 />
               )}
 
@@ -192,6 +220,7 @@ const StudyRoomPage: React.FC = () => {
                     key={remoteTrack.trackPublication.trackSid}
                     track={remoteTrack.trackPublication.videoTrack!}
                     participantIdentity={remoteTrack.participantIdentity}
+                    isMicEnabled={true}
                   />
                 ) : remoteTrack.trackPublication.kind === 'audio' ? (
                   <AudioComponent
@@ -203,43 +232,6 @@ const StudyRoomPage: React.FC = () => {
             </div>
           )}
         </div>
-
-        {/* 사이드 비디오 패널 (화면 공유 시에만 표시) */}
-        {hasScreenShare && (
-          <div className="flex flex-col gap-4 max-w-xs h-full">
-            <div className="text-base font-semibold text-gray-700">
-              참가자 ({participants.length}명)
-            </div>
-
-            {/* 로컬 비디오 (작은 크기) */}
-            {localTrack && (
-              <div className="h-36">
-                <VideoComponent
-                  track={localTrack}
-                  participantIdentity={user?.name || '나'}
-                  local={true}
-                />
-              </div>
-            )}
-
-            {/* 원격 비디오들 (작은 크기) */}
-            {remoteTracks.map((remoteTrack) =>
-              remoteTrack.trackPublication.kind === 'video' ? (
-                <div key={remoteTrack.trackPublication.trackSid} className="h-36">
-                  <VideoComponent
-                    track={remoteTrack.trackPublication.videoTrack!}
-                    participantIdentity={remoteTrack.participantIdentity}
-                  />
-                </div>
-              ) : remoteTrack.trackPublication.kind === 'audio' ? (
-                <AudioComponent
-                  key={remoteTrack.trackPublication.trackSid}
-                  track={remoteTrack.trackPublication.audioTrack! as any}
-                />
-              ) : null,
-            )}
-          </div>
-        )}
       </div>
 
       {/* 연결 상태 표시 */}
@@ -255,32 +247,6 @@ const StudyRoomPage: React.FC = () => {
           📡 주석 데이터 수신 중...
         </div>
       )}
-
-      {/* 화면 공유 시 주석 컨트롤 */}
-      {hasScreenShare && (
-        <div className="fixed bottom-4 right-4 flex gap-2">
-          <button
-            onClick={clearAllAnnotations}
-            className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold transition-colors shadow-lg"
-          >
-            🗑️ 주석 지우기
-          </button>
-        </div>
-      )}
-
-      {/* 카메라 토글 버튼 (추가적인 컨트롤) */}
-      <div className="fixed bottom-4 left-4 flex gap-2">
-        <button
-          onClick={toggleCamera}
-          className={`px-4 py-2 rounded-lg font-semibold transition-colors shadow-lg ${
-            isCameraEnabled
-              ? 'bg-green-500 hover:bg-green-600 text-white'
-              : 'bg-red-500 hover:bg-red-600 text-white'
-          }`}
-        >
-          📹 {isCameraEnabled ? 'ON' : 'OFF'}
-        </button>
-      </div>
     </StudyRoomLayout>
   );
 };

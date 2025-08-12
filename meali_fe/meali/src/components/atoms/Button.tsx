@@ -1,7 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 
-export type ButtonVariant = 'default' | 'filled' | 'ghost';
+export type ButtonVariant = 'default' | 'filled' | 'ghost' | 'orange' | 'outline';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type ButtonWeight = 'regular' | 'medium' | 'semibold' | 'bold';
 export type ButtonJustify = 'center' | 'start' | 'end';
@@ -20,6 +20,8 @@ const variantStyles: Record<ButtonVariant, string> = {
   default: 'bg-white border border-primary text-primary hover:bg-tertiary hover:border-transparent',
   filled: 'bg-primary text-white hover:bg-primaryDark',
   ghost: 'bg-transparent text-gray-600 hover:bg-gray border-0',
+  orange: 'bg-secondary text-white hover:bg-secondaryDark',
+  outline: 'bg-transparent border border-secondary text-secondary hover:bg-secondary-100',
 };
 
 const justifyStyles: Record<ButtonJustify, string> = {

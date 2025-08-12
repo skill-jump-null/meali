@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
+import Icon from '../atoms/Icon';
 
 interface ScreenShareComponentProps {
   track: LocalVideoTrack | RemoteVideoTrack;
@@ -53,11 +54,11 @@ const ScreenShareComponent: React.FC<ScreenShareComponentProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full bg-gray-900 rounded-lg overflow-hidden ${className}`}
+      className={`relative w-full h-full overflow-hidden ${className}`}
       style={{
         ...style,
-        height: isScreenShare ? '70vh' : '100%',
-        border: isScreenShare ? '2px solid #06d362' : 'none',
+        height: isScreenShare ? '80vh' : '100%',
+        border: isScreenShare ? '2px solid #8646F4' : 'none',
       }}
     >
       <video
@@ -70,15 +71,14 @@ const ScreenShareComponent: React.FC<ScreenShareComponentProps> = ({
 
       {/* 화면 공유 상태 표시 */}
       {isScreenShare && (
-        <div className="absolute top-2 left-2 bg-blue-600 bg-opacity-80 text-white px-3 py-1 rounded text-sm font-medium z-10">
-          🖥️ {participantIdentity}님의 화면 공유
-        </div>
-      )}
-
-      {/* 주석 모드일 때 오버레이 */}
-      {onAnnotationMode && (
-        <div className="absolute top-2 right-2 bg-green-600 bg-opacity-80 text-white px-3 py-1 rounded text-sm font-medium z-10">
-          ✏️ 주석 모드
+        <div className="absolute top-2 left-2 bg-dark/50 bg-opacity-80 text-white px-2 py-1 rounded text-sm font-medium z-10 flex items-center gap-1">
+          <Icon
+            iconName="ComputerDesktopIcon"
+            iconSize="sm"
+            iconWeight="normal"
+            className="w-3 h-3"
+          />
+          {participantIdentity} 님의 화면
         </div>
       )}
 
