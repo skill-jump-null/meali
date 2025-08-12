@@ -6,16 +6,8 @@ export interface LiveKitConfig {
 
 // 환경별 URL 구성
 function configureUrls(): LiveKitConfig {
-  const isProduction = import.meta.env.MODE === 'production';
-
-  // 토큰 발급 서버 URL
-  const TOKEN_SERVER_URL = isProduction
-    ? 'https://i13a407.p.ssafy.io/api/meeting/'
-    : `http://${window.location.host}/api/meeting/`;
-  // LiveKit URL
-  const LIVEKIT_URL = isProduction
-    ? 'wss://i13a407.p.ssafy.io/livekit/'
-    : `wss://${window.location.host}/livekit/`;
+  const TOKEN_SERVER_URL = `https://i13a407.p.ssafy.io/api/meeting/`;
+  const LIVEKIT_URL = `wss://i13a407.p.ssafy.io/livekit/`;
 
   return {
     LIVEKIT_URL,

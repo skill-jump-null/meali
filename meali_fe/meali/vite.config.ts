@@ -18,12 +18,6 @@ export default defineConfig({
         ws: true,
         secure: false,
       },
-      '/rtc': {
-        target: 'https://i13a407.p.ssafy.io',
-        changeOrigin: true,
-        ws: true,
-        secure: false,
-      },
     },
   },
 });
