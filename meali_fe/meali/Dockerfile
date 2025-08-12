@@ -10,7 +10,7 @@ RUN npm run build  # dist/
 FROM nginx:1.27-alpine
 RUN <<'NGINX' sh -c 'cat > /etc/nginx/conf.d/default.conf'
 server {
-  listen 80;
+  listen 8888;
   server_name _;
   root /usr/share/nginx/html;
 
