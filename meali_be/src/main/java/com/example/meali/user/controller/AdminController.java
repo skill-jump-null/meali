@@ -205,8 +205,8 @@ public class AdminController {
 
         log.info("방 수정 요청: roomId={}, addCount={}, removeCount={}",
                 roomId,
-                request.getAddMenteeIds().size(),
-                request.getRemoveMenteeIds().size());
+                request.getMenteeIds().size(),
+                request.getMenteeIds().size());
 
         AdminRoomManageResponse response = adminService.updateRoom(roomId, request);
 
