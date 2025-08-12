@@ -228,12 +228,10 @@ export interface AdminRoomsResponse {
       }>;
     }>;
     pagination: {
-      currentPage: number;
-      totalPages: number;
-      totalElements: number;
-      size: number;
-      hasNext: boolean;
-      hasPrevious: boolean;
+      page: number; // 현재 페이지 (0부터 시작)
+      totalPages: number; // 총 페이지 수
+      total: number; // 총 요소 수
+      size: number; // 페이지 크기
     };
   };
   errorCode?: string;
@@ -248,6 +246,7 @@ export const getAdminRooms = async (params: AdminRoomsParams): Promise<AdminRoom
     const response = await apiRequest<AdminRoomsResponse>(endpoint);
 
     console.log('관리자 방 목록 조회 응답:', response);
+    console.log('📊 방 목록 pagination 구조:', response.data?.pagination);
     return response;
   } catch (error) {
     console.error('관리자 방 목록 조회 오류:', error);
@@ -272,7 +271,19 @@ export const useInfiniteAdminRooms = (params: Omit<AdminRoomsParams, 'page'>) =>
     queryFn: ({ pageParam = 1 }) => getAdminRooms({ ...params, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
-      const hasNext = lastPage.data.pagination.hasNext;
+      const pagination = lastPage.data.pagination;
+      const currentPage = pagination.page || 0; // 0부터 시작
+      const totalPages = pagination.totalPages || 0;
+      const hasNext = currentPage + 1 < totalPages; // 다음 페이지가 있는지 계산
+
+      console.log('🔄 getNextPageParam 호출 (방 목록):', {
+        currentPage,
+        totalPages,
+        totalElements: pagination.total,
+        hasNext,
+        nextPageWillBe: hasNext ? allPages.length + 1 : undefined,
+      });
+
       return hasNext ? allPages.length + 1 : undefined;
     },
     staleTime: 5 * 60 * 1000,
@@ -317,12 +328,10 @@ export interface AdminUsersResponse {
       } | null;
     }>;
     pagination: {
-      currentPage: number;
-      totalPages: number;
-      totalElements: number;
-      size: number;
-      hasNext: boolean;
-      hasPrevious: boolean;
+      page: number; // 현재 페이지 (0부터 시작)
+      totalPages: number; // 총 페이지 수
+      total: number; // 총 요소 수
+      size: number; // 페이지 크기
     };
   };
   errorCode?: string;
@@ -345,6 +354,7 @@ export const getAdminUsers = async (params: AdminUsersParams): Promise<AdminUser
     const response = await apiRequest<AdminUsersResponse>(endpoint);
 
     console.log('관리자 사용자 검색 응답:', response);
+    console.log('👥 사용자 목록 pagination 구조:', response.data?.pagination);
     return response;
   } catch (error) {
     console.error('관리자 사용자 검색 오류:', error);
@@ -369,7 +379,21 @@ export const useInfiniteAdminUsers = (params: Omit<AdminUsersParams, 'page'>) =>
     queryFn: ({ pageParam = 1 }) => getAdminUsers({ ...params, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
-      const hasNext = lastPage.data.pagination.hasNext;
+      const pagination = lastPage.data.pagination;
+      const currentPage = pagination.page || 0; // 0부터 시작
+      const totalPages = pagination.totalPages || 0;
+      const hasNext = currentPage + 1 < totalPages; // 다음 페이지가 있는지 계산
+
+      console.log('🔄 getNextPageParam 호출 (사용자 목록):', {
+        role: params.role,
+        currentPage,
+        totalPages,
+        totalElements: pagination.total,
+        usersInThisPage: lastPage.data.users?.length || 0,
+        hasNext,
+        nextPageWillBe: hasNext ? allPages.length + 1 : undefined,
+      });
+
       return hasNext ? allPages.length + 1 : undefined;
     },
     staleTime: 5 * 60 * 1000,
@@ -409,9 +433,28 @@ export const uploadCsvSignup = async (
   role: string = 'ADMIN',
 ): Promise<CsvUploadResponse> => {
   try {
+    console.log('📋 FormData 생성 시작:', {
+      fileName: file.name,
+      fileSize: file.size,
+      fileType: file.type,
+    });
+
     const formData = new FormData();
-    formData.append('csvFile', file);
-    formData.append('role', role);
+    formData.append('csvFile', file); // 'file' → 'csvFile'로 변경
+
+    // FormData 내용 확인 (디버깅용)
+    console.log('📦 FormData 내용 확인:');
+    for (const [key, value] of formData.entries()) {
+      if (value instanceof File) {
+        console.log(
+          `  ${key}: File {name: "${value.name}", size: ${value.size}, type: "${value.type}"}`,
+        );
+      } else {
+        console.log(`  ${key}: ${value}`);
+      }
+    }
+
+    console.log('🌐 API 요청 시작:', createApiUrl('/api/admin/users/csv-signup'));
 
     const response = await fetch(createApiUrl('/api/admin/users/csv-signup'), {
       method: 'POST',
@@ -422,13 +465,20 @@ export const uploadCsvSignup = async (
       body: formData,
     });
 
+    console.log('📡 API 응답 상태:', {
+      status: response.status,
+      statusText: response.statusText,
+      contentType: response.headers.get('content-type'),
+    });
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
+      console.error('❌ API 에러 응답:', errorData);
       throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
     }
 
     const data = await response.json();
-    console.log('CSV 업로드 응답:', data);
+    console.log('✅ CSV 업로드 API 응답:', data);
     return data;
   } catch (error) {
     console.error('CSV 업로드 오류:', error);
@@ -439,8 +489,7 @@ export const uploadCsvSignup = async (
 // CSV 업로드 Hook
 export const useCsvUpload = () => {
   return useMutation({
-    mutationFn: ({ file, role }: { file: File; role?: string }) =>
-      uploadCsvSignup(file, role || 'ADMIN'),
+    mutationFn: ({ file }: { file: File }) => uploadCsvSignup(file),
     onSuccess: (data) => {
       console.log('CSV 업로드 성공:', data);
     },

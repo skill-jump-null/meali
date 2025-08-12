@@ -17,7 +17,6 @@ export interface User {
   grade: string;
   role: 'MENTEE' | 'MENTOR' | 'ADMIN';
 }
-
 // 로그인 응답 타입
 export interface LoginResponse {
   success: boolean;
@@ -64,7 +63,7 @@ export const logoutApi = async (): Promise<void> => {
   }
 };
 
-// useLogin
+// useLogin - 로그인
 export const useLogin = () => {
   const login = useAuthStore((state) => state.login);
 
@@ -79,34 +78,23 @@ export const useLogin = () => {
   });
 };
 
-// useLogout
+// useLogout - 로그아웃
 export const useLogout = () => {
   const logout = useAuthStore((state) => state.logout);
   const queryClient = useQueryClient();
   const navigate = useAppNavigate();
 
   const handleLogout = async () => {
-    console.log('🚪 로그아웃 시작');
-
     try {
-      // 1. 서버에 로그아웃 요청으로 쿠키 삭제
-      await logoutApi();
-      console.log('✅ 서버 로그아웃 완료');
+      await logoutApi(); // 서버에 로그아웃 요청으로 쿠키 삭제
     } catch (error) {
-      console.warn('⚠️ 서버 로그아웃 실패:', error);
       // 서버 로그아웃 실패해도 클라이언트 상태는 정리
+      console.warn('서버 로그아웃 실패:', error);
     }
 
-    // 2. Zustand store 초기화
-    logout();
-
-    // 3. React Query 캐시 초기화
-    queryClient.clear();
-
-    // 4. 홈으로 이동
-    navigate.goHome({ replace: true });
-
-    console.log('✅ 로그아웃 완료');
+    logout(); // Zustand store 초기화
+    queryClient.clear(); // React Query 캐시 초기화
+    navigate.goHome({ replace: true }); // 홈으로 이동
   };
 
   return { mutate: handleLogout };
@@ -115,7 +103,7 @@ export const useLogout = () => {
 // useAuth - 인증 상태
 export const useAuth = () => {
   const user = useAuthStore((state) => state.user);
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isAuthenticated = useAuthStore((state) => state.status === 'authenticated');
   const status = useAuthStore((state) => state.status);
 
   return {
