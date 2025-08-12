@@ -88,18 +88,18 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/meali
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=${MYSQL_ROOT_PASSWORD:-root}
-      
+
       # Redis 연결 설정 (같은 네트워크 내에서 컨테이너명으로 접근)
       - SPRING_DATA_REDIS_HOST=redis
       - SPRING_DATA_REDIS_PORT=6379
       - SPRING_DATA_REDIS_DATABASE=0
-      
+
       # Kafka 연결 설정
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
-      
+
       # JWT Redis 토큰 관리 활성화
       - JWT_REDIS_ENABLED=true
-      
+
       # 프로파일 설정
       - SPRING_PROFILES_ACTIVE=prod
     depends_on:

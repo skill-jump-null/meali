@@ -9,11 +9,26 @@ import DashboardLayout from '../components/templates/DashBoradLayout';
 
 const DashboardPage: React.FC = () => {
   const logoutMutation = useLogout();
-  const { goToRoom } = useAppNavigate();
+  const { goToRoom, goToMyPage } = useAppNavigate();
   const { formatToKoreanDate } = useDateFormat();
+  const { isAuthenticated, status: authStatus } = useAuth();
 
   const { data: profileData, isLoading: profileLoading, error: profileError } = useProfile();
   const { data: roomsData, isLoading: roomsLoading, error: roomsError } = useRooms();
+
+  // 인증 상태가 아직 확인되지 않은 경우 (부트스트랩 중)
+  if (authStatus === 'loading' || authStatus === 'idle') {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-lg">인증 상태 확인 중...</div>
+      </div>
+    );
+  }
+
+  // 인증되지 않은 경우 홈으로 리다이렉트
+  if (!isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
 
   // 로딩 상태
   if (profileLoading || roomsLoading) {
@@ -35,8 +50,8 @@ const DashboardPage: React.FC = () => {
     );
   }
 
-  // API 응답이 없는 경우
-  if (!profileData?.data?.user || !roomsData?.data) {
+  // API 응답이 없는 경우 - 더 유연한 체크
+  if (!profileData || !roomsData) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-lg">데이터가 없습니다.</div>
@@ -45,9 +60,21 @@ const DashboardPage: React.FC = () => {
   }
 
   // API 데이터를 컴포넌트 형식에 맞게 변환
-  const profile = profileData.data.user;
+  // profileData 구조 확인 - ProfileResponse 타입에 따르면 data.user 구조
+  const profile = profileData?.data?.user;
+  const rooms = roomsData?.data || roomsData;
+
+  if (!profile || !rooms) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-lg">데이터 처리 중 오류가 발생했습니다.</div>
+      </div>
+    );
+  }
+
   const formattedProfileData = {
     avatarName: profile.name,
+    avatarSrc: profile.profileImage || undefined,
     nameText: profile.name,
     emailText: profile.email,
     school: profile.school,
@@ -58,7 +85,7 @@ const DashboardPage: React.FC = () => {
   };
 
   // 방 데이터 변환
-  const formattedRooms = roomsData.data.map((room) => {
+  const formattedRooms = rooms.map((room) => {
     // 멘토인지 멘티인지에 따라 표시 정보 결정
     let participantInfo = '';
     let roomTitle = '';
@@ -93,7 +120,7 @@ const DashboardPage: React.FC = () => {
 
   // 설정
   const handleSettingsClick = () => {
-    console.log('설정 클릭');
+    goToMyPage();
   };
   // 로그아웃
   const handleLogoutClick = () => {

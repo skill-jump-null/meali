@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -108,4 +109,17 @@ public interface ChattingMessageRepository extends JpaRepository<ChattingMessage
             @Param("endDateTime") LocalDateTime endDateTime);
 
     boolean existsByRoomId(String roomId);
+    
+    // ==============================
+    // Soft Delete 관련 메서드
+    // ==============================
+    
+    /** Room 삭제 시 해당 roomId의 모든 채팅 메시지를 bulk soft delete (CASCADE 대신 수동으로 처리) */
+    @Modifying
+    @Query("UPDATE ChattingMessage cm SET cm.deleted = true WHERE cm.roomId = :roomId AND cm.deleted = false")
+    int softDeleteByRoomId(@Param("roomId") String roomId);
+    
+    /** 삭제된 메시지들을 포함해서 특정 room의 모든 메시지 조회 (복구용) */
+    @Query(value = "SELECT * FROM chatting_message WHERE room_id = :roomId ORDER BY created_at DESC", nativeQuery = true)
+    List<ChattingMessage> findAllByRoomIdIncludingDeleted(@Param("roomId") String roomId);
 }

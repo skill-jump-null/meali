@@ -26,20 +26,11 @@ const AIModal: React.FC<AIModalProps> = ({ className, onClose, onFileChange, onG
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <IconText
-            iconName="ComputerDesktopIcon"
-            iconSize="sm"
+            iconName="PencilSquareIcon"
+            iconSize="lg"
             textVariant="heading6"
             textChildren="AI로 문제를 생성해보세요"
           />
-          <div className="w-9">
-            <IconButton
-              iconName="XMarkIcon"
-              buttonVariant="ghost"
-              buttonSize="xs"
-              onClick={onClose}
-              className="hover:bg-gray rounded-full"
-            />
-          </div>
         </div>
 
         {/* Content */}
@@ -47,10 +38,7 @@ const AIModal: React.FC<AIModalProps> = ({ className, onClose, onFileChange, onG
           <Input
             type="file"
             accept="image/*"
-            // inputPlaceholder="사진을 업로드 해주세요"
-            // 이거 구현하는거 너무 어렵습니다. 차라리 안하는게 나을 정도
-            // 방법은 MDN input type=file에 잘나와있음
-            className="w-full file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:bg-gray file:text-black hover:file:bg-gray"
+            className="w-full file:mr-4 file:py-3 file:px-4 file:rounded-md file:border-0 file:text-sm file:bg-gray file:text-black hover:file:bg-gray"
             onChange={onFileChange}
           />
         </div>

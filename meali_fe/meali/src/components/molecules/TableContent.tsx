@@ -18,6 +18,9 @@ export interface TableContentProps {
   startAt?: string;
   expiredAt?: string;
 
+  // 방 수정을 위한 전체 방 데이터
+  roomData?: any; // 원본 API 데이터
+
   // 멘토/멘티 목록용 필드
   name?: string;
   email?: string;
@@ -32,6 +35,7 @@ const TableContent: React.FC<TableContentProps> = ({
   mentees = ['Mentee1', 'Mentee2'],
   startAt = '2022-02-02',
   expiredAt = '2022-02-02',
+  roomData, // 원본 API 데이터
   name = 'Name',
   email = 'Email',
   school = 'School',
@@ -53,9 +57,17 @@ const TableContent: React.FC<TableContentProps> = ({
   };
 
   const handleEditClick = () => {
+    console.log(
+      'handleEditClick - isRoomPath:',
+      isRoomPath,
+      'roomId:',
+      roomId,
+      'roomData:',
+      roomData,
+    );
     if (isRoomPath && roomId) {
       // 방 목록에서 수정 버튼을 클릭한 경우
-      admin.goToEditRoom(roomId);
+      admin.goToEditRoom(roomId, roomData);
     } else {
       // 멘토/멘티 목록에서는 아직 편집 기능 없음
       alert('편집 기능은 준비 중입니다.');
@@ -67,31 +79,31 @@ const TableContent: React.FC<TableContentProps> = ({
     <tr
       className={`w-full border-t border-stroke ${onSelect ? (isSelected ? 'bg-tertiary' : '') : isChecked ? 'bg-tertiary' : ''}`}
     >
-      <td className="w-2/12 py-5 text-center">
+      <td className="py-5 text-center" style={{ width: '20%' }}>
         <Text textVariant="title">{title}</Text>
       </td>
-      <td className="w-3/12 text-center">
+      <td className="text-center" style={{ width: '15%' }}>
         <Text textVariant="title">{mentor}</Text>
       </td>
-      <td className="w-3/12 text-center">
+      <td className="text-center" style={{ width: '30%' }}>
         <Text textVariant="title">{mentees?.join(', ')}</Text>
       </td>
-      <td className="w-2/12 text-center">
+      <td className="text-center" style={{ width: '20%' }}>
         <Text textVariant="title">{`${startAt} ~ ${expiredAt}`}</Text>
       </td>
-      <td className="w-2/12 text-center">
+      <td className="text-center" style={{ width: '15%' }}>
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"
-          inputClassName="focus:ring !border-2"
+          inputClassName="w-4 h-4 border-2 border-primary text-primary focus:ring-primary"
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="수정"
-          buttonClassName="hover:border-primary" // 여기만 특수하게 사용
+          buttonClassName="hover:border-primary"
           className="pe-2"
+          checked={onSelect ? isSelected : isChecked}
           onChange={handleCheckboxChange}
           onButtonClick={handleEditClick}
-          checked={onSelect ? isSelected : isChecked}
         />
       </td>
     </tr>
@@ -102,41 +114,37 @@ const TableContent: React.FC<TableContentProps> = ({
     <tr
       className={`w-full border-t border-stroke ${onSelect ? (isSelected ? 'bg-tertiary' : '') : isChecked ? 'bg-tertiary' : ''}`}
     >
-      <td className="w-2/12 py-5 text-center">
+      <td className="py-5 text-center" style={{ width: '20%' }}>
         <Text textVariant="title">{name}</Text>
       </td>
-      <td className="w-3/12 text-center">
+      <td className="text-center" style={{ width: '25%' }}>
         <Text textVariant="title">{school}</Text>
       </td>
-      <td className="w-4/12 text-center">
+      <td className="text-center" style={{ width: '25%' }}>
         <Text textVariant="title">{email}</Text>
       </td>
-      <td className="w-2/12 text-center">
+      <td className="text-center" style={{ width: '15%' }}>
         <Text textVariant="title">{phone}</Text>
       </td>
-      <td className="w-1/12 text-center">
+      <td className="text-center" style={{ width: '15%' }}>
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"
-          inputClassName="focus:ring !border-2"
+          inputClassName="w-4 h-4 border-2 border-primary text-primary focus:ring-primary"
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="수정"
-          buttonClassName="hover:border-primary" // 여기만 특수하게 사용
+          buttonClassName="hover:border-primary"
           className="pe-2"
+          checked={onSelect ? isSelected : isChecked}
           onChange={handleCheckboxChange}
           onButtonClick={handleEditClick}
-          checked={onSelect ? isSelected : isChecked}
         />
       </td>
     </tr>
   );
 
-  return (
-    <tbody className="items-center w-full">
-      {isRoomPath ? renderRoomContent() : renderUserContent()}
-    </tbody>
-  );
+  return isRoomPath ? renderRoomContent() : renderUserContent();
 };
 
 export default TableContent;

@@ -1,6 +1,39 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import axios from 'axios';
-import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
+import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
+import { API_CONFIG, createApiUrl } from '../config/api';
+
+// Fetch 유틸리티 함수
+const apiRequest = async <T>(
+  endpoint: string,
+  options: {
+    method?: string;
+    body?: any;
+    headers?: Record<string, string>;
+  } = {},
+): Promise<T> => {
+  const { method = 'GET', body, headers = {} } = options;
+
+  const config: RequestInit = {
+    method,
+    headers: {
+      ...API_CONFIG.HEADERS,
+      ...headers,
+    },
+    credentials: 'include',
+  };
+
+  if (body && method !== 'GET') {
+    config.body = JSON.stringify(body);
+  }
+
+  const response = await fetch(createApiUrl(endpoint), config);
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
+};
 
 export interface SignupRequest {
   email: string;
@@ -34,7 +67,7 @@ export interface SignupResponse {
   };
 }
 
-export interface ApiError {
+export interface NoticeApiError {
   success: false;
   errorCode: string;
   message: string;
@@ -104,32 +137,16 @@ export const convertToApiFormat = (formData: FormData): SignupRequest => {
 
 export const signupApi = async (signupData: SignupRequest): Promise<SignupResponse> => {
   try {
-    const response = await axios.post<SignupResponse>(
-      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.SIGNUP),
-      signupData,
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          // 필요시 인증 헤더 추가:
-          ...createAuthHeaders(),
-        },
-        withCredentials: true, // credentials: 'include'와 동일
-      },
-    );
+    const response = await apiRequest<SignupResponse>(API_CONFIG.ENDPOINTS.ADMIN.SIGNUP, {
+      method: 'POST',
+      body: signupData,
+    });
 
-    console.log('회원가입 응답:', response.data);
-    return response.data;
+    console.log('회원가입 응답:', response);
+    return response;
   } catch (error) {
     console.error('회원가입 오류:', error);
-
-    if (axios.isAxiosError(error) && error.response) {
-      // 서버에서 온 에러 응답
-      const errorData = error.response.data;
-      throw new Error(errorData.message || '회원가입에 실패했습니다.');
-    } else {
-      // 네트워크 오류 등
-      throw new Error('네트워크 오류가 발생했습니다.');
-    }
+    throw error;
   }
 };
 
@@ -211,12 +228,10 @@ export interface AdminRoomsResponse {
       }>;
     }>;
     pagination: {
-      currentPage: number;
-      totalPages: number;
-      totalElements: number;
-      size: number;
-      hasNext: boolean;
-      hasPrevious: boolean;
+      page: number; // 현재 페이지 (0부터 시작)
+      totalPages: number; // 총 페이지 수
+      total: number; // 총 요소 수
+      size: number; // 페이지 크기
     };
   };
   errorCode?: string;
@@ -225,28 +240,17 @@ export interface AdminRoomsResponse {
 // 관리자 방 목록 조회 API
 export const getAdminRooms = async (params: AdminRoomsParams): Promise<AdminRoomsResponse> => {
   try {
-    const response = await axios.get<AdminRoomsResponse>(
-      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.ROOMS),
-      {
-        params,
-        headers: {
-          ...createAuthHeaders(),
-        },
-        withCredentials: true,
-      },
-    );
+    const queryString = new URLSearchParams(params as any).toString();
+    const endpoint = `${API_CONFIG.ENDPOINTS.ADMIN.ROOMS}?${queryString}`;
 
-    console.log('관리자 방 목록 조회 응답:', response.data);
-    return response.data;
+    const response = await apiRequest<AdminRoomsResponse>(endpoint);
+
+    console.log('관리자 방 목록 조회 응답:', response);
+    console.log('📊 방 목록 pagination 구조:', response.data?.pagination);
+    return response;
   } catch (error) {
     console.error('관리자 방 목록 조회 오류:', error);
-
-    if (axios.isAxiosError(error) && error.response) {
-      const errorData = error.response.data;
-      throw new Error(errorData.message || '방 목록 조회에 실패했습니다.');
-    } else {
-      throw new Error('네트워크 오류가 발생했습니다.');
-    }
+    throw error;
   }
 };
 
@@ -256,6 +260,33 @@ export const useAdminRooms = (params: AdminRoomsParams) => {
     queryKey: ['adminRooms', params],
     queryFn: () => getAdminRooms(params),
     staleTime: 5 * 60 * 1000, // 5분
+    retry: 3,
+  });
+};
+
+// 관리자 방 목록 무한 쿼리 Hook
+export const useInfiniteAdminRooms = (params: Omit<AdminRoomsParams, 'page'>) => {
+  return useInfiniteQuery({
+    queryKey: ['infiniteAdminRooms', params],
+    queryFn: ({ pageParam = 1 }) => getAdminRooms({ ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      const pagination = lastPage.data.pagination;
+      const currentPage = pagination.page || 0; // 0부터 시작
+      const totalPages = pagination.totalPages || 0;
+      const hasNext = currentPage + 1 < totalPages; // 다음 페이지가 있는지 계산
+
+      console.log('🔄 getNextPageParam 호출 (방 목록):', {
+        currentPage,
+        totalPages,
+        totalElements: pagination.total,
+        hasNext,
+        nextPageWillBe: hasNext ? allPages.length + 1 : undefined,
+      });
+
+      return hasNext ? allPages.length + 1 : undefined;
+    },
+    staleTime: 5 * 60 * 1000,
     retry: 3,
   });
 };
@@ -297,12 +328,10 @@ export interface AdminUsersResponse {
       } | null;
     }>;
     pagination: {
-      currentPage: number;
-      totalPages: number;
-      totalElements: number;
-      size: number;
-      hasNext: boolean;
-      hasPrevious: boolean;
+      page: number; // 현재 페이지 (0부터 시작)
+      totalPages: number; // 총 페이지 수
+      total: number; // 총 요소 수
+      size: number; // 페이지 크기
     };
   };
   errorCode?: string;
@@ -319,28 +348,17 @@ export const getAdminUsers = async (params: AdminUsersParams): Promise<AdminUser
       ...(params.type && { type: params.type }),
     };
 
-    const response = await axios.get<AdminUsersResponse>(
-      createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS),
-      {
-        params: queryParams,
-        headers: {
-          ...createAuthHeaders(),
-        },
-        withCredentials: true,
-      },
-    );
+    const queryString = new URLSearchParams(queryParams).toString();
+    const endpoint = `${API_CONFIG.ENDPOINTS.ADMIN.SEARCH_USERS}?${queryString}`;
 
-    console.log('관리자 사용자 검색 응답:', response.data);
-    return response.data;
+    const response = await apiRequest<AdminUsersResponse>(endpoint);
+
+    console.log('관리자 사용자 검색 응답:', response);
+    console.log('👥 사용자 목록 pagination 구조:', response.data?.pagination);
+    return response;
   } catch (error) {
     console.error('관리자 사용자 검색 오류:', error);
-
-    if (axios.isAxiosError(error) && error.response) {
-      const errorData = error.response.data;
-      throw new Error(errorData.message || '사용자 검색에 실패했습니다.');
-    } else {
-      throw new Error('네트워크 오류가 발생했습니다.');
-    }
+    throw error;
   }
 };
 
@@ -350,6 +368,35 @@ export const useAdminUsers = (params: AdminUsersParams) => {
     queryKey: ['adminUsers', params],
     queryFn: () => getAdminUsers(params),
     staleTime: 5 * 60 * 1000, // 5분
+    retry: 3,
+  });
+};
+
+// 관리자 사용자 무한 쿼리 Hook
+export const useInfiniteAdminUsers = (params: Omit<AdminUsersParams, 'page'>) => {
+  return useInfiniteQuery({
+    queryKey: ['infiniteAdminUsers', params],
+    queryFn: ({ pageParam = 1 }) => getAdminUsers({ ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      const pagination = lastPage.data.pagination;
+      const currentPage = pagination.page || 0; // 0부터 시작
+      const totalPages = pagination.totalPages || 0;
+      const hasNext = currentPage + 1 < totalPages; // 다음 페이지가 있는지 계산
+
+      console.log('🔄 getNextPageParam 호출 (사용자 목록):', {
+        role: params.role,
+        currentPage,
+        totalPages,
+        totalElements: pagination.total,
+        usersInThisPage: lastPage.data.users?.length || 0,
+        hasNext,
+        nextPageWillBe: hasNext ? allPages.length + 1 : undefined,
+      });
+
+      return hasNext ? allPages.length + 1 : undefined;
+    },
+    staleTime: 5 * 60 * 1000,
     retry: 3,
   });
 };
@@ -386,45 +433,117 @@ export const uploadCsvSignup = async (
   role: string = 'ADMIN',
 ): Promise<CsvUploadResponse> => {
   try {
+    console.log('📋 FormData 생성 시작:', {
+      fileName: file.name,
+      fileSize: file.size,
+      fileType: file.type,
+    });
+
     const formData = new FormData();
-    formData.append('csvFile', file);
-    formData.append('role', role);
+    formData.append('csvFile', file); // 'file' → 'csvFile'로 변경
 
-    const response = await axios.post<CsvUploadResponse>(
-      createApiUrl('/api/admin/users/csv-signup'),
-      formData,
-      {
-        headers: {
-          ...createAuthHeaders(),
-          'Content-Type': 'multipart/form-data',
-        },
+    // FormData 내용 확인 (디버깅용)
+    console.log('📦 FormData 내용 확인:');
+    for (const [key, value] of formData.entries()) {
+      if (value instanceof File) {
+        console.log(
+          `  ${key}: File {name: "${value.name}", size: ${value.size}, type: "${value.type}"}`,
+        );
+      } else {
+        console.log(`  ${key}: ${value}`);
+      }
+    }
+
+    console.log('🌐 API 요청 시작:', createApiUrl('/api/admin/users/csv-signup'));
+
+    const response = await fetch(createApiUrl('/api/admin/users/csv-signup'), {
+      method: 'POST',
+      headers: {
+        // FormData를 사용할 때는 Content-Type을 설정하지 않음 (브라우저가 자동으로 multipart/form-data 설정)
       },
-    );
+      credentials: 'include',
+      body: formData,
+    });
 
-    console.log('CSV 업로드 응답:', response.data);
-    return response.data;
+    console.log('📡 API 응답 상태:', {
+      status: response.status,
+      statusText: response.statusText,
+      contentType: response.headers.get('content-type'),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('❌ API 에러 응답:', errorData);
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log('✅ CSV 업로드 API 응답:', data);
+    return data;
   } catch (error) {
     console.error('CSV 업로드 오류:', error);
-
-    if (axios.isAxiosError(error) && error.response) {
-      const errorData = error.response.data;
-      throw new Error(errorData.message || 'CSV 업로드에 실패했습니다.');
-    } else {
-      throw new Error('네트워크 오류가 발생했습니다.');
-    }
+    throw error;
   }
 };
 
 // CSV 업로드 Hook
 export const useCsvUpload = () => {
   return useMutation({
-    mutationFn: ({ file, role }: { file: File; role?: string }) =>
-      uploadCsvSignup(file, role || 'ADMIN'),
+    mutationFn: ({ file }: { file: File }) => uploadCsvSignup(file),
     onSuccess: (data) => {
       console.log('CSV 업로드 성공:', data);
     },
     onError: (error) => {
       console.error('CSV 업로드 실패:', error);
+    },
+  });
+};
+
+// 방 삭제 관련 타입 정의
+export interface DeleteRoomResponse {
+  success: boolean;
+  message: string;
+  data: null;
+  errorCode: string;
+}
+
+// 방 삭제 API 함수
+export const deleteRoomApi = async (roomId: string): Promise<DeleteRoomResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.DELETE_ROOM(roomId)), {
+    method: 'DELETE',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error: NoticeApiError = data;
+    throw new Error(error.message || '방 삭제에 실패했습니다.');
+  }
+
+  return data;
+};
+
+export const useDeleteRoom = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<DeleteRoomResponse, Error, string>({
+    mutationFn: (roomId) => deleteRoomApi(roomId),
+    onSuccess: (data, roomId) => {
+      console.log('방 삭제 성공:', data);
+
+      // 관리자 방 목록 쿼리를 무효화하여 UI 새로고침
+      queryClient.invalidateQueries({
+        queryKey: ['adminRooms'],
+        exact: false, // 모든 adminRooms 쿼리 무효화 (다양한 params 포함)
+      });
+
+      // 또는 더 구체적으로 캐시에서 직접 제거할 수도 있습니다
+      // queryClient.removeQueries({ queryKey: ['adminRooms'] });
+    },
+    onError: (error) => {
+      console.error('방 삭제 실패:', error);
     },
   });
 };

@@ -28,9 +28,6 @@ const SignupForm: React.FC<SignupFormProps> = ({
     phone: '',
     gender: 'M',
     birthDate: '',
-    postCode: '',
-    address: '',
-    detailAddress: '',
     school: '',
     grade: '',
   });

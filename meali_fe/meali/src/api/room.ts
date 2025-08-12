@@ -48,7 +48,7 @@ export const fetchRoomsApi = async (): Promise<RoomsResponse> => {
 
 // useRooms - 방 목록 조회
 export const useRooms = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, status } = useAuth();
   const userId = user?.userId;
 
   return useQuery<RoomsResponse, Error>({
@@ -56,7 +56,7 @@ export const useRooms = () => {
     queryFn: () => {
       return fetchRoomsApi();
     },
-    enabled: isAuthenticated && !!userId, // 사용자 ID가 있을 때만 실행
+    enabled: isAuthenticated && !!userId && status === 'authenticated', // 완전히 인증된 상태에서만 실행
     staleTime: 2 * 60 * 1000,
     retry: 1,
   });
@@ -297,9 +297,7 @@ export interface RoomDetailResponse {
 export const fetchRoomDetailApi = async (roomId: string): Promise<RoomDetailResponse> => {
   const response = await fetch(createApiUrl(`/api/rooms/${roomId}/init`), {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: API_CONFIG.HEADERS,
     credentials: 'include',
   });
 

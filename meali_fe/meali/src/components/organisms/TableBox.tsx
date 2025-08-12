@@ -26,11 +26,19 @@ export interface TableBoxProps {
   className?: string;
   roomData?: RoomData[];
   userData?: UserData[];
+  onDeleteMultipleRooms?: (roomIds: string[]) => void; // 다중 방 삭제 핸들러
+  originalRoomData?: any[]; // 원본 API 데이터 추가
 }
 
 const baseStyles = 'w-full border-2 border-primary rounded-lg overflow-hidden';
 
-const TableBox: React.FC<TableBoxProps> = ({ className, roomData = [], userData = [] }) => {
+const TableBox: React.FC<TableBoxProps> = ({
+  className,
+  roomData = [],
+  userData = [],
+  onDeleteMultipleRooms,
+  originalRoomData = [], // 원본 API 데이터
+}) => {
   const location = useLocation();
   const isRoomPath = location.pathname.includes('/room');
 
@@ -60,35 +68,83 @@ const TableBox: React.FC<TableBoxProps> = ({ className, roomData = [], userData 
     setIsAllSelected(allSelected);
   };
 
+  const handleBulkDelete = () => {
+    if (!isRoomPath || !onDeleteMultipleRooms) return;
+
+    // 선택된 방들의 ID 수집
+    const selectedRoomIds = roomData
+      .filter((_, index) => selectedItems[index])
+      .map((room) => room.roomId);
+
+    if (selectedRoomIds.length === 0) return;
+
+    const message = `선택된 ${selectedRoomIds.length}개의 방을 정말로 삭제하시겠습니까?`;
+    if (confirm(message)) {
+      onDeleteMultipleRooms(selectedRoomIds);
+    }
+  };
+
+  // 선택된 아이템이 있는지 확인
+  const hasSelectedItems = selectedItems.some((item) => item);
+
   return (
     <div className={clsx(baseStyles, className)}>
-      <table className="w-full">
-        <TableHeader isAllSelected={isAllSelected} onSelectAll={handleSelectAll} />
-        {isRoomPath
-          ? roomData.map((data, index) => (
-              <TableContent
-                key={index}
-                roomId={data.roomId}
-                title={data.title}
-                mentor={data.mentor}
-                mentees={data.mentees}
-                startAt={data.startAt}
-                expiredAt={data.expiredAt}
-                isSelected={selectedItems[index]}
-                onSelect={() => handleItemSelect(index)}
-              />
-            ))
-          : userData.map((data, index) => (
-              <TableContent
-                key={index}
-                name={data.name}
-                email={data.email}
-                school={data.school}
-                phone={data.phone}
-                isSelected={selectedItems[index]}
-                onSelect={() => handleItemSelect(index)}
-              />
-            ))}
+      <table className="w-full table-fixed">
+        <colgroup>
+          {isRoomPath ? (
+            <>
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '30%' }} />
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '15%' }} />
+            </>
+          ) : (
+            <>
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '25%' }} />
+              <col style={{ width: '25%' }} />
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '15%' }} />
+            </>
+          )}
+        </colgroup>
+        <thead>
+          <TableHeader
+            isAllSelected={isAllSelected}
+            onSelectAll={handleSelectAll}
+            onBulkDelete={handleBulkDelete}
+            hasSelectedItems={hasSelectedItems}
+          />
+        </thead>
+        <tbody>
+          {isRoomPath
+            ? roomData.map((data, index) => (
+                <TableContent
+                  key={index}
+                  roomId={data.roomId}
+                  title={data.title}
+                  mentor={data.mentor}
+                  mentees={data.mentees}
+                  startAt={data.startAt}
+                  expiredAt={data.expiredAt}
+                  roomData={originalRoomData[index]} // 원본 API 데이터 전달
+                  isSelected={selectedItems[index]}
+                  onSelect={() => handleItemSelect(index)}
+                />
+              ))
+            : userData.map((data, index) => (
+                <TableContent
+                  key={index}
+                  name={data.name}
+                  email={data.email}
+                  school={data.school}
+                  phone={data.phone}
+                  isSelected={selectedItems[index]}
+                  onSelect={() => handleItemSelect(index)}
+                />
+              ))}
+        </tbody>
       </table>
     </div>
   );

@@ -1,7 +1,10 @@
 package com.example.meali.user.entity;
 
+import com.example.meali.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
 
@@ -10,11 +13,13 @@ import java.time.LocalDate;
         @Index(name = "idx_email", columnList = "email"),
         @Index(name = "idx_email_password", columnList = "email, password")
 })
+@SQLDelete(sql = "UPDATE user SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Getter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class User {
+public class User extends BaseEntity {
     @Id
     @Column(length = 36)
     @GeneratedValue(strategy = GenerationType.UUID)

@@ -4,6 +4,8 @@ import com.example.meali.common.exception.CustomException;
 import com.example.meali.common.exception.ErrorCode;
 import com.example.meali.common.security.JwtTokenProvider;
 import com.example.meali.common.security.TokenGenerator;
+import com.example.meali.room.service.RoomCacheService;
+import com.example.meali.room.service.RoomService;
 import com.example.meali.user.dto.request.auth.SignInRequest;
 import com.example.meali.user.dto.request.auth.SignUpRequest;
 import com.example.meali.user.dto.request.auth.TokenRefreshRequest;
@@ -17,6 +19,7 @@ import com.example.meali.user.repository.ParentRepository;
 import com.example.meali.user.repository.RefreshTokenRepository;
 import com.example.meali.user.repository.TeacherRepository;
 import com.example.meali.user.repository.UserRepository;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,17 +44,15 @@ public class AuthService {
     private final UserRepository userRepository;
     private final ParentRepository parentRepository;
     private final TeacherRepository teacherRepository;
-    private final RefreshTokenRepository refreshTokenRepository; // 점진적 마이그레이션을 위해 유지
+    private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-    
+    private final RoomService roomService;
+    private final RoomCacheService roomCacheService;
+
     // Redis 기반 토큰 관리 (새로운 방식)
     private final RedisTokenService redisTokenService;
     private final TokenGenerator tokenGenerator;
-    
-    // Redis 사용 여부 설정
-    @Value("${jwt.redis.enabled:true}")
-    private boolean redisEnabled;
 
     /**
      * 로그인 처리
@@ -86,17 +87,11 @@ public class AuthService {
             throw new CustomException(ErrorCode.USER_011);
         }
 
-        // Access Token 생성 (JWT 방식 유지)
+        // JWT 토큰 생성
         String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getRole());
-        
-        // Refresh Token 생성 (JWT 방식 유지, 저장소만 변경)
         String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
-        
-        if (redisEnabled) {
-            log.info("JWT Refresh Token 생성 (Redis 저장): userId={}", user.getId());
-        } else {
-            log.info("JWT Refresh Token 생성 (DB 저장): userId={}", user.getId());
-        }
+
+        log.info("JWT Refresh Token 생성: userId={}", user.getId());
 
         // 토큰 검증
         if (accessToken == null || accessToken.trim().isEmpty()) {
@@ -113,6 +108,15 @@ public class AuthService {
 
         log.info("로그인 성공: userId={}, role={}", user.getId(), user.getRole());
 
+        try {
+            List<String> roomIds = roomService.getUserRoomIds(user.getId());
+            roomCacheService.cacheUserRooms(user.getId(), roomIds);
+            log.info("사용자 {} 로그인 시 방 목록 캐싱 완료: {} 개 방", user.getId(), roomIds.size());
+        } catch (Exception e) {
+            log.error("사용자 {} 방 목록 캐싱 실패: {}", user.getId(), e.getMessage());
+            // 캐싱 실패해도 로그인은 계속 진행
+        }
+
         return new AuthResponse(
                 accessToken,
                 refreshToken,
@@ -124,7 +128,7 @@ public class AuthService {
      * 관리자용 회원가입 처리 (역할별)
      */
     @Transactional
-    public AuthResponse signUp(SignUpRequest request) {
+    public void signUp(SignUpRequest request) {
         log.info("회원가입 시도: email={}, role={}", request.getEmail(), request.getRole());
 
         // 입력값 기본 검증
@@ -176,42 +180,12 @@ public class AuthService {
             throw new CustomException(ErrorCode.SERVER_001);
         }
 
-        // Access Token 생성 (JWT 방식 유지)
-        String accessToken = jwtTokenProvider.generateAccessToken(savedUser.getId(), savedUser.getRole());
-        
-        // Refresh Token 생성 (JWT 방식 유지, 저장소만 변경)
-        String refreshToken = jwtTokenProvider.generateRefreshToken(savedUser.getId());
-        
-        if (redisEnabled) {
-            log.info("회원가입 - JWT Refresh Token 생성 (Redis 저장): userId={}", savedUser.getId());
-        } else {
-            log.info("회원가입 - JWT Refresh Token 생성 (DB 저장): userId={}", savedUser.getId());
-        }
-
-        // 토큰 검증
-        if (accessToken == null || accessToken.trim().isEmpty()) {
-            log.error("액세스 토큰 생성 실패: userId={}", savedUser.getId());
-            throw new CustomException(ErrorCode.AUTH_011);
-        }
-        if (refreshToken == null || refreshToken.trim().isEmpty()) {
-            log.error("리프레시 토큰 생성 실패: userId={}", savedUser.getId());
-            throw new CustomException(ErrorCode.AUTH_011);
-        }
-        
-        // Refresh Token 저장 (Redis 또는 DB)
-        saveRefreshTokenHybrid(savedUser.getId(), refreshToken);
-
         log.info("회원가입 성공: userId={}, role={}", savedUser.getId(), savedUser.getRole());
 
-        return new AuthResponse(
-                accessToken,
-                refreshToken,
-                createUserBasicInfo(savedUser)
-        );
     }
 
     /**
-     * 토큰 갱신 처리 (하이브리드 방식)
+     * 토큰 갱신 처리
      */
     @Transactional
     public TokenResponse refreshAccessToken(TokenRefreshRequest request) {
@@ -223,31 +197,19 @@ public class AuthService {
         String refreshToken = request.getRefreshToken();
         String userId;
 
-        if (redisEnabled) {
-            // Redis 방식: Reference Token 검증
-            userId = validateRefreshTokenRedis(refreshToken);
-        } else {
-            // 기존 방식: JWT Token 검증
-            userId = validateRefreshTokenDB(refreshToken);
-        }
+        userId = validateRefreshTokenRedis(refreshToken);
 
         // 사용자 정보 조회
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_001));
 
-        // 새로운 Access Token 생성 (JWT 방식 유지)
+        // 새로운 토큰 생성
         String newAccessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getRole());
-        
-        // 새로운 Refresh Token 생성 (JWT 방식 유지, 저장소만 변경)
         String newRefreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
-        
-        if (redisEnabled) {
-            log.info("토큰 갱신 - JWT Refresh Token 생성 (Redis 저장): userId={}", userId);
-        } else {
-            log.info("토큰 갱신 - JWT Refresh Token 생성 (DB 저장): userId={}", userId);
-        }
 
-        // 토큰 검증
+        log.info("토큰 갱신 - JWT Refresh Token 생성 (Redis 저장): userId={}", userId);
+
+        // 새 토큰 검증
         if (newAccessToken == null || newAccessToken.trim().isEmpty()) {
             log.error("새 액세스 토큰 생성 실패: userId={}", userId);
             throw new CustomException(ErrorCode.AUTH_012);
@@ -261,11 +223,12 @@ public class AuthService {
         saveRefreshTokenHybrid(userId, newRefreshToken);
 
         log.info("토큰 갱신 성공: userId={}", userId);
+
         return new TokenResponse(newAccessToken, newRefreshToken);
     }
 
     /**
-     * 로그아웃 처리 (하이브리드 방식 + Access Token 블랙리스트)
+     * 로그아웃 처리
      */
     @Transactional
     public void signOut(String userId, String accessToken) {
@@ -275,7 +238,7 @@ public class AuthService {
         if (userId == null || userId.trim().isEmpty()) {
             throw new CustomException(ErrorCode.USER_001);
         }
-        
+
         if (accessToken == null || accessToken.trim().isEmpty()) {
             throw new CustomException(ErrorCode.AUTH_001);
         }
@@ -289,19 +252,15 @@ public class AuthService {
         deleteRefreshTokenHybrid(userId);
 
         // Access Token 블랙리스트 추가 (Redis 방식)
-        if (redisEnabled) {
-            // 토큰의 남은 만료 시간 계산
-            long remainingTimeMs = jwtTokenProvider.getTimeToExpirationInMs(accessToken);
-            
-            if (remainingTimeMs > 0) {
-                Duration remainingTime = Duration.ofMillis(remainingTimeMs);
-                redisTokenService.addToBlacklist(accessToken, remainingTime);
-                log.info("Access Token 블랙리스트 추가: userId={}, TTL={}초", userId, remainingTime.getSeconds());
-            } else {
-                log.info("이미 만료된 Access Token - 블랙리스트 추가 스킵: userId={}", userId);
-            }
+        // 토큰의 남은 만료 시간 계산
+        long remainingTimeMs = jwtTokenProvider.getTimeToExpirationInMs(accessToken);
+
+        if (remainingTimeMs > 0) {
+            Duration remainingTime = Duration.ofMillis(remainingTimeMs);
+            redisTokenService.addToBlacklist(accessToken, remainingTime);
+            log.info("Access Token 블랙리스트 추가: userId={}, TTL={}초", userId, remainingTime.getSeconds());
         } else {
-            log.info("Redis 비활성화 - Access Token 블랙리스트 스킵: userId={}", userId);
+            log.info("이미 만료된 Access Token - 블랙리스트 추가 스킵: userId={}", userId);
         }
         
         log.info("로그아웃 완료: userId={}", userId);
@@ -380,54 +339,30 @@ public class AuthService {
         );
     }
 
-    // ================================
-    // 하이브리드 토큰 관리 메소드들
-    // ================================
-
-    /**
-     * Refresh Token 저장 (하이브리드 방식)
-     * Redis 활성화시: Redis 저장, 비활성화시: DB 저장
-     */
     private void saveRefreshTokenHybrid(String userId, String refreshToken) {
-        if (redisEnabled) {
-            // Redis 방식: Reference Token 저장
-            Duration expiration = Duration.ofDays(7);
-            redisTokenService.saveRefreshToken(userId, refreshToken, expiration);
-            log.debug("Redis에 Refresh Token 저장: userId={}", userId);
-        } else {
-            // 기존 DB 방식: JWT Token 저장
-            saveRefreshTokenDB(userId, refreshToken);
-            log.debug("DB에 Refresh Token 저장: userId={}", userId);
-        }
+        // Redis 방식: Reference Token 저장
+        Duration expiration = Duration.ofDays(7);
+        redisTokenService.saveRefreshToken(userId, refreshToken, expiration);
+        log.debug("Redis에 Refresh Token 저장: userId={}", userId);
     }
 
     /**
-     * Refresh Token 삭제 (하이브리드 방식)
+     * Refresh Token 삭제
      */
     private void deleteRefreshTokenHybrid(String userId) {
         boolean deletedFromRedis = false;
         boolean deletedFromDB = false;
-        
-        if (redisEnabled) {
-            // Redis에서 삭제
-            deletedFromRedis = redisTokenService.deleteRefreshToken(userId);
-        }
-        
-        // DB에서도 삭제 (마이그레이션 기간 호환성)
-        // 먼저 존재하는지 확인 후 삭제
-        deletedFromDB = refreshTokenRepository.existsByUserId(userId);
-        if (deletedFromDB) {
-            refreshTokenRepository.deleteByUserId(userId);
-        }
-        
-        log.info("Refresh Token 삭제 완료: userId={}, Redis={}, DB={}", 
-                 userId, deletedFromRedis, deletedFromDB);
+
+        deletedFromRedis = redisTokenService.deleteRefreshToken(userId);
+
+        log.info("Refresh Token 삭제 완료: userId={}",
+                 userId);
     }
 
     /**
      * Redis 방식 Refresh Token 검증
      * Reference Token 방식의 한계로 인해 추가 매핑이 필요
-     * 
+     *
      * 해결 방안:
      * 1. 토큰 요청시 userId 함께 전달받기
      * 2. 토큰-사용자 매핑 테이블 사용
@@ -436,7 +371,7 @@ public class AuthService {
     private String validateRefreshTokenRedis(String refreshToken) {
         // 현재는 JWT 기반 Refresh Token을 Redis에 저장하는 방식 사용
         // 이렇게 하면 Redis의 성능 이점과 JWT의 정보 추출 이점을 모두 활용
-        
+
         // JWT 토큰에서 userId 추출 시도
         String userId;
         if (jwtTokenProvider.validateRefreshToken(refreshToken)) {
@@ -444,7 +379,7 @@ public class AuthService {
         } else {
             throw new CustomException(ErrorCode.AUTH_010);
         }
-        
+
         if (userId == null || userId.trim().isEmpty()) {
             log.error("Refresh Token에서 userId 추출 실패");
             throw new CustomException(ErrorCode.AUTH_010);
@@ -456,60 +391,6 @@ public class AuthService {
         }
 
         return userId;
-    }
-
-    /**
-     * DB 방식 Refresh Token 검증 (기존 방식)
-     */
-    private String validateRefreshTokenDB(String refreshToken) {
-        // JWT Token 검증
-        if (!jwtTokenProvider.validateRefreshToken(refreshToken)) {
-            throw new CustomException(ErrorCode.AUTH_010);
-        }
-
-        // userId 추출
-        String userId = jwtTokenProvider.getUserIdFromToken(refreshToken);
-        if (userId == null || userId.trim().isEmpty()) {
-            log.error("Refresh Token에서 userId 추출 실패");
-            throw new CustomException(ErrorCode.AUTH_010);
-        }
-
-        // DB에서 토큰 확인
-        RefreshToken storedToken = refreshTokenRepository.findByUserId(userId)
-                .orElseThrow(() -> new CustomException(ErrorCode.AUTH_010));
-
-        if (!storedToken.getRefreshToken().equals(refreshToken)) {
-            throw new CustomException(ErrorCode.AUTH_010);
-        }
-
-        // 토큰 만료 확인
-        if (storedToken.getExpiresAt().isBefore(LocalDateTime.now())) {
-            log.error("만료된 리프레시 토큰: userId={}", userId);
-            throw new CustomException(ErrorCode.AUTH_010);
-        }
-
-        return userId;
-    }
-
-    /**
-     * DB에 Refresh Token 저장 (기존 방식)
-     */
-    private void saveRefreshTokenDB(String userId, String refreshToken) {
-        RefreshToken token = refreshTokenRepository.findByUserId(userId)
-                .map(existing -> {
-                    existing.setRefreshToken(refreshToken);
-                    existing.setExpiresAt(LocalDateTime.now().plusDays(7));
-                    existing.setUpdatedAt(LocalDateTime.now());
-                    return existing;
-                })
-                .orElseGet(() -> RefreshToken.builder()
-                        .userId(userId)
-                        .refreshToken(refreshToken)
-                        .expiresAt(LocalDateTime.now().plusDays(7))
-                        .build()
-                );
-
-        refreshTokenRepository.save(token);
     }
 
     /**
