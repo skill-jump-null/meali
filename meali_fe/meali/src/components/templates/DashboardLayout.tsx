@@ -6,7 +6,7 @@ import TitleBox from '../molecules/TitleBox';
 import Text from '../atoms/Text';
 import Button from '../atoms/Button';
 
-export interface DashboardLayoutProps {
+export interface DashBoardLayoutProps {
   // 프로필 정보
   profileData: {
     avatarName?: string;
@@ -38,7 +38,7 @@ export interface DashboardLayoutProps {
   className?: string;
 }
 
-const DashboardLayout: React.FC<DashboardLayoutProps> = ({
+const DashBoardLayout: React.FC<DashBoardLayoutProps> = ({
   profileData,
   rooms = [],
   onSettingsClick,
@@ -109,4 +109,4 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   );
 };
 
-export default DashboardLayout;
+export default DashBoardLayout;
