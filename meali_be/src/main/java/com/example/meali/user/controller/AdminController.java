@@ -201,11 +201,6 @@ public class AdminController {
             @Parameter(description = "방 ID") @PathVariable String roomId,
             @Valid @RequestBody AdminRoomManageRequest request) {
 
-        log.info("방 수정 요청: roomId={}, addCount={}, removeCount={}",
-                roomId,
-                request.getAddMenteeIds().size(),
-                request.getRemoveMenteeIds().size());
-
         AdminRoomManageResponse response = adminService.updateRoom(roomId, request);
 
         log.info("방 수정 완료: roomId={}, totalMembers={}, addedCount={}, removedCount={}",
