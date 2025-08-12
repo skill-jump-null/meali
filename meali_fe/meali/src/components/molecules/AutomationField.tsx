@@ -29,24 +29,43 @@ const AutomationField: React.FC<AutomationFieldProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      console.log('✅ 파일 선택됨:', {
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        lastModified: new Date(file.lastModified).toISOString(),
+      });
       setSelectedFile(file);
       onFileUpload?.(file);
+    } else {
+      console.log('❌ 파일이 선택되지 않음');
     }
   };
 
   const handleGenerateClick = async () => {
+    console.log('🚀 자동 생성 버튼 클릭');
+
     if (selectedFile) {
+      console.log('📤 CSV 업로드 시작:', {
+        fileName: selectedFile.name,
+        fileSize: `${(selectedFile.size / 1024).toFixed(2)} KB`,
+        fileType: selectedFile.type,
+      });
+
       try {
         const result = await csvUploadMutation.mutateAsync({
           file: selectedFile,
-          role: 'ADMIN',
         });
+        console.log('✅ CSV 업로드 성공:', result);
         onUploadSuccess?.(result);
         onGenerate?.();
       } catch (error) {
+        console.error('❌ CSV 업로드 실패:', error);
         const errorMessage = error instanceof Error ? error.message : 'CSV 업로드에 실패했습니다.';
         onUploadError?.(errorMessage);
       }
+    } else {
+      console.log('⚠️ 선택된 파일이 없음');
     }
   };
 
