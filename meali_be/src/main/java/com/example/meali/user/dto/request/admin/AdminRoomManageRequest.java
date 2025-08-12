@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * 관리자 방 통합 관리 요청 DTO
- * 방 정보 수정(만료일), 멤버 추가/삭제를 한 번에 처리하는 요청
+ * 방 정보 수정(만료일), 멘티 리스트 전체 교체를 처리하는 요청
  */
 @Getter
 @Builder
@@ -28,32 +28,18 @@ public class AdminRoomManageRequest {
     @Future(message = "만료일은 현재 시간보다 미래여야 합니다")
     private LocalDateTime expiredAt;
 
-    @Schema(description = "추가할 멘티 사용자 ID 목록 (추가하지 않으려면 빈 배열)",
-            example = "[\"user123\", \"user456\"]")
-    private List<String> addMenteeIds = new ArrayList<>();
-
-    @Schema(description = "삭제할 멘티 사용자 ID 목록 (삭제하지 않으려면 빈 배열)",
-            example = "[\"user789\", \"user101\"]")
-    private List<String> removeMenteeIds = new ArrayList<>();
+    @Schema(description = "새로 설정할 멘티 사용자 ID 목록 (전체 교체)",
+            example = "[\"user123\", \"user456\", \"user789\"]")
+    private List<String> menteeIds = new ArrayList<>();
 
     /**
-     * 추가할 멘티 ID 목록 반환
+     * 멘티 ID 목록 반환
      * null safe한 방식으로 빈 리스트 또는 실제 ID 목록 반환
      * 
-     * @return 추가할 멘티 ID 목록 (null이면 빈 리스트 반환)
+     * @return 멘티 ID 목록 (null이면 빈 리스트 반환)
      */
-    public List<String> getAddMenteeIds() {
-        return addMenteeIds != null ? addMenteeIds : List.of();
-    }
-
-    /**
-     * 삭제할 멘티 ID 목록 반환
-     * null safe한 방식으로 빈 리스트 또는 실제 ID 목록 반환
-     * 
-     * @return 삭제할 멘티 ID 목록 (null이면 빈 리스트 반환)
-     */
-    public List<String> getRemoveMenteeIds() {
-        return removeMenteeIds != null ? removeMenteeIds : List.of();
+    public List<String> getMenteeIds() {
+        return menteeIds != null ? menteeIds : List.of();
     }
 
 }
