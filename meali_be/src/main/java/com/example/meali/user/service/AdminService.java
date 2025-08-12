@@ -162,113 +162,114 @@ public class AdminService {
     }
 
     /**
-     * 방 통합 관리 (만료일 수정, 멤버 추가/삭제를 한 번에 처리)
+     * 방 통합 관리 (만료일 수정, 멘티 리스트 전체 교체)
      * [PUT] /api/admin/rooms/{roomId}
      * 
      * @param roomId 방 ID
-     * @param request 통합 관리 요청 (만료일, 추가할 멘티 목록, 삭제할 멘티 목록)
+     * @param request 통합 관리 요청 (만료일, 새로운 멘티 목록)
      * @return 방 관리 결과 응답
      */
     @Transactional
     public AdminRoomManageResponse updateRoom(String roomId, AdminRoomManageRequest request) {
-        log.info("방 통합 관리 시작: roomId={}, expiredAt={}, addCount={}, removeCount={}",
-                roomId, request.getExpiredAt(), request.getAddMenteeIds().size(), request.getRemoveMenteeIds().size());
+        log.info("방 통합 관리 시작: roomId={}, expiredAt={}, menteeCount={}",
+                roomId, request.getExpiredAt(), request.getMenteeIds().size());
 
         // 1. 방 존재 확인
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_001));
 
-        // 2. 멤버 관리 처리 (삭제 → 추가 순서)
-        List<User> removedMembers = removeRoomMembers(roomId, request.getRemoveMenteeIds());
-        List<User> addedMembers = addRoomMembersInternal(roomId, request.getAddMenteeIds());
-
-        // 3. 방 정보 업데이트 (받은 값 그대로 적용)
-        int newParticipantCount = roomMemberRepository.findAllByRoomId(roomId).size();
-        room.updateRoomInfo(request.getExpiredAt(), newParticipantCount);
-
-        // 4. 변경사항 저장 및 응답 생성
-        Room savedRoom = roomRepository.save(room);
-        List<User> currentMembers = roomRepository.findRoomMembers(roomId);
-
-        log.info("방 통합 관리 완료: roomId={}, totalMembers={}, addedCount={}, removedCount={}", 
-                roomId, currentMembers.size(), addedMembers.size(), removedMembers.size());
-
-        return AdminRoomManageResponse.of(savedRoom, currentMembers, addedMembers, removedMembers);
-    }
-
-
-    /**
-     * 방에서 여러 멤버 삭제 헬퍼 메서드
-     * @param roomId 방 ID
-     * @param userIdsToRemove 삭제할 사용자 ID 목록
-     * @return 실제로 삭제된 사용자 목록
-     */
-    private List<User> removeRoomMembers(String roomId, List<String> userIdsToRemove) {
-        List<User> removedUsers = new ArrayList<>();
+        // 2. 현재 방의 모든 멤버 조회
+        List<RoomMember> currentMembers = roomMemberRepository.findAllByRoomId(roomId);
         
-        for (String userId : userIdsToRemove) {
-            // 방에 멤버가 존재하는지 확인 후 삭제
-            roomMemberRepository.findByRoomIdAndUserId(roomId, userId)
-                    .ifPresent(roomMember -> {
-                        roomMemberRepository.delete(roomMember);
-                        removedUsers.add(roomMember.getUser());
-                        log.debug("멤버 삭제: roomId={}, userId={}", roomId, userId);
-                    });
-        }
-        
-        return removedUsers;
-    }
-
-    /**
-     * 방에 여러 멤버 추가 헬퍼 메서드
-     * @param roomId 방 ID
-     * @param userIdsToAdd 추가할 사용자 ID 목록
-     * @return 실제로 추가된 사용자 목록
-     */
-    private List<User> addRoomMembersInternal(String roomId, List<String> userIdsToAdd) {
-        // 방 정보 조회
-        Room room = roomRepository.findById(roomId)
+        // 3. 현재 멘토와 멘티 분리
+        User mentor = currentMembers.stream()
+                .map(RoomMember::getUser)
+                .filter(user -> "MENTOR".equals(user.getRole()))
+                .findFirst()
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_001));
 
-        // 추가할 사용자들 조회 및 검증
-        List<User> usersToAdd = userRepository.findByIdIn(userIdsToAdd);
-        if (usersToAdd.size() != userIdsToAdd.size()) {
-            log.warn("일부 사용자를 찾을 수 없음: 요청={}, 조회={}", userIdsToAdd.size(), usersToAdd.size());
-            // 존재하지 않는 사용자 ID가 있어도 예외 발생시키지 않고 계속 진행
-        }
-
-        // 멘티 역할 검증 (멘토는 추가하지 않음)
-        List<User> menteesToAdd = usersToAdd.stream()
-                .filter(user -> "MENTEE".equals(user.getRole()))
+        List<String> currentMenteeIds = currentMembers.stream()
+                .filter(member -> "MENTEE".equals(member.getUser().getRole()))
+                .map(member -> member.getUser().getId())
                 .collect(Collectors.toList());
 
-        if (menteesToAdd.size() != usersToAdd.size()) {
-            log.warn("멘티가 아닌 사용자 제외: 전체={}, 멘티={}", usersToAdd.size(), menteesToAdd.size());
+        // 4. 새로운 멘티 목록 검증
+        List<String> newMenteeIds = request.getMenteeIds();
+        List<User> newMentees = new ArrayList<>();
+        
+        if (!newMenteeIds.isEmpty()) {
+            newMentees = userRepository.findByIdIn(newMenteeIds);
+            if (newMentees.size() != newMenteeIds.size()) {
+                throw new CustomException(ErrorCode.ADMIN_003);
+            }
+            
+            boolean allMentees = newMentees.stream()
+                    .allMatch(user -> "MENTEE".equals(user.getRole()));
+            if (!allMentees) {
+                throw new CustomException(ErrorCode.ADMIN_003);
+            }
         }
 
-        // 이미 방에 참여 중인 멘티 제외
-        List<User> newMembers = menteesToAdd.stream()
-                .filter(user -> !roomMemberRepository.existsByRoomIdAndUserId(roomId, user.getId()))
+        // 5. 차집합 계산으로 변경 사항 파악
+        List<String> menteesToRemove = currentMenteeIds.stream()
+                .filter(id -> !newMenteeIds.contains(id))
                 .collect(Collectors.toList());
 
-        if (newMembers.isEmpty()) {
-            log.info("추가할 새로운 멤버가 없음: roomId={}", roomId);
-            return new ArrayList<>();
+        List<String> menteesToAdd = newMenteeIds.stream()
+                .filter(id -> !currentMenteeIds.contains(id))
+                .collect(Collectors.toList());
+
+        // 6. 삭제할 멘티들 제거
+        List<User> removedMembers = new ArrayList<>();
+        if (!menteesToRemove.isEmpty()) {
+            List<RoomMember> membersToDelete = currentMembers.stream()
+                    .filter(member -> menteesToRemove.contains(member.getUser().getId()))
+                    .collect(Collectors.toList());
+            
+            removedMembers = membersToDelete.stream()
+                    .map(RoomMember::getUser)
+                    .collect(Collectors.toList());
+            
+            roomMemberRepository.deleteAll(membersToDelete);
+            log.info("멘티 삭제 완료: roomId={}, removedCount={}", roomId, removedMembers.size());
         }
 
-        // 새 멤버들 방에 추가
-        List<RoomMember> roomMembersToAdd = newMembers.stream()
-                .map(user -> RoomMember.builder()
-                        .id(new RoomMemberId(roomId, user.getId()))
-                        .room(room)
-                        .user(user)
-                        .build())
-                .collect(Collectors.toList());
-        roomMemberRepository.saveAll(roomMembersToAdd);
+        // 7. 추가할 멘티들 추가
+        List<User> addedMembers = new ArrayList<>();
+        if (!menteesToAdd.isEmpty()) {
+            List<User> usersToAdd = newMentees.stream()
+                    .filter(user -> menteesToAdd.contains(user.getId()))
+                    .collect(Collectors.toList());
 
-        log.debug("방에 멤버 추가 완료: roomId={}, addedCount={}", roomId, newMembers.size());
-        return newMembers;
+            List<RoomMember> newMenteeMembers = usersToAdd.stream()
+                    .map(user -> RoomMember.builder()
+                            .id(new RoomMemberId(roomId, user.getId()))
+                            .room(room)
+                            .user(user)
+                            .build())
+                    .collect(Collectors.toList());
+            
+            roomMemberRepository.saveAll(newMenteeMembers);
+            addedMembers = usersToAdd;
+            log.info("멘티 추가 완료: roomId={}, addedCount={}", roomId, addedMembers.size());
+        }
+
+        // 8. 방 정보 업데이트 (멘토 1명 + 최종 멘티 수)
+        int newParticipantCount = 1 + newMenteeIds.size();
+        room.updateRoomInfo(request.getExpiredAt(), newParticipantCount);
+
+        // 9. 변경사항 저장 및 응답 생성
+        Room savedRoom = roomRepository.save(room);
+        List<User> finalMembers = new ArrayList<>();
+        finalMembers.add(mentor);
+        finalMembers.addAll(newMentees);
+
+        log.info("방 통합 관리 완료: roomId={}, totalMembers={}, addedCount={}, removedCount={}", 
+                roomId, finalMembers.size(), addedMembers.size(), removedMembers.size());
+
+        return AdminRoomManageResponse.of(savedRoom, finalMembers, addedMembers, removedMembers);
     }
+
 
     // 사용자 검색 (관리자 기능) | [GET] /api/admin/users/search
     // type: 검색 타입 (name/email/all), role: 역할 필터 (mentor/mentee/admin/all)
