@@ -39,7 +39,11 @@ const AvatarGroup: React.FC<AvatarGroupProps> = ({ participants = [], className 
             )}
 
             {/* 아바타 */}
-            <Avatar avatarName={participant.name} avatarSrc={participant.avatarSrc} />
+            <Avatar
+              key={participant.id}
+              avatarName={participant.name}
+              avatarSrc={participant.avatarSrc}
+            />
           </div>
         ))}
 

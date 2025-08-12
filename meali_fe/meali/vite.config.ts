@@ -11,26 +11,18 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         ws: true,
-        configure: (proxy) => {
-          proxy.on('proxyReq', (proxyReq, req) => {
-            if (req.headers.cookie) {
-              proxyReq.setHeader('cookie', req.headers.cookie);
-            }
-          });
-        },
       },
       '/ws/chat': {
-        target: 'wss://i13a407.p.ssafy.io',
+        target: 'https://i13a407.p.ssafy.io',
         changeOrigin: true,
         ws: true,
         secure: false,
-        configure: (proxy) => {
-          proxy.on('proxyReq', (proxyReq, req) => {
-            if (req.headers.cookie) {
-              proxyReq.setHeader('cookie', req.headers.cookie);
-            }
-          });
-        },
+      },
+      '/rtc': {
+        target: 'https://i13a407.p.ssafy.io',
+        changeOrigin: true,
+        ws: true,
+        secure: false,
       },
     },
   },
