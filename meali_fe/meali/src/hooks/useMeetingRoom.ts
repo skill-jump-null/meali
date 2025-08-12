@@ -9,19 +9,20 @@ import {
   RoomEvent,
   Track,
 } from 'livekit-client';
-import {
-  createMeetingRoom,
-  connectToMeetingRoom,
-  disconnectFromMeetingRoom,
-  toggleScreenShare as apiToggleScreenShare,
-  toggleCamera as apiToggleCamera,
-  toggleMicrophone as apiToggleMicrophone,
-  getLocalVideoTrack,
-  setupRoomEventListeners,
-  cleanupRoomEventListeners,
-  TrackInfo,
-  MeetingRoomOptions,
-} from '@/api/meet';
+
+import { LIVE_KIT_CONFIG, getToken } from '@/lib/livekit-config';
+
+// 트랙 정보 타입
+export interface TrackInfo {
+  trackPublication: RemoteTrackPublication;
+  participantIdentity: string;
+}
+
+// 회의실 연결 옵션
+export interface MeetingRoomOptions {
+  roomName: string;
+  participantName: string;
+}
 
 export interface UseMeetingRoomReturn {
   // 연결 상태
@@ -77,78 +78,11 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   // 참가자 정보 저장
   const participantNameRef = useRef<string>('');
 
-  // 방 입장
-  const joinRoom = useCallback(async (options: MeetingRoomOptions) => {
-    try {
-      setIsConnecting(true);
-      setError(null);
-      participantNameRef.current = options.participantName;
-
-      const newRoom = createMeetingRoom();
-      setRoom(newRoom);
-
-      // 이벤트 리스너 설정
-      setupRoomEventListeners(newRoom, {
-        onLocalTrackPublished: (publication) => {
-          if (publication.source === Track.Source.ScreenShare && publication.videoTrack) {
-            setLocalScreenShareTrack(publication.videoTrack);
-          }
-        },
-        onLocalTrackUnpublished: (publication) => {
-          if (publication.source === Track.Source.ScreenShare) {
-            setLocalScreenShareTrack(undefined);
-          }
-        },
-        onTrackSubscribed: (
-          track: RemoteTrack,
-          publication: RemoteTrackPublication,
-          participant: RemoteParticipant,
-        ) => {
-          const trackInfo = {
-            trackPublication: publication,
-            participantIdentity: participant.identity,
-          };
-
-          if (publication.source === Track.Source.ScreenShare) {
-            setScreenShareTrack(trackInfo);
-          } else {
-            setRemoteTracks((prev) => [...prev, trackInfo]);
-          }
-        },
-        onTrackUnsubscribed: (track: RemoteTrack, publication: RemoteTrackPublication) => {
-          if (publication.source === Track.Source.ScreenShare) {
-            setScreenShareTrack(undefined);
-          } else {
-            setRemoteTracks((prev) =>
-              prev.filter((track) => track.trackPublication.trackSid !== publication.trackSid),
-            );
-          }
-        },
-      });
-
-      // 연결
-      await connectToMeetingRoom(newRoom, options);
-
-      // 로컬 비디오 트랙 설정
-      const videoTrack = getLocalVideoTrack(newRoom);
-      setLocalTrack(videoTrack);
-
-      setIsConnected(true);
-    } catch (error) {
-      console.error('방 입장 오류:', error);
-      setError((error as Error).message);
-      await leaveRoom();
-    } finally {
-      setIsConnecting(false);
-    }
-  }, []);
-
-  // 방 나가기
+  // 방 나가기 (joinRoom보다 먼저 정의)
   const leaveRoom = useCallback(async () => {
     try {
       if (room) {
-        cleanupRoomEventListeners(room);
-        await disconnectFromMeetingRoom(room);
+        await room.disconnect();
       }
     } catch (error) {
       console.error('방 나가기 오류:', error);
@@ -164,13 +98,96 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
     }
   }, [room]);
 
+  // 방 입장
+  const joinRoom = useCallback(
+    async (options: MeetingRoomOptions) => {
+      try {
+        setIsConnecting(true);
+        setError(null);
+        participantNameRef.current = options.participantName;
+
+        const newRoom = new Room();
+        setRoom(newRoom);
+
+        // 로컬 트랙 발행 이벤트 (화면 공유 트랙 감지)
+        newRoom.on(RoomEvent.LocalTrackPublished, (publication) => {
+          if (publication.source === Track.Source.ScreenShare && publication.videoTrack) {
+            setLocalScreenShareTrack(publication.videoTrack);
+          }
+        });
+
+        // 로컬 트랙 해제 이벤트 (화면 공유 중지 감지)
+        newRoom.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+          if (publication.source === Track.Source.ScreenShare) {
+            setLocalScreenShareTrack(undefined);
+          }
+        });
+
+        // 트랙 구독 이벤트
+        newRoom.on(
+          RoomEvent.TrackSubscribed,
+          (
+            _track: RemoteTrack,
+            publication: RemoteTrackPublication,
+            participant: RemoteParticipant,
+          ) => {
+            const trackInfo = {
+              trackPublication: publication,
+              participantIdentity: participant.identity,
+            };
+
+            if (publication.source === Track.Source.ScreenShare) {
+              setScreenShareTrack(trackInfo);
+            } else {
+              setRemoteTracks((prev) => [...prev, trackInfo]);
+            }
+          },
+        );
+
+        // 트랙 구독 해제 이벤트
+        newRoom.on(
+          RoomEvent.TrackUnsubscribed,
+          (_track: RemoteTrack, publication: RemoteTrackPublication) => {
+            if (publication.source === Track.Source.ScreenShare) {
+              setScreenShareTrack(undefined);
+            } else {
+              setRemoteTracks((prev) =>
+                prev.filter((track) => track.trackPublication.trackSid !== publication.trackSid),
+              );
+            }
+          },
+        );
+
+        // 연결 - meet.ts의 connectToMeetingRoom 함수 사용
+        const { connectToMeetingRoom } = await import('@/api/meet');
+        console.log('LiveKit 서버 연결 시도 (useMeetingRoom):', LIVE_KIT_CONFIG.LIVEKIT_URL);
+        await connectToMeetingRoom(newRoom, options);
+
+        await newRoom.localParticipant.enableCameraAndMicrophone();
+
+        // 로컬 비디오 트랙 설정
+        const videoTrack = Array.from(newRoom.localParticipant.videoTrackPublications.values())[0]
+          ?.videoTrack;
+        setLocalTrack(videoTrack);
+
+        setIsConnected(true);
+      } catch (error) {
+        console.error('방 입장 오류:', error);
+        setError((error as Error).message);
+        await leaveRoom();
+      } finally {
+        setIsConnecting(false);
+      }
+    },
+    [leaveRoom],
+  );
+
   // 카메라 토글
   const toggleCamera = useCallback(async () => {
     if (!room) return;
-
     try {
-      const newState = await apiToggleCamera(room, isCameraEnabled);
-      setIsCameraEnabled(newState);
+      await room.localParticipant.setCameraEnabled(!isCameraEnabled);
+      setIsCameraEnabled(!isCameraEnabled);
     } catch (error) {
       console.error('카메라 토글 오류:', error);
       setError((error as Error).message);
@@ -180,10 +197,9 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   // 마이크 토글
   const toggleMicrophone = useCallback(async () => {
     if (!room) return;
-
     try {
-      const newState = await apiToggleMicrophone(room, isMicEnabled);
-      setIsMicEnabled(newState);
+      await room.localParticipant.setMicrophoneEnabled(!isMicEnabled);
+      setIsMicEnabled(!isMicEnabled);
     } catch (error) {
       console.error('마이크 토글 오류:', error);
       setError((error as Error).message);
@@ -193,10 +209,9 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   // 화면 공유 토글
   const toggleScreenShare = useCallback(async () => {
     if (!room) return;
-
     try {
-      const newState = await apiToggleScreenShare(room, isScreenSharing);
-      setIsScreenSharing(newState);
+      await room.localParticipant.setScreenShareEnabled(!isScreenSharing);
+      setIsScreenSharing(!isScreenSharing);
     } catch (error) {
       console.error('화면 공유 오류:', error);
       setError((error as Error).message);
@@ -215,10 +230,10 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   useEffect(() => {
     return () => {
       if (room) {
-        leaveRoom();
+        room.disconnect();
       }
     };
-  }, []);
+  }, [room]);
 
   return {
     // 연결 상태
