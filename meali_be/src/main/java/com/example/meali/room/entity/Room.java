@@ -56,4 +56,10 @@ public class Room extends BaseEntity {
         members.remove(member);
         this.participantCount = members.size();
     }
+
+    //  방 정보를 일괄 업데이트
+    public void updateRoomInfo(LocalDateTime expiredAt, Integer participantCount) {
+        this.expiredAt = expiredAt;
+        this.participantCount = participantCount;
+    }
 }

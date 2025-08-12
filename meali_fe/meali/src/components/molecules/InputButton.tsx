@@ -23,7 +23,7 @@ export interface InputButtonProps {
   className?: string;
 }
 
-const baseStyles = 'flex items-center gap-2';
+const baseStyles = 'flex items-center justify-center gap-2';
 
 const InputButton: React.FC<InputButtonProps> = ({
   // Input props

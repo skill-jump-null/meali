@@ -27,6 +27,7 @@ export interface TableBoxProps {
   roomData?: RoomData[];
   userData?: UserData[];
   onDeleteMultipleRooms?: (roomIds: string[]) => void; // 다중 방 삭제 핸들러
+  originalRoomData?: any[]; // 원본 API 데이터 추가
 }
 
 const baseStyles = 'w-full border-2 border-primary rounded-lg overflow-hidden';
@@ -36,6 +37,7 @@ const TableBox: React.FC<TableBoxProps> = ({
   roomData = [],
   userData = [],
   onDeleteMultipleRooms,
+  originalRoomData = [], // 원본 API 데이터
 }) => {
   const location = useLocation();
   const isRoomPath = location.pathname.includes('/room');
@@ -87,38 +89,62 @@ const TableBox: React.FC<TableBoxProps> = ({
 
   return (
     <div className={clsx(baseStyles, className)}>
-      <table className="w-full">
-        <TableHeader
-          isAllSelected={isAllSelected}
-          onSelectAll={handleSelectAll}
-          onBulkDelete={handleBulkDelete}
-          hasSelectedItems={hasSelectedItems}
-        />
-        {isRoomPath
-          ? roomData.map((data, index) => (
-              <TableContent
-                key={index}
-                roomId={data.roomId}
-                title={data.title}
-                mentor={data.mentor}
-                mentees={data.mentees}
-                startAt={data.startAt}
-                expiredAt={data.expiredAt}
-                isSelected={selectedItems[index]}
-                onSelect={() => handleItemSelect(index)}
-              />
-            ))
-          : userData.map((data, index) => (
-              <TableContent
-                key={index}
-                name={data.name}
-                email={data.email}
-                school={data.school}
-                phone={data.phone}
-                isSelected={selectedItems[index]}
-                onSelect={() => handleItemSelect(index)}
-              />
-            ))}
+      <table className="w-full table-fixed">
+        <colgroup>
+          {isRoomPath ? (
+            <>
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '30%' }} />
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '15%' }} />
+            </>
+          ) : (
+            <>
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '25%' }} />
+              <col style={{ width: '25%' }} />
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '15%' }} />
+            </>
+          )}
+        </colgroup>
+        <thead>
+          <TableHeader
+            isAllSelected={isAllSelected}
+            onSelectAll={handleSelectAll}
+            onBulkDelete={handleBulkDelete}
+            hasSelectedItems={hasSelectedItems}
+          />
+        </thead>
+        <tbody>
+          {isRoomPath
+            ? roomData.map((data, index) => (
+                <TableContent
+                  key={index}
+                  roomId={data.roomId}
+                  title={data.title}
+                  mentor={data.mentor}
+                  mentees={data.mentees}
+                  startAt={data.startAt}
+                  expiredAt={data.expiredAt}
+                  roomData={originalRoomData[index]} // 원본 API 데이터 전달
+                  isSelected={selectedItems[index]}
+                  onSelect={() => handleItemSelect(index)}
+                />
+              ))
+            : userData.map((data, index) => (
+                <TableContent
+                  key={index}
+                  name={data.name}
+                  email={data.email}
+                  school={data.school}
+                  phone={data.phone}
+                  isSelected={selectedItems[index]}
+                  onSelect={() => handleItemSelect(index)}
+                />
+              ))}
+        </tbody>
       </table>
     </div>
   );

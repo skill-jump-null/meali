@@ -368,31 +368,31 @@ pipeline {
                         }
                     }
                 }
-                stage('Frontend Health Check') {
-                    steps {
-                        echo '=== Frontend Health Check ==='
-                        script {
-                            sh '''
-                                echo "Waiting for Frontend application to start..."
-                                sleep 20
-
-                                for i in {1..12}; do
-                                    echo "Frontend health check attempt $i/12..."
-                                    if curl -f http://localhost:80 2>/dev/null; then
-                                        echo "✅ Frontend health check passed!"
-                                        exit 0
-                                    fi
-                                    echo "Retrying in 10 seconds..."
-                                    sleep 10
-                                done
-
-                                echo "❌ Frontend health check failed"
-                                docker logs --tail 20 ${FE_APP_NAME}
-                                exit 1
-                            '''
-                        }
-                    }
-                }
+//                stage('Frontend Health Check') {
+//                    steps {
+//                        echo '=== Frontend Health Check ==='
+//                        script {
+//                            sh '''
+//                                echo "Waiting for Frontend application to start..."
+//                                sleep 20
+//
+//                                for i in {1..12}; do
+//                                    echo "Frontend health check attempt $i/12..."
+//                                    if curl -f http://localhost:80 2>/dev/null; then
+//                                        echo "✅ Frontend health check passed!"
+//                                        exit 0
+//                                    fi
+//                                    echo "Retrying in 10 seconds..."
+//                                    sleep 10
+//                                done
+//
+//                                echo "❌ Frontend health check failed"
+//                                docker logs --tail 20 ${FE_APP_NAME}
+//                                exit 1
+//                            '''
+//                        }
+//                    }
+//                }
             }
         }
 

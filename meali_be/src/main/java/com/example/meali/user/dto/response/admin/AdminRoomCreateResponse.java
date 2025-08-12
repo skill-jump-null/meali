@@ -1,5 +1,6 @@
 package com.example.meali.user.dto.response.admin;
 
+import com.example.meali.common.dto.MemberInfo;
 import com.example.meali.room.entity.Room;
 import com.example.meali.user.entity.User;
 import lombok.*;
@@ -7,8 +8,10 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// 관리자 방 생성 응답 DTO
-// API 명세서: POST /api/admin/rooms
+/**
+ * 관리자 방 생성 응답 DTO
+ * API 명세서: POST /api/admin/rooms
+ */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
@@ -18,7 +21,10 @@ public class AdminRoomCreateResponse {
     private String message;
     private RoomInfo room;
 
-    // 방 생성 결과 정보 DTO
+    /**
+     * 방 생성 결과 정보 DTO
+     * 멘토-멘티 구조에 특화된 방 정보 표현
+     */
     @Getter
     @NoArgsConstructor(access = AccessLevel.PROTECTED)
     @AllArgsConstructor
@@ -28,8 +34,8 @@ public class AdminRoomCreateResponse {
         private int participantCount;
         private LocalDateTime createdAt;
         private LocalDateTime expiredAt;
-        private UserInfo mentor;
-        private List<UserInfo> mentees;
+        private MemberInfo mentor;
+        private List<MemberInfo> mentees;
 
         /**
          * Room과 멤버 리스트로부터 RoomInfo 생성
@@ -53,36 +59,8 @@ public class AdminRoomCreateResponse {
                     .participantCount(room.getParticipantCount())
                     .createdAt(room.getCreatedAt())
                     .expiredAt(room.getExpiredAt())
-                    .mentor(mentor != null ? UserInfo.from(mentor) : null)
-                    .mentees(mentees.stream().map(UserInfo::from).toList())
-                    .build();
-        }
-    }
-
-    /**
-     * 사용자 정보 DTO (role 포함)
-     */
-    @Getter
-    @NoArgsConstructor(access = AccessLevel.PROTECTED)
-    @AllArgsConstructor
-    @Builder
-    public static class UserInfo {
-        private String id;
-        private String name;
-        private String email;
-        private String role;
-
-        /**
-         * User 엔티티로부터 UserInfo 생성 (role 포함)
-         * @param user 사용자 엔티티
-         * @return UserInfo 객체
-         */
-        public static UserInfo from(User user) {
-            return UserInfo.builder()
-                    .id(user.getId())
-                    .name(user.getName())
-                    .email(user.getEmail())
-                    .role(user.getRole())
+                    .mentor(mentor != null ? MemberInfo.from(mentor) : null)
+                    .mentees(mentees.stream().map(MemberInfo::from).toList())
                     .build();
         }
     }
