@@ -5,7 +5,7 @@ import { useProfile } from '../api/user';
 import { useRooms } from '../api/room';
 import { useAppNavigate } from '../router/hooks';
 import { useDateFormat } from '../hooks/useDateFormat';
-import DashboardLayout from '@/components/templates/DashboardLayout';
+import DashboardLayout from '../components/templates/DashboardLayout';
 
 const DashboardPage: React.FC = () => {
   const logoutMutation = useLogout();
