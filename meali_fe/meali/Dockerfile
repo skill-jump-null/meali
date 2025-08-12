@@ -8,7 +8,7 @@ RUN npm run build  # dist/
 
 # ---- Runtime stage ----
 FROM nginx:1.27-alpine
-RUN <<'NGINX' sh -c 'cat > /etc/nginx/conf.d/default.conf'
+RUN <<'NGINX' sh -c 'cat > /etc/nginx/conf.d/app.conf'
 server {
   listen 8888;
   server_name _;
