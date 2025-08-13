@@ -11,6 +11,7 @@ import com.example.meali.problem.entity.Subject;
 import com.example.meali.room.service.RoomValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -20,12 +21,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
+import software.amazon.awssdk.services.s3.S3Client;
+import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -34,6 +41,13 @@ public class ProblemService {
 
     @Value("${python.module.url:http://localhost:8000}")
     private String pythonModuleUrl;
+
+    @Value("${aws.s3.bucket}")
+    private String s3BucketName;
+    @Value("${aws.s3.region}")
+    private String s3Region;
+    @Autowired
+    private S3Client s3Client;
 
     private final RestTemplate restTemplate;
     private final ProblemRepository problemRepository;
@@ -131,5 +145,35 @@ public class ProblemService {
         String formattedDate = now.format(formatter);
 
         return String.format("%s 문제 (%s)", subject.getKoreanName(), formattedDate);
+    }
+
+    public String uploadProblemImage(String roomId, MultipartFile image) {
+        // 기본 검증
+        if (image == null || image.isEmpty()) {
+            throw new CustomException(ErrorCode.FILE_001);
+        }
+
+        String fileName = UUID.randomUUID().toString() + "_" + image.getOriginalFilename();
+        String key = "problem/rooms/" + roomId + "/" + fileName;
+
+        try {
+            PutObjectRequest putRequest = PutObjectRequest.builder()
+                    .bucket(s3BucketName)
+                    .key(key)
+                    .contentType(image.getContentType())
+                    .acl(ObjectCannedACL.PUBLIC_READ)
+                    .build();
+
+            s3Client.putObject(putRequest, RequestBody.fromInputStream(image.getInputStream(), image.getSize()));
+
+            String publicUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", s3BucketName, s3Region, key);
+
+            log.info("S3 업로드 성공: {}", publicUrl);
+            return publicUrl;
+
+        } catch (Exception e) {
+            log.error("S3 업로드 실패", e);
+            throw new CustomException(ErrorCode.S3_002);
+        }
     }
 }

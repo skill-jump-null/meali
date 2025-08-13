@@ -3,6 +3,7 @@ package com.example.meali.problem.controller;
 import com.example.meali.common.response.ApiResponse;
 import com.example.meali.common.security.CustomUserDetails;
 import com.example.meali.problem.dto.request.ProblemRequest;
+import com.example.meali.problem.dto.response.ProblemImageUploadResponse;
 import com.example.meali.problem.dto.response.ProblemInfo;
 import com.example.meali.problem.dto.response.ProblemResponse;
 import com.example.meali.problem.service.ProblemService;
@@ -10,11 +11,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -71,6 +74,20 @@ public class ProblemController {
 
         ProblemResponse response = problemService.getProblem(roomId, problemId, userDetails.getUserId());
         return ResponseEntity.ok(ApiResponse.success("문제 상세 조회 성공", response));
+    }
+
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<ProblemImageUploadResponse>> uploadProblemImage(
+            @PathVariable String roomId,
+            @RequestParam("image") MultipartFile image) {
+
+        String imageUrl = problemService.uploadProblemImage(roomId, image);
+
+        ProblemImageUploadResponse response = ProblemImageUploadResponse.builder()
+                .imageUrl(imageUrl)
+                .build();
+
+        return ResponseEntity.ok(ApiResponse.success("업로드 성공", response));
     }
 
     /**
