@@ -54,16 +54,16 @@ const AdminMentorPage: React.FC = () => {
     return data.pages.flatMap((page) => page.data.users || []);
   }, [data]);
 
-  // 무한 스크롤 상태 로깅
-  React.useEffect(() => {
-    const totalUsers = allUsers.length;
-    console.log('🔍 무한 스크롤 상태 (멘토):', {
-      hasNextPage,
-      isFetchingNextPage,
-      pagesCount: data?.pages?.length || 0,
-      totalUsers,
-    });
-  }, [hasNextPage, isFetchingNextPage, data?.pages?.length, allUsers.length]);
+  // // 무한 스크롤 상태 로깅
+  // React.useEffect(() => {
+  //   const totalUsers = allUsers.length;
+  //   console.log('🔍 무한 스크롤 상태 (멘토):', {
+  //     hasNextPage,
+  //     isFetchingNextPage,
+  //     pagesCount: data?.pages?.length || 0,
+  //     totalUsers,
+  //   });
+  // }, [hasNextPage, isFetchingNextPage, data?.pages?.length, allUsers.length]);
 
   // 사용자 데이터를 TableBox 형식으로 변환
   const userData = React.useMemo(() => {
@@ -82,7 +82,7 @@ const AdminMentorPage: React.FC = () => {
         <div className="flex justify-between items-end mb-6">
           <div className="flex items-end gap-4">
             <div>
-              <IconText iconName="Cog6ToothIcon" textChildren="멘토 목록" textVariant="heading6" />
+              <IconText iconName="UserPlusIcon" textChildren="멘토 목록" textVariant="heading6" />
             </div>
           </div>
           <div className="flex items-center gap-4">

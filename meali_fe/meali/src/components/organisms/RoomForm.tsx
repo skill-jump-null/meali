@@ -188,13 +188,13 @@ const RoomForm: React.FC<RoomFormProps> = ({
               {mentorList.map((mentor, index) => (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-lg text-base font-medium"
+                  className="inline-flex items-center gap-2 px-3 py-1 bg-secondary bg-opacity-70 text-white rounded-lg text-base font-medium"
                 >
                   <span>{mentor.name}</span>
                   <button
                     type="button"
                     onClick={() => setMentorList(mentorList.filter((_, i) => i !== index))}
-                    className="hover:bg-primary hover:bg-opacity-20 rounded-full p-1 transition-colors"
+                    className="hover:bg-secondary rounded-full p-1 transition-colors"
                   >
                     <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                       <path
@@ -250,13 +250,13 @@ const RoomForm: React.FC<RoomFormProps> = ({
               {menteeList.map((mentee, index) => (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary rounded-lg text-base font-medium"
+                  className="inline-flex items-center gap-2 px-3 py-1 bg-primary bg-opacity-60 text-white rounded-lg text-base font-medium"
                 >
                   <span>{mentee.name}</span>
                   <button
                     type="button"
                     onClick={() => handleDeleteMentee(index)}
-                    className="hover:bg-primary hover:bg-opacity-20 rounded-full p-1 transition-colors"
+                    className="hover:bg-primary rounded-full p-1 transition-colors"
                   >
                     <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                       <path
