@@ -10,6 +10,7 @@ import AudioComponent from '@/components/molecules/AudioComponent';
 import ScreenShareComponent from '@/components/molecules/ScreenShareComponent';
 import AnnotationCanvas from '@/components/molecules/AnnotationCanvas';
 import LeaveRoomModal from '@/components/organisms/LeaveRoomModal';
+import NotificationBox from '@/components/organisms/NotificationBox';
 
 const StudyRoomPage: React.FC = () => {
   const { roomId } = useRoomParams();
@@ -35,11 +36,13 @@ const StudyRoomPage: React.FC = () => {
     isCameraEnabled,
     isMicEnabled,
     isScreenSharing,
+    notification,
     joinRoom,
     leaveRoom,
     toggleCamera,
     toggleMicrophone,
     toggleScreenShare,
+    clearNotification,
     hasScreenShare,
     activeScreenShareTrack,
     activeScreenShareIdentity,
@@ -358,6 +361,17 @@ const StudyRoomPage: React.FC = () => {
         onConfirm={handleConfirmLeave}
         isLeaving={isLeaving}
       />
+
+      {/* 화면 공유 제한 알림 */}
+      {notification && notification.show && (
+        <NotificationBox
+          iconName="ExclamationTriangleIcon"
+          titleText={notification.title}
+          descriptionText={notification.message}
+          notificationVariant={notification.type === 'warning' ? 'error' : notification.type}
+          onClose={clearNotification}
+        />
+      )}
     </StudyRoomLayout>
   );
 };

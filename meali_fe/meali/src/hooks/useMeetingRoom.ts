@@ -45,12 +45,21 @@ export interface UseMeetingRoomReturn {
   isMicEnabled: boolean;
   isScreenSharing: boolean;
 
+  // 알림 상태
+  notification: {
+    show: boolean;
+    title: string;
+    message: string;
+    type: 'info' | 'error' | 'success' | 'warning';
+  } | null;
+
   // 액션 함수들
   joinRoom: (options: MeetingRoomOptions) => Promise<void>;
   leaveRoom: () => Promise<void>;
   toggleCamera: () => Promise<void>;
   toggleMicrophone: () => Promise<void>;
   toggleScreenShare: () => Promise<void>;
+  clearNotification: () => void;
 
   // 유틸리티
   hasScreenShare: boolean;
@@ -80,6 +89,14 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   const [isCameraEnabled, setIsCameraEnabled] = useState(true);
   const [isMicEnabled, setIsMicEnabled] = useState(true);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
+
+  // 알림 상태
+  const [notification, setNotification] = useState<{
+    show: boolean;
+    title: string;
+    message: string;
+    type: 'info' | 'error' | 'success' | 'warning';
+  } | null>(null);
 
   // 참가자 정보 저장
   const participantNameRef = useRef<string>('');
@@ -252,14 +269,35 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   // 화면 공유 토글
   const toggleScreenShare = useCallback(async () => {
     if (!room) return;
+
     try {
+      // 화면 공유를 시작하려고 할 때
+      if (!isScreenSharing) {
+        // 다른 참가자가 이미 화면 공유 중인지 확인
+        if (screenShareTrack) {
+          // 다른 사람이 화면 공유 중인 경우 알림 표시
+          setNotification({
+            show: true,
+            title: '화면 공유 제한',
+            message: '화면 공유는 한 명만 가능합니다. 다른 참가자가 이미 화면을 공유하고 있습니다.',
+            type: 'warning',
+          });
+          return;
+        }
+      }
+
       await room.localParticipant.setScreenShareEnabled(!isScreenSharing);
       setIsScreenSharing(!isScreenSharing);
     } catch (error) {
       console.error('화면 공유 오류:', error);
       setError((error as Error).message);
     }
-  }, [room, isScreenSharing]);
+  }, [room, isScreenSharing, screenShareTrack]);
+
+  // 알림 닫기
+  const clearNotification = useCallback(() => {
+    setNotification(null);
+  }, []);
 
   // 유틸리티 값들
   const hasScreenShare = Boolean(screenShareTrack || localScreenShareTrack);
@@ -299,12 +337,16 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
     isMicEnabled,
     isScreenSharing,
 
+    // 알림 상태
+    notification,
+
     // 액션 함수들
     joinRoom,
     leaveRoom,
     toggleCamera,
     toggleMicrophone,
     toggleScreenShare,
+    clearNotification,
 
     // 유틸리티
     hasScreenShare,
