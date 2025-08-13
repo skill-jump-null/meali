@@ -93,15 +93,9 @@ public enum ErrorCode {
        ============================ */
     PROBLEM_001(HttpStatus.BAD_REQUEST, "PROBLEM_001", "지원하지 않는 이미지 형식입니다."),
     PROBLEM_002(HttpStatus.INTERNAL_SERVER_ERROR, "PROBLEM_002", "문제를 생성할 수 없습니다."),
-    PROBLEM_003(HttpStatus.FORBIDDEN, "PROBLEM_003", "멘토만 문제를 생성할 수 있습니다."),
+    PROBLEM_003(HttpStatus.FORBIDDEN, "PROBLEM_003", "방의 멤버만 문제를 생성할 수 있습니다."),
     PROBLEM_004(HttpStatus.BAD_REQUEST, "PROBLEM_004", "이미지 크기가 너무 큽니다."),
     PROBLEM_005(HttpStatus.NOT_FOUND, "PROBLEM_005", "존재하지 않는 문제입니다."),
-    PROBLEM_006(HttpStatus.FORBIDDEN, "PROBLEM_006", "멘토만 문제를 삭제할 수 있습니다."),
-    PROBLEM_007(HttpStatus.FORBIDDEN, "PROBLEM_007", "아직 공개되지 않은 해설입니다."),
-    PROBLEM_008(HttpStatus.NOT_FOUND, "PROBLEM_008", "해설이 존재하지 않습니다."),
-    PROBLEM_009(HttpStatus.BAD_REQUEST, "PROBLEM_009", "해설 내용은 필수입니다."),
-    PROBLEM_010(HttpStatus.FORBIDDEN, "PROBLEM_010", "멘토만 해설을 수정할 수 있습니다."),
-    PROBLEM_011(HttpStatus.FORBIDDEN, "PROBLEM_011", "멘토만 해설 공개 설정을 변경할 수 있습니다."),
 
     /* ============================
        STUDYROOM (공부방 관련)
