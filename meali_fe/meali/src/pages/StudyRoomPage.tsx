@@ -46,7 +46,7 @@ const StudyRoomPage: React.FC = () => {
   } = useMeetingRoom();
 
   // 실시간 주석 기능
-  const { remoteDrawings, sendDrawingData, clearAllAnnotations, isReceivingData } =
+  const { remoteDrawings, myDrawings, sendDrawingData, clearAllAnnotations, isReceivingData } =
     useRealtimeAnnotation({
       room,
       participantId: user?.name || 'Unknown',
@@ -262,6 +262,7 @@ const StudyRoomPage: React.FC = () => {
                       participantId={user?.name || 'Unknown'}
                       onDrawingData={sendDrawingData}
                       remoteDrawings={remoteDrawings}
+                      myDrawings={myDrawings}
                     />
                   )}
                 </ScreenShareComponent>
