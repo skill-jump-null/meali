@@ -73,7 +73,7 @@ const AutomationField: React.FC<AutomationFieldProps> = ({
     <div className={clsx('mb-6', className)}>
       {/* 헤더 */}
       <div className="mb-6">
-        <IconText iconName="Cog6ToothIcon" textChildren="방 생성 자동화" textVariant="heading6" />
+        <IconText iconName="Cog6ToothIcon" textChildren="유저 생성 자동화" textVariant="heading6" />
       </div>
 
       {/* 파일 업로드 영역 */}

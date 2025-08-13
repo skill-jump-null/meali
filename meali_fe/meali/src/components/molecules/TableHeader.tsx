@@ -38,17 +38,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
 
   // 방 목록 테이블 헤더
   const renderRoomHeader = () => (
-    <tr className="w-full">
-      <th className="py-5" style={{ width: '20%' }}>
-        <IconText
-          iconName="HomeIcon"
-          iconSize="sm"
-          textChildren="방 제목"
-          iconWeight="normal"
-          textVariant="heading6"
-          className="justify-center"
-        />
-      </th>
+    <tr className="w-full border-b-2 border-primary">
       <th style={{ width: '15%' }}>
         <IconText
           iconName="UserPlusIcon"
@@ -59,7 +49,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           className="justify-center"
         />
       </th>
-      <th style={{ width: '30%' }}>
+      <th style={{ width: '35%' }}>
         <IconText
           iconName="UserIcon"
           iconSize="sm"
@@ -73,13 +63,23 @@ const TableHeader: React.FC<TableHeaderProps> = ({
         <IconText
           iconName="CalendarIcon"
           iconSize="sm"
-          textChildren="최근 수정일"
+          textChildren="기간"
           iconWeight="normal"
           textVariant="heading6"
           className="justify-center"
         />
       </th>
-      <th className="py-5" style={{ width: '15%' }}>
+      <th className="py-5" style={{ width: '20%' }}>
+        <IconText
+          iconName="AdjustmentsHorizontalIcon"
+          iconSize="sm"
+          textChildren="방 상태"
+          iconWeight="normal"
+          textVariant="heading6"
+          className="justify-center"
+        />
+      </th>
+      <th className="py-5" style={{ width: '10%' }}>
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"
@@ -99,7 +99,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
 
   // 멘토/멘티 목록 테이블 헤더
   const renderUserHeader = () => (
-    <tr className="w-full">
+    <tr className="w-full border-b-2 border-primary">
       <th className="py-5" style={{ width: '20%' }}>
         <IconText
           iconName="UserIcon"
@@ -110,9 +110,9 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           className="justify-center"
         />
       </th>
-      <th style={{ width: '25%' }}>
+      <th style={{ width: '20%' }}>
         <IconText
-          iconName="EnvelopeIcon"
+          iconName="BuildingLibraryIcon"
           iconSize="sm"
           textChildren="학교"
           iconWeight="normal"
@@ -120,7 +120,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           className="justify-center"
         />
       </th>
-      <th style={{ width: '25%' }}>
+      <th style={{ width: '20%' }}>
         <IconText
           iconName="EnvelopeIcon"
           iconSize="sm"
@@ -130,11 +130,11 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           className="justify-center"
         />
       </th>
-      <th style={{ width: '15%' }}>
+      <th style={{ width: '20%' }}>
         <IconText
-          iconName="CalendarIcon"
+          iconName="PhoneIcon"
           iconSize="sm"
-          textChildren="가입일"
+          textChildren="전화번호"
           iconWeight="normal"
           textVariant="heading6"
           className="justify-center"
