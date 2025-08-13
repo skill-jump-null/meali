@@ -74,24 +74,70 @@ const TableContent: React.FC<TableContentProps> = ({
     }
   };
 
+  // expired 상태 계산
+  const isExpired = expiredAt ? new Date(expiredAt) < new Date() : false;
+
   // 방 목록 테이블 내용
   const renderRoomContent = () => (
     <tr
-      className={`w-full border-t border-stroke ${onSelect ? (isSelected ? 'bg-tertiary' : '') : isChecked ? 'bg-tertiary' : ''}`}
+      className={`w-full border-t border-stroke ${
+        isExpired 
+          ? onSelect 
+            ? (isSelected ? 'bg-primary bg-opacity-30' : 'bg-dark bg-opacity-10') 
+            : isChecked 
+              ? 'bg-primary bg-opacity-30' 
+              : 'bg-dark bg-opacity-10'
+          : onSelect 
+            ? (isSelected ? 'bg-tertiary' : '') 
+            : isChecked 
+              ? 'bg-tertiary' 
+              : ''
+      }`}
     >
-      <td className="py-5 text-center" style={{ width: '20%' }}>
-        <Text textVariant="title">{title}</Text>
-      </td>
       <td className="text-center" style={{ width: '15%' }}>
-        <Text textVariant="title">{mentor}</Text>
+        <div className="flex justify-center">
+          <div className="inline-flex items-center px-3 py-1 bg-secondary bg-opacity-70 text-white rounded-lg text-sm font-medium">
+            <span>{mentor}</span>
+          </div>
+        </div>
       </td>
-      <td className="text-center" style={{ width: '30%' }}>
-        <Text textVariant="title">{mentees?.join(', ')}</Text>
+      <td className="text-center" style={{ width: '35%' }}>
+        <div className="flex justify-center flex-wrap gap-1">
+          {mentees?.map((mentee, index) => (
+            <div
+              key={index}
+              className="inline-flex items-center px-3 py-1 bg-primary bg-opacity-60 text-white rounded-lg text-sm font-medium"
+            >
+              <span>{mentee}</span>
+            </div>
+          ))}
+        </div>
       </td>
       <td className="text-center" style={{ width: '20%' }}>
         <Text textVariant="title">{`${startAt} ~ ${expiredAt}`}</Text>
       </td>
-      <td className="text-center" style={{ width: '15%' }}>
+      <td className="py-5 text-center" style={{ width: '20%' }}>
+        <div className="flex items-center justify-center gap-2">
+          {isExpired ? (
+            <>
+              <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" fill="none" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 9l-6 6M9 9l6 6" />
+              </svg>
+              <span className="text-red-600 font-semibold">만료</span>
+            </>
+          ) : (
+            <>
+              <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4" />
+                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" fill="none" />
+              </svg>
+              <span className="text-green-600 font-semibold">활성</span>
+            </>
+          )}
+        </div>
+      </td>
+      <td className="text-center" style={{ width: '10%' }}>
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"
@@ -115,18 +161,22 @@ const TableContent: React.FC<TableContentProps> = ({
       className={`w-full border-t border-stroke ${onSelect ? (isSelected ? 'bg-tertiary' : '') : isChecked ? 'bg-tertiary' : ''}`}
     >
       <td className="py-5 text-center" style={{ width: '20%' }}>
-        <Text textVariant="title">{name}</Text>
+        <div className="flex justify-center">
+          <div className="inline-flex items-center px-3 py-1 bg-secondary bg-opacity-70 text-white rounded-lg text-sm font-medium">
+            <span>{name}</span>
+          </div>
+        </div>
       </td>
-      <td className="text-center" style={{ width: '25%' }}>
+      <td className="text-center" style={{ width: '20%' }}>
         <Text textVariant="title">{school}</Text>
       </td>
-      <td className="text-center" style={{ width: '25%' }}>
+      <td className="text-center" style={{ width: '20%' }}>
         <Text textVariant="title">{email}</Text>
       </td>
-      <td className="text-center" style={{ width: '15%' }}>
+      <td className="text-center" style={{ width: '20%' }}>
         <Text textVariant="title">{phone}</Text>
       </td>
-      <td className="text-center" style={{ width: '15%' }}>
+      <td className="text-center" style={{ width: '20%' }}>
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"

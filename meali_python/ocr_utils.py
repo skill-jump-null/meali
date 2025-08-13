@@ -27,18 +27,11 @@ def extract_text_from_image(image_path: str) -> str:
             try:
                 # OCR 처리
                 print(f"OCR 처리 중: {temp_path}")
-                result = ocr.ocr(temp_path, cls=True)
-
-                # 결과 텍스트 추출
-                extracted_texts = []
-                if result and result[0]:
-                    for line in result[0]:
-                        if line and len(line) > 1:
-                            extracted_texts.append(line[1][0])
-
-                final_text = " ".join(extracted_texts) if extracted_texts else ""
+                result = ocr.predict(temp_path)
+                final_text = " ".join(result[0]['rec_texts']) if result else ""
                 print(f"추출된 텍스트: {final_text}")
                 return final_text
+
 
             finally:
                 # 임시 파일 삭제
@@ -50,16 +43,9 @@ def extract_text_from_image(image_path: str) -> str:
                 raise FileNotFoundError(f"{image_path} 파일이 없습니다.")
 
             print(f"로컬 이미지 OCR 처리 중: {image_path}")
-            result = ocr.ocr(image_path, cls=True)
-
-            # 결과 텍스트 추출
-            extracted_texts = []
-            if result and result[0]:
-                for line in result[0]:
-                    if line and len(line) > 1:
-                        extracted_texts.append(line[1][0])
-
-            final_text = " ".join(extracted_texts) if extracted_texts else ""
+            result = ocr.predict(image_path)
+            
+            final_text = " ".join(result[0]['rec_texts']) if result else ""
             print(f"추출된 텍스트: {final_text}")
             return final_text
 

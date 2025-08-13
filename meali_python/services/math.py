@@ -52,9 +52,6 @@ def classify_curriculum(problem_text: str, curriculum_text: str) -> str:
         )
 
         result = response.choices[0].message.content.strip()
-        # 대괄호 제거하고 코드만 추출
-        if '[' in result and ']' in result:
-            result = result.split('[')[1].split(']')[0]
 
         print(f"분류된 교육과정 코드: {result}")
         return result
@@ -74,6 +71,7 @@ def get_random_problem_from_s3(code: str) -> str:
             Bucket=Config.AWS_S3_BUCKET,
             Prefix=s3_prefix
         )
+        print(response)
 
         if 'Contents' not in response:
             return f"⚠️ 코드 {code}의 문제 파일이 S3에 없습니다."
