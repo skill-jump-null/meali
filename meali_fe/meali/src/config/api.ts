@@ -32,6 +32,7 @@ export const API_CONFIG = {
       ROOMS: '/api/admin/rooms',
       CREATE_ROOM: '/api/admin/rooms',
       DELETE_ROOM: (roomId: string) => `/api/admin/rooms/${roomId}`,
+      DELETE_USERS: '/api/admin/users',
     },
   },
   HEADERS: {

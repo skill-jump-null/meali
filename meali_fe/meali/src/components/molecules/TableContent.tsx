@@ -160,20 +160,20 @@ const TableContent: React.FC<TableContentProps> = ({
     <tr
       className={`w-full border-t border-stroke ${onSelect ? (isSelected ? 'bg-tertiary' : '') : isChecked ? 'bg-tertiary' : ''}`}
     >
-      <td className="py-5 text-center" style={{ width: '20%' }}>
+      <td className="py-5 text-center" style={{ width: '15%' }}>
         <div className="flex justify-center">
           <div className="inline-flex items-center px-3 py-1 bg-secondary bg-opacity-70 text-white rounded-lg text-sm font-medium">
             <span>{name}</span>
           </div>
         </div>
       </td>
-      <td className="text-center" style={{ width: '20%' }}>
+      <td className="text-center" style={{ width: '15%' }}>
         <Text textVariant="title">{school}</Text>
       </td>
-      <td className="text-center" style={{ width: '20%' }}>
+      <td className="text-center" style={{ width: '25%' }}>
         <Text textVariant="title">{email}</Text>
       </td>
-      <td className="text-center" style={{ width: '20%' }}>
+      <td className="text-center" style={{ width: '25%' }}>
         <Text textVariant="title">{phone}</Text>
       </td>
       <td className="text-center" style={{ width: '20%' }}>
