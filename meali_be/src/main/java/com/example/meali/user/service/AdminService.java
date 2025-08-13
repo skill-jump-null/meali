@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -111,6 +112,21 @@ public class AdminService {
                 .allMatch(user -> "MENTEE".equals(user.getRole()));
         if (!allMentees) {
             throw new CustomException(ErrorCode.ADMIN_003);
+        }
+
+        if (request.getExpiredAt() != null) {
+            LocalDateTime createdAt = request.getCreatedAt() != null ? request.getCreatedAt() :
+                    LocalDateTime.now();
+
+            // 만료일이 생성일보다 빠른지 검증
+            if (request.getExpiredAt().isBefore(createdAt)) {
+                throw new CustomException(ErrorCode.ROOM_003);
+            }
+
+            // 만료일이 현재 시간보다 빠른지 검증 (과거 날짜 방지)
+            if (request.getExpiredAt().isBefore(LocalDateTime.now())) {
+                throw new CustomException(ErrorCode.ROOM_004);
+            }
         }
 
         // 방 생성
@@ -289,16 +305,27 @@ public class AdminService {
                     .filter(user -> menteesToAdd.contains(user.getId()))
                     .collect(Collectors.toList());
 
-            List<RoomMember> newMenteeMembers = usersToAdd.stream()
-                    .map(user -> RoomMember.builder()
+            for (User user : usersToAdd) {
+                // 기존에 존재하는 멤버인지 확인 (deleted=true인 경우 포함)
+                // 삭제된 멤버도 조회하려면 별도 쿼리 필요
+                Optional<RoomMember> existingMember = roomMemberRepository.findByRoomIdAndUserIdIncludingDeleted(roomId, user.getId());
+
+                if (existingMember.isPresent()) {
+                    // 이미 존재하면 deleted=false로 복구
+                    RoomMember member = existingMember.get();
+                    member.restore(); // BaseEntity의 restore 메서드 사용
+                    roomMemberRepository.save(member);
+                } else {
+                    // 새로 생성
+                    RoomMember newMember = RoomMember.builder()
                             .id(new RoomMemberId(roomId, user.getId()))
                             .room(room)
                             .user(user)
-                            .build())
-                    .collect(Collectors.toList());
-            
-            roomMemberRepository.saveAll(newMenteeMembers);
-            addedMembers = usersToAdd;
+                            .build();
+                    roomMemberRepository.save(newMember);
+                }
+                addedMembers.add(user);
+            }
             log.info("멘티 추가 완료: roomId={}, addedCount={}", roomId, addedMembers.size());
         }
 
