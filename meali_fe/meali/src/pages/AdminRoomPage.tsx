@@ -60,7 +60,7 @@ const AdminRoomPage: React.FC = () => {
     return data.pages.flatMap((page) => page.data.rooms || []);
   }, [data]);
 
-  console.log('무한 쿼리 데이터:', data);
+  // console.log('무한 쿼리 데이터:', data);
 
   // 방 데이터를 TableBox에서 사용하는 형식으로 변환
   const roomData = React.useMemo(() => {

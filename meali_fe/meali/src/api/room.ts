@@ -141,8 +141,14 @@ export const useCreateRoom = () => {
   const createRoomMutation = useMutation<CreateRoomResponse, Error, CreateRoomRequest>({
     mutationFn: createRoomApi,
     onSuccess: () => {
-      // 방 목록 캐시 무효화하여 새로운 방이 목록에 반영되도록 함
+      // 일반 방 목록 캐시 무효화
       queryClient.invalidateQueries({ queryKey: ['rooms'] });
+      
+      // 관리자 방 목록 캐시들도 무효화 (관리자 페이지에서 방 생성 시 즉시 반영)
+      queryClient.invalidateQueries({ queryKey: ['adminRooms'] });
+      queryClient.invalidateQueries({ queryKey: ['infiniteAdminRooms'] });
+      
+      console.log('✅ 방 생성 성공 - 모든 방 목록 캐시 무효화 완료');
     },
   });
 

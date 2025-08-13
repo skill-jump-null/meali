@@ -1,6 +1,46 @@
 import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { API_CONFIG, createApiUrl } from '../config/api';
 
+// 사용자 다중 삭제 관련 타입
+export interface DeleteUsersResponse {
+  success: boolean;
+  message: string;
+  data: null;
+  errorCode?: string;
+}
+
+// 사용자 다중 삭제 API
+export const deleteUsersApi = async (userIds: string[]): Promise<DeleteUsersResponse> => {
+  const res = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.DELETE_USERS), {
+    method: 'DELETE',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+    body: JSON.stringify({ userIds }),
+  });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : { success: true, message: 'OK', data: null };
+  if (!res.ok || data?.success === false) {
+    throw new Error(data?.message || `HTTP ${res.status}`);
+  }
+  return data;
+};
+
+// 사용자 다중 삭제 Hook
+export const useDeleteUsers = () => {
+  const queryClient = useQueryClient();
+  return useMutation<DeleteUsersResponse, Error, string[]>({
+    mutationFn: deleteUsersApi,
+    onSuccess: (data, userIds) => {
+      // 사용자 목록 캐시 무효화
+      queryClient.invalidateQueries({ queryKey: ['adminUsers'], refetchType: 'active' });
+      queryClient.invalidateQueries({ queryKey: ['infiniteAdminUsers'], refetchType: 'active' });
+    },
+    onError: (err) => {
+      console.error('❌ 사용자 삭제 실패:', err);
+    },
+  });
+};
+
 // Fetch 유틸리티 함수
 const apiRequest = async <T>(
   endpoint: string,
@@ -245,18 +285,18 @@ export const getAdminRooms = async (params: AdminRoomsParams): Promise<AdminRoom
 
     const response = await apiRequest<AdminRoomsResponse>(endpoint);
 
-    console.log('관리자 방 목록 조회 응답:', response);
-    console.log('📊 방 목록 pagination 구조:', response.data?.pagination);
-    console.log('🔍 상세 pagination 정보:', {
-      page: response.data?.pagination?.page,
-      totalPages: response.data?.pagination?.totalPages,
-      total: response.data?.pagination?.total,
-      size: response.data?.pagination?.size,
-      roomsLength: response.data?.rooms?.length,
-    });
+    // console.log('관리자 방 목록 조회 응답:', response);
+    // console.log('📊 방 목록 pagination 구조:', response.data?.pagination);
+    // console.log('🔍 상세 pagination 정보:', {
+    //   page: response.data?.pagination?.page,
+    //   totalPages: response.data?.pagination?.totalPages,
+    //   total: response.data?.pagination?.total,
+    //   size: response.data?.pagination?.size,
+    //   roomsLength: response.data?.rooms?.length,
+    // });
 
     // 강제 알림으로 pagination 정보 확인
-    console.warn('🚨 PAGINATION DEBUG:', JSON.stringify(response.data?.pagination, null, 2));
+    // console.warn('🚨 PAGINATION DEBUG:', JSON.stringify(response.data?.pagination, null, 2));
 
     return response;
   } catch (error) {
@@ -282,19 +322,19 @@ export const useInfiniteAdminRooms = (params: Omit<AdminRoomsParams, 'page'>) =>
     queryFn: ({ pageParam = 1 }) => getAdminRooms({ ...params, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
-      console.warn('🚨 getNextPageParam 실행됨 (방 목록)!');
+      // console.warn('🚨 getNextPageParam 실행됨 (방 목록)!');
       const pagination = lastPage.data.pagination;
       const currentPage = pagination.page || 0; // 0부터 시작
       const totalPages = pagination.totalPages || 0;
       const hasNext = currentPage + 1 < totalPages; // 다음 페이지가 있는지 계산
 
-      console.log('🔄 getNextPageParam 호출 (방 목록):', {
-        currentPage,
-        totalPages,
-        totalElements: pagination.total,
-        hasNext,
-        nextPageWillBe: hasNext ? allPages.length + 1 : undefined,
-      });
+      // console.log('🔄 getNextPageParam 호출 (방 목록):', {
+      //   currentPage,
+      //   totalPages,
+      //   totalElements: pagination.total,
+      //   hasNext,
+      //   nextPageWillBe: hasNext ? allPages.length + 1 : undefined,
+      // });
 
       return hasNext ? allPages.length + 1 : undefined;
     },
@@ -365,19 +405,19 @@ export const getAdminUsers = async (params: AdminUsersParams): Promise<AdminUser
 
     const response = await apiRequest<AdminUsersResponse>(endpoint);
 
-    console.log('관리자 사용자 검색 응답:', response);
-    console.log('👥 사용자 목록 pagination 구조:', response.data?.pagination);
-    console.log('🔍 상세 사용자 pagination 정보:', {
-      page: response.data?.pagination?.page,
-      totalPages: response.data?.pagination?.totalPages,
-      total: response.data?.pagination?.total,
-      size: response.data?.pagination?.size,
-      usersLength: response.data?.users?.length,
-      role: queryParams.role,
-    });
+    // console.log('관리자 사용자 검색 응답:', response);
+    // console.log('👥 사용자 목록 pagination 구조:', response.data?.pagination);
+    // console.log('🔍 상세 사용자 pagination 정보:', {
+    //   page: response.data?.pagination?.page,
+    //   totalPages: response.data?.pagination?.totalPages,
+    //   total: response.data?.pagination?.total,
+    //   size: response.data?.pagination?.size,
+    //   usersLength: response.data?.users?.length,
+    //   role: queryParams.role,
+    // });
 
     // 강제 알림으로 pagination 정보 확인
-    console.warn('🚨 USER PAGINATION DEBUG:', JSON.stringify(response.data?.pagination, null, 2));
+    // console.warn('🚨 USER PAGINATION DEBUG:', JSON.stringify(response.data?.pagination, null, 2));
 
     return response;
   } catch (error) {
@@ -408,15 +448,15 @@ export const useInfiniteAdminUsers = (params: Omit<AdminUsersParams, 'page'>) =>
       const totalPages = pagination.totalPages || 0;
       const hasNext = currentPage + 1 < totalPages; // 다음 페이지가 있는지 계산
 
-      console.log('🔄 getNextPageParam 호출 (사용자 목록):', {
-        role: params.role,
-        currentPage,
-        totalPages,
-        totalElements: pagination.total,
-        usersInThisPage: lastPage.data.users?.length || 0,
-        hasNext,
-        nextPageWillBe: hasNext ? allPages.length + 1 : undefined,
-      });
+      // console.log('🔄 getNextPageParam 호출 (사용자 목록):', {
+      //   role: params.role,
+      //   currentPage,
+      //   totalPages,
+      //   totalElements: pagination.total,
+      //   usersInThisPage: lastPage.data.users?.length || 0,
+      //   hasNext,
+      //   nextPageWillBe: hasNext ? allPages.length + 1 : undefined,
+      // });
 
       return hasNext ? allPages.length + 1 : undefined;
     },
@@ -531,43 +571,157 @@ export interface DeleteRoomResponse {
   errorCode: string;
 }
 
-// 방 삭제 API 함수
+
+// 바디가 빈 경우도 해결하는 함수
 export const deleteRoomApi = async (roomId: string): Promise<DeleteRoomResponse> => {
-  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.DELETE_ROOM(roomId)), {
+  const res = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.ADMIN.DELETE_ROOM(roomId)), {
     method: 'DELETE',
     headers: API_CONFIG.HEADERS,
     credentials: 'include',
   });
 
-  const data = await response.json();
+  // ✅ 빈 바디 안전 처리
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : { success: true, message: 'OK', data: null };
 
-  if (!response.ok) {
-    const error: NoticeApiError = data;
-    throw new Error(error.message || '방 삭제에 실패했습니다.');
+  if (!res.ok || data?.success === false) {
+    throw new Error(data?.message || `HTTP ${res.status}`);
   }
-
   return data;
 };
+
 
 export const useDeleteRoom = () => {
   const queryClient = useQueryClient();
 
   return useMutation<DeleteRoomResponse, Error, string>({
-    mutationFn: (roomId) => deleteRoomApi(roomId),
+    mutationFn: deleteRoomApi,
     onSuccess: (data, roomId) => {
-      console.log('방 삭제 성공:', data);
+      console.log('✅ 방 삭제 성공:', data);
 
-      // 관리자 방 목록 쿼리를 무효화하여 UI 새로고침
-      queryClient.invalidateQueries({
-        queryKey: ['adminRooms'],
-        exact: false, // 모든 adminRooms 쿼리 무효화 (다양한 params 포함)
+      // 즉시 UI에서 제거 (optimistic update)
+      queryClient.setQueryData<any>(['adminRooms'], (old: any) =>
+        old ? { 
+          ...old, 
+          data: { 
+            ...old.data, 
+            rooms: old.data.rooms?.filter((r: any) => r.id !== roomId) ?? [] 
+          } 
+        } : old
+      );
+
+      // 무한 쿼리에서도 제거
+      queryClient.setQueryData<any>(['infiniteAdminRooms'], (old: any) =>
+        old ? {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            data: {
+              ...page.data,
+              rooms: page.data.rooms?.filter((r: any) => r.id !== roomId) ?? []
+            }
+          }))
+        } : old
+      );
+
+      // 서버와 동기화 (모든 adminRooms 관련 쿼리 무효화)
+      queryClient.invalidateQueries({ 
+        queryKey: ['adminRooms'], 
+        refetchType: 'active' 
+      });
+      queryClient.invalidateQueries({ 
+        queryKey: ['infiniteAdminRooms'], 
+        refetchType: 'active' 
+      });
+    },
+    onError: (err) => {
+      console.error('❌ 방 삭제 실패:', err);
+    },
+  });
+};
+
+// 방 수정 관련 타입 정의
+export interface UpdateRoomRequest {
+  expiredAt: string;
+  menteeIds: string[];
+}
+
+export interface UpdateRoomResponse {
+  success: boolean;
+  message: string;
+  data: {
+    roomId: string;
+    expiredAt: string;
+    menteeIds: string[];
+  } | null;
+  errorCode?: string;
+}
+
+// 방 수정 API 함수
+export const updateRoomApi = async (
+  roomId: string,
+  data: UpdateRoomRequest,
+): Promise<UpdateRoomResponse> => {
+  try {
+    console.log('🔄 방 수정 API 호출:', { roomId, data });
+
+    const response = await fetch(createApiUrl(`/api/admin/rooms/${roomId}`), {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('❌ 방 수정 API 에러:', errorData);
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ 방 수정 API 응답:', result);
+    return result;
+  } catch (error) {
+    console.error('❌ 방 수정 오류:', error);
+    throw error;
+  }
+};
+
+// 방 수정 Hook
+export const useUpdateRoom = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<UpdateRoomResponse, Error, { roomId: string; data: UpdateRoomRequest }>({
+    mutationFn: ({ roomId, data }) => updateRoomApi(roomId, data),
+    onSuccess: (response, { roomId }) => {
+      console.log('✅ 방 수정 성공:', response);
+
+      // 방 목록 캐시들을 무효화하여 최신 데이터로 새로고침
+      queryClient.invalidateQueries({ 
+        queryKey: ['adminRooms'], 
+        refetchType: 'active' 
+      });
+      queryClient.invalidateQueries({ 
+        queryKey: ['infiniteAdminRooms'], 
+        refetchType: 'active' 
+      });
+      queryClient.invalidateQueries({ 
+        queryKey: ['rooms'], 
+        refetchType: 'active' 
       });
 
-      // 또는 더 구체적으로 캐시에서 직접 제거할 수도 있습니다
-      // queryClient.removeQueries({ queryKey: ['adminRooms'] });
+      // 방 상세 정보 캐시도 무효화
+      queryClient.invalidateQueries({ 
+        queryKey: ['roomDetail', roomId], 
+        refetchType: 'active' 
+      });
+
+      console.log('✅ 방 수정 완료 - 모든 방 관련 캐시 무효화');
     },
     onError: (error) => {
-      console.error('방 삭제 실패:', error);
+      console.error('❌ 방 수정 실패:', error);
     },
   });
 };
