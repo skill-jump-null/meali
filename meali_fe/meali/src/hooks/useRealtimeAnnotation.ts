@@ -18,10 +18,13 @@ interface UseRealtimeAnnotationProps {
 export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnotationProps) {
   const [remoteDrawings, setRemoteDrawings] = useState<DrawingData[]>([]);
   const [localDrawings, setLocalDrawings] = useState<DrawingData[]>([]);
+  const [hiddenDrawings, setHiddenDrawings] = useState<Set<string>>(new Set());
   const [isReceivingData, setIsReceivingData] = useState(false);
 
-  // 모든 드로잉 데이터 통합 (로컬 + 리모트)
-  const allDrawings = [...localDrawings, ...remoteDrawings];
+  // 모든 드로잉 데이터 통합 (로컬 + 리모트, 숨겨진 것 제외)
+  const visibleRemoteDrawings = remoteDrawings.filter((drawing) => !hiddenDrawings.has(drawing.id));
+  const visibleLocalDrawings = localDrawings.filter((drawing) => !hiddenDrawings.has(drawing.id));
+  const allDrawings = [...visibleLocalDrawings, ...visibleRemoteDrawings];
 
   // 주석 데이터 전송
   const sendDrawingData = useCallback(
@@ -32,6 +35,12 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
         // 로컬에 즉시 반영 (자신의 그림을 바로 볼 수 있도록)
         if (drawingData.color === 'clear') {
           setLocalDrawings([]);
+          setRemoteDrawings([]);
+          setHiddenDrawings(new Set());
+        } else if (drawingData.color === 'undo') {
+          // undo 처리: id에서 실제 드로잉 ID 추출
+          const actualDrawingId = drawingData.id.replace(/^undo-/, '').replace(/-\d+$/, '');
+          setHiddenDrawings((prev) => new Set([...prev, actualDrawingId]));
         } else {
           setLocalDrawings((prev) => {
             const existingIndex = prev.findIndex((d) => d.id === drawingData.id);
@@ -83,6 +92,15 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
           // 클리어 명령 처리
           if (drawingData.color === 'clear') {
             setRemoteDrawings([]);
+            setLocalDrawings([]);
+            setHiddenDrawings(new Set());
+            return;
+          }
+
+          // undo 명령 처리
+          if (drawingData.color === 'undo') {
+            const actualDrawingId = drawingData.id.replace(/^undo-/, '').replace(/-\d+$/, '');
+            setHiddenDrawings((prev) => new Set([...prev, actualDrawingId]));
             return;
           }
 
@@ -130,6 +148,7 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
     // 로컬 주석 클리어
     setLocalDrawings([]);
     setRemoteDrawings([]);
+    setHiddenDrawings(new Set());
 
     // 다른 참가자들에게 클리어 신호 전송
     const clearData: DrawingData = {
@@ -144,7 +163,7 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
   }, [participantId, sendDrawingData]);
 
   return {
-    remoteDrawings: allDrawings, // 통합된 드로잉 데이터 반환
+    remoteDrawings: allDrawings, // 통합되고 필터링된 드로잉 데이터 반환
     sendDrawingData,
     clearAllAnnotations,
     isReceivingData,
