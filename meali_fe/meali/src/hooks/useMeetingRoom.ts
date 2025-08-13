@@ -37,6 +37,9 @@ export interface UseMeetingRoomReturn {
   remoteTracks: TrackInfo[];
   screenShareTrack: TrackInfo | undefined;
 
+  // 참가자 정보
+  remoteParticipants: Set<string>;
+
   // 미디어 상태
   isCameraEnabled: boolean;
   isMicEnabled: boolean;
@@ -70,6 +73,9 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   const [remoteTracks, setRemoteTracks] = useState<TrackInfo[]>([]);
   const [screenShareTrack, setScreenShareTrack] = useState<TrackInfo | undefined>(undefined);
 
+  // 참가자 상태
+  const [remoteParticipants, setRemoteParticipants] = useState<Set<string>>(new Set());
+
   // 미디어 상태
   const [isCameraEnabled, setIsCameraEnabled] = useState(true);
   const [isMicEnabled, setIsMicEnabled] = useState(true);
@@ -92,6 +98,7 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
       setLocalScreenShareTrack(undefined);
       setRemoteTracks([]);
       setScreenShareTrack(undefined);
+      setRemoteParticipants(new Set());
       setIsScreenSharing(false);
       setIsConnected(false);
       setError(null);
@@ -123,6 +130,19 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
           }
         });
 
+        // 참가자 연결/해제 이벤트
+        newRoom.on(RoomEvent.ParticipantConnected, (participant: RemoteParticipant) => {
+          setRemoteParticipants((prev) => new Set([...prev, participant.identity]));
+        });
+
+        newRoom.on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
+          setRemoteParticipants((prev) => {
+            const newSet = new Set(prev);
+            newSet.delete(participant.identity);
+            return newSet;
+          });
+        });
+
         // 트랙 구독 이벤트
         newRoom.on(
           RoomEvent.TrackSubscribed,
@@ -139,7 +159,24 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
             if (publication.source === Track.Source.ScreenShare) {
               setScreenShareTrack(trackInfo);
             } else {
-              setRemoteTracks((prev) => [...prev, trackInfo]);
+              setRemoteTracks((prev) => {
+                // 같은 참가자의 같은 종류 트랙이 이미 있는지 확인
+                const existingIndex = prev.findIndex(
+                  (track) =>
+                    track.participantIdentity === participant.identity &&
+                    track.trackPublication.kind === publication.kind,
+                );
+
+                if (existingIndex >= 0) {
+                  // 기존 트랙을 새 트랙으로 교체
+                  const newTracks = [...prev];
+                  newTracks[existingIndex] = trackInfo;
+                  return newTracks;
+                } else {
+                  // 새 트랙 추가
+                  return [...prev, trackInfo];
+                }
+              });
             }
           },
         );
@@ -169,6 +206,12 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
         const videoTrack = Array.from(newRoom.localParticipant.videoTrackPublications.values())[0]
           ?.videoTrack;
         setLocalTrack(videoTrack);
+
+        // 이미 연결된 원격 참가자들을 remoteParticipants에 추가
+        const existingParticipants = Array.from(newRoom.remoteParticipants.keys());
+        if (existingParticipants.length > 0) {
+          setRemoteParticipants(new Set(existingParticipants));
+        }
 
         setIsConnected(true);
       } catch (error) {
@@ -247,6 +290,9 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
     localScreenShareTrack,
     remoteTracks,
     screenShareTrack,
+
+    // 참가자 정보
+    remoteParticipants,
 
     // 미디어 상태
     isCameraEnabled,
