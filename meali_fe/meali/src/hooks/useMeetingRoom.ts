@@ -314,8 +314,21 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   const toggleCamera = useCallback(async () => {
     if (!room) return;
     try {
-      await room.localParticipant.setCameraEnabled(!isCameraEnabled);
-      // 상태는 LocalTrackPublished/Unpublished 이벤트에서 자동으로 업데이트됨
+      const newCameraState = !isCameraEnabled;
+      await room.localParticipant.setCameraEnabled(newCameraState);
+
+      // 즉시 상태 업데이트 (이벤트 대기하지 않음)
+      setIsCameraEnabled(newCameraState);
+
+      if (newCameraState) {
+        // 카메라를 켰을 때 트랙 업데이트
+        const videoTrack = Array.from(room.localParticipant.videoTrackPublications.values())[0]
+          ?.videoTrack;
+        setLocalTrack(videoTrack);
+      } else {
+        // 카메라를 껐을 때 트랙 제거
+        setLocalTrack(undefined);
+      }
     } catch (error) {
       console.error('카메라 토글 오류:', error);
       setNotification({
@@ -331,8 +344,11 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   const toggleMicrophone = useCallback(async () => {
     if (!room) return;
     try {
-      await room.localParticipant.setMicrophoneEnabled(!isMicEnabled);
-      // 상태는 LocalTrackPublished/Unpublished 이벤트에서 자동으로 업데이트됨
+      const newMicState = !isMicEnabled;
+      await room.localParticipant.setMicrophoneEnabled(newMicState);
+
+      // 즉시 상태 업데이트 (이벤트 대기하지 않음)
+      setIsMicEnabled(newMicState);
     } catch (error) {
       console.error('마이크 토글 오류:', error);
       setNotification({
