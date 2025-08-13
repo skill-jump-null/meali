@@ -68,6 +68,8 @@ public enum ErrorCode {
        ============================ */
     ROOM_001(HttpStatus.NOT_FOUND, "ROOM_001", "해당 방을 찾을 수 없습니다."),
     ROOM_002(HttpStatus.FORBIDDEN, "ROOM_002", "해당 방의 멤버가 아닙니다."),
+    ROOM_003(HttpStatus.BAD_REQUEST, "ROOM_003", "만료일은 생성일보다 늦어야 합니다."),
+    ROOM_004(HttpStatus.BAD_REQUEST, "ROOM_004", "만료일은 현재 시간보다 늦어야 합니다."),
 
     /* ============================
        NOTICE (공지사항 관련)
