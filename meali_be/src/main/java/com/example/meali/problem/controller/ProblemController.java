@@ -1,0 +1,58 @@
+package com.example.meali.problem.controller;
+
+import com.example.meali.common.response.ApiResponse;
+import com.example.meali.problem.dto.request.ProblemRequest;
+import com.example.meali.problem.dto.response.ProblemResponse;
+import com.example.meali.problem.service.ProblemService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/problems")
+@RequiredArgsConstructor
+@Tag(name = "Problem", description = "문제 생성 API")
+public class ProblemController {
+    
+    private final ProblemService problemService;
+    
+    /**
+     * S3 이미지 경로와 과목을 받아서 문제를 생성합니다.
+     * 
+     * @param request 이미지 경로와 과목 정보
+     * @return 생성된 문제 정보
+     */
+    @PostMapping("/generate")
+    @Operation(summary = "문제 생성", description = "S3 이미지와 과목을 기반으로 문제를 생성합니다.")
+    public ResponseEntity<ApiResponse<ProblemResponse>> generateProblem(
+            @Valid @RequestBody ProblemRequest request) {
+        
+        log.info("문제 생성 API 호출: 이미지 경로={}, 과목={}", request.getImagePath(), request.getSubject());
+        
+        ProblemResponse response = problemService.generateProblem(request);
+        
+        if (response.getError() != null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.fail("PROBLEM_GENERATION_ERROR", response.getError()));
+        }
+        
+        return ResponseEntity.ok(ApiResponse.success("문제가 성공적으로 생성되었습니다.", response));
+    }
+    
+    /**
+     * 문제 생성 서비스 상태를 확인합니다.
+     * 
+     * @return 서비스 상태
+     */
+    @GetMapping("/health")
+    @Operation(summary = "서비스 상태 확인", description = "문제 생성 서비스의 상태를 확인합니다.")
+    public ResponseEntity<ApiResponse<String>> healthCheck() {
+        return ResponseEntity.ok(ApiResponse.success("문제 생성 서비스가 정상적으로 실행 중입니다.", "정상"));
+    }
+}

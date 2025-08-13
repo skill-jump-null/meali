@@ -35,7 +35,6 @@ public class RoomInfo {
     public static RoomInfo from(Room room, List<User> members) {
         return RoomInfo.builder()
                 .id(room.getId())
-                .title(room.getTitle())
                 .participantCount(room.getParticipantCount())
                 .createdAt(room.getCreatedAt())
                 .expiredAt(room.getExpiredAt())
@@ -54,7 +53,6 @@ public class RoomInfo {
     public static RoomInfo fromRoomOnly(Room room) {
         return RoomInfo.builder()
                 .id(room.getId())
-                .title(room.getTitle())
                 .participantCount(room.getParticipantCount())
                 .createdAt(room.getCreatedAt())
                 .expiredAt(room.getExpiredAt())

@@ -10,12 +10,13 @@ export type UserRole = 'admin' | 'member';
 export interface TopTabGroupProps {
   userRole: UserRole; // 사용자 역할에 따라 탭 구성
   className?: string;
+  onTabChange?: (tabId: string) => void; // 탭 변경 콜백 (옵션)
 }
 
-const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
+const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className, onTabChange }) => {
   // 관리자 탭
   const adminTabs = [
-    { id: 'rooms', iconName: 'Bars3Icon' as const, label: '방 목록' },
+    { id: 'rooms', iconName: 'HomeIcon' as const, label: '방 목록' },
     { id: 'mentors', iconName: 'UserPlusIcon' as const, label: '멘토 목록' },
     { id: 'mentees', iconName: 'UserIcon' as const, label: '멘티 목록' },
     { id: 'logout', iconName: 'ArrowRightOnRectangleIcon' as const, label: '로그아웃' },
@@ -35,7 +36,7 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
   // 라우터 네비게이션 훅
   const navigate = useAppNavigate();
   const location = useLocation();
-  const params = useParams<{ from?: string }>();
+  const params = useParams<{ from?: string; roomId?: string }>();
 
   // 로그아웃 mutation
   const logoutMutation = useLogout();
@@ -57,7 +58,7 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
       if (pathname.includes('/notice')) return 'notice';
       if (pathname.includes('/ai-problem')) return 'AIproblem';
       if (pathname.includes('/chat')) return 'chat';
-      if (pathname.includes('/studyroom')) return 'studyroom';
+      if (pathname.includes('/study')) return 'studyroom';
       return memberTabs[0].id; // 기본값
     }
   };
@@ -72,6 +73,9 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
   const handleTabClick = (tabId: string) => {
     // 클릭 시 활성 탭 아이디 변경 (즉시 시각적 피드백)
     setActiveTab(tabId);
+
+    // 외부 콜백 호출 (옵션)
+    onTabChange?.(tabId);
 
     // 사용자 역할에 따른 라우터 네비게이션
     switch (tabId) {
@@ -88,13 +92,19 @@ const TopTabGroup: React.FC<TopTabGroupProps> = ({ userRole, className }) => {
         navigate.goToNotices();
         break;
       case 'AIproblem':
-        console.log('AI 문제 페이지로 이동');
+        navigate.goToAIProblem();
         break;
       case 'chat':
         navigate.goToChat();
         break;
       case 'studyroom':
-        console.log('공부방 페이지로 이동');
+        // 공부방은 새 창에서 열기
+        if (params.roomId) {
+          const studyRoomUrl = `/room/${params.roomId}/study`;
+          window.open(studyRoomUrl, '_blank', 'noopener,noreferrer');
+        } else {
+          console.warn('Room ID가 필요합니다.');
+        }
         break;
       case 'logout':
         logoutMutation.mutate();

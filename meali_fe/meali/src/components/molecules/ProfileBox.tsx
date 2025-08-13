@@ -29,6 +29,8 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
   className,
   ...props
 }) => {
+  const src = avatarSrc || undefined;
+
   // vertical 레이아웃인 경우
   if (layout === 'vertical') {
     return (
@@ -36,7 +38,7 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
         <Avatar
           avatarName={avatarName}
           avatarAlt={avatarAlt}
-          avatarSrc={avatarSrc}
+          avatarSrc={src}
           avatarSize={avatarSize}
         />
         <div className="flex flex-col items-center gap-[5px]">
@@ -54,7 +56,7 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
         <Avatar
           avatarName={avatarName}
           avatarAlt={avatarAlt}
-          avatarSrc={avatarSrc}
+          avatarSrc={src}
           avatarSize={avatarSize}
         />
         <div className="flex flex-col gap-[5px] justify-center">
@@ -69,7 +71,7 @@ const ProfileBox: React.FC<ProfileBoxProps> = ({
       <Avatar
         avatarName={avatarName}
         avatarAlt={avatarAlt}
-        avatarSrc={avatarSrc}
+        avatarSrc={src}
         avatarSize={avatarSize}
       />
       <Text textVariant={nameTextVariant}>{nameText}</Text>

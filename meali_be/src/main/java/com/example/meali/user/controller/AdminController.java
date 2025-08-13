@@ -57,8 +57,8 @@ public class AdminController {
     public ResponseEntity<ApiResponse<AuthResponse>> createUser(@Valid @RequestBody SignUpRequest request) {
         log.info("회원가입 요청: email={}, role={}", request.getEmail(),request.getRole());
 
-        AuthResponse response = authService.signUp(request);
-        log.info("회원가입 성공: userId={}, role={}",response.getUser().getUserId(),response.getUser().getRole());
+        authService.signUp(request);
+        log.info("회원가입 성공: email={}, role={}",request.getEmail(), request.getRole());
 
         String message = switch (request.getRole().toUpperCase()){
             case "MENTEE" -> "멘티 회원가입 완료";
@@ -67,9 +67,7 @@ public class AdminController {
             default -> "회원가입 완료";
         };
 
-        return ResponseEntity.ok(
-                ApiResponse.success(message, response)
-        );
+        return ResponseEntity.ok(ApiResponse.success(message, null));
     }
 
     // CSV 파일 기반 일괄 회원가입 API
@@ -171,8 +169,8 @@ public class AdminController {
     public ResponseEntity<ApiResponse<AdminRoomCreateResponse>> createRoom(
             @Valid @RequestBody AdminRoomCreateRequest request) {
 
-        log.info("방 생성 요청: title={}, mentorId={}, menteeCount={}",
-                request.getTitle(), request.getMentorId(), request.getMenteeids().size());
+        log.info("방 생성 요청: mentorId={}, menteeCount={}",
+                request.getMentorId(), request.getMenteeids().size());
 
         AdminRoomCreateResponse response = adminService.createRoom(request);
 

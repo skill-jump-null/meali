@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
-import { API_CONFIG, createApiUrl, createAuthHeaders } from '../config/api';
+import { useAuthStore } from '../store/authStore';
+import { API_CONFIG, createApiUrl } from '../config/api';
 
 // 유저 상세 프로필 조회 타입
 export interface UserProfile {
@@ -47,7 +48,7 @@ export const convertUserProfileToUserData = (profile: UserProfile): UserData => 
   id: profile.userId,
   name: profile.name,
   email: profile.email,
-  profileImage: profile.profileImage,
+  profileImage: profile.profileImage || null,
   school: profile.school,
   grade: profile.grade,
   role: profile.role,
@@ -71,7 +72,6 @@ export const fetchProfileApi = async (): Promise<ProfileResponse> => {
 
   const data = await response.json();
 
-  // 응답이 성공적이지 않으면 에러 처리
   if (!response.ok) {
     throw new Error('프로필 조회에 실패했습니다.');
   }
@@ -81,7 +81,7 @@ export const fetchProfileApi = async (): Promise<ProfileResponse> => {
 
 // useProfile - 프로필 조회
 export const useProfile = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, status } = useAuth();
   const userId = user?.userId;
 
   return useQuery<ProfileResponse, Error>({
@@ -89,9 +89,21 @@ export const useProfile = () => {
     queryFn: () => {
       return fetchProfileApi();
     },
-    enabled: isAuthenticated && !!userId, // 사용자 ID가 있을 때만 실행
+    enabled: isAuthenticated && !!userId && status === 'authenticated', // 완전히 인증된 상태에서만 실행
     staleTime: 2 * 60 * 1000,
     retry: 1,
+    select: (resp) => {
+      const user = resp.data.user;
+      return {
+        ...resp,
+        data: {
+          user: {
+            ...user,
+            profileImage: user.profileImage || null, // 프로필 이미지
+          },
+        },
+      };
+    },
   });
 };
 
@@ -142,7 +154,7 @@ export const convertSearchUserInfoToUserData = (userInfo: SearchUserInfo): UserD
   id: userInfo.id,
   name: userInfo.name,
   email: userInfo.email,
-  profileImage: userInfo.profileImage,
+  profileImage: userInfo.profileImage || null,
   school: userInfo.school,
   grade: userInfo.grade,
   role: userInfo.role,
@@ -235,4 +247,169 @@ export const searchMenteesApi = async (
     console.error('멘티 검색 중 오류:', error);
     throw error;
   }
+};
+
+// 프로필 수정 요청 타입
+export interface UpdateProfileRequest {
+  name: string;
+  phoneNumber: string;
+  school: string;
+  grade: string;
+  birth: string;
+  sex: 'M' | 'F';
+  parent?: {
+    name: string;
+    phoneNumber: string;
+    relation: string;
+  };
+  teacher?: {
+    name: string;
+    phoneNumber: string;
+  };
+}
+
+// 프로필 수정 응답 타입
+export interface UpdateProfileResponse {
+  success: boolean;
+  message: string;
+  data: {
+    user: UserProfile;
+  };
+}
+
+// 프로필 수정 API 함수
+export const updateProfileApi = async (
+  body: UpdateProfileRequest,
+): Promise<UpdateProfileResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.USER.PROFILE), {
+    method: 'PUT',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || '프로필 수정에 실패했습니다.');
+  }
+  return data;
+};
+
+// useUpdateProfile - 프로필 수정 훅
+export const useUpdateProfile = () => {
+  const queryClient = useQueryClient();
+  const updateUser = useAuthStore((state) => state.updateUser);
+
+  return useMutation<UpdateProfileResponse, Error, UpdateProfileRequest>({
+    mutationFn: updateProfileApi,
+    onSuccess: (data) => {
+      // 전역 user 상태 업데이트 (기본 정보만)
+      const updatedUserInfo = {
+        name: data.data.user.name,
+        school: data.data.user.school,
+        grade: data.data.user.grade,
+        profileImage: data.data.user.profileImage,
+      };
+      updateUser(updatedUserInfo);
+
+      // 프로필 캐시 갱신
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+
+      console.log('프로필 정보가 전역 상태에 업데이트되었습니다:', updatedUserInfo);
+    },
+  });
+};
+
+// 프로필 이미지 업로드 요청 타입
+export interface UploadProfileImageRequest {
+  image: File;
+}
+
+// 프로필 이미지 업로드 응답 타입
+export interface UploadProfileImageResponse {
+  success: boolean;
+  message: string;
+  data: {
+    profileImage: string;
+  };
+}
+
+// 프로필 이미지 업로드 API 함수
+export const uploadProfileImageApi = async (file: File): Promise<UploadProfileImageResponse> => {
+  const formData = new FormData();
+  formData.append('image', file);
+
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.USER.PROFILE_IMAGE), {
+    method: 'POST',
+    credentials: 'include',
+    body: formData,
+  });
+
+  const data = await response.json();
+  console.log('프로필 이미지 업로드 응답:', data.profileImage);
+
+  if (!response.ok) {
+    throw new Error(data.message || '프로필 이미지 업로드에 실패했습니다.');
+  }
+  return data;
+};
+
+// useUploadProfileImage - 프로필 이미지 업로드 훅
+export const useUploadProfileImage = () => {
+  const queryClient = useQueryClient();
+  const updateUser = useAuthStore((state) => state.updateUser);
+
+  return useMutation<UploadProfileImageResponse, Error, File>({
+    mutationFn: uploadProfileImageApi,
+    onSuccess: async (data) => {
+      // 전역 user 상태의 profileImage 업데이트
+      updateUser({ profileImage: data.data.profileImage });
+
+      // 프로필 캐시 갱신 - 서버에서 최신 프로필 정보를 다시 가져옴
+      await queryClient.invalidateQueries({ queryKey: ['profile'] });
+
+      console.log('프로필 이미지가 전역 상태에 업데이트되었습니다:', data.data.profileImage);
+    },
+    onError: (error) => {
+      console.error('프로필 이미지 업로드 실패:', error);
+    },
+  });
+};
+
+// 비밀번호 변경 요청 타입
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+// 비밀번호 변경 응답 타입
+export interface ChangePasswordResponse {
+  success: boolean;
+  message: string;
+  data?: any;
+  errorCode?: string;
+}
+
+// 비밀번호 변경 API 함수
+export const changePasswordApi = async (
+  body: ChangePasswordRequest,
+): Promise<ChangePasswordResponse> => {
+  const response = await fetch(createApiUrl(API_CONFIG.ENDPOINTS.USER.PASSWORD), {
+    method: 'PATCH',
+    headers: API_CONFIG.HEADERS,
+    credentials: 'include',
+    body: JSON.stringify(body),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || '비밀번호 변경에 실패했습니다.');
+  }
+  return data;
+};
+
+// useChangePassword - 비밀번호 변경 훅
+export const useChangePassword = () => {
+  return useMutation<ChangePasswordResponse, Error, ChangePasswordRequest>({
+    mutationFn: changePasswordApi,
+  });
 };

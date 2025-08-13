@@ -3,32 +3,45 @@ import IconText from './IconText';
 import InputButton from './InputButton';
 import { useLocation } from 'react-router-dom';
 
-export interface TableHeaderProps {
-  className?: string;
-  isAllSelected?: boolean;
-  onSelectAll?: () => void;
+interface RoomTableHeaderProps {
+  onSelectAll: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  isAllSelected: boolean;
+  hasSelectedItems: boolean;
+  onBulkDelete: () => void;
 }
 
-const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSelectAll }) => {
+interface UserTableHeaderProps {
+  onSelectAll: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  isAllSelected: boolean;
+  hasSelectedItems: boolean;
+  onBulkDelete: () => void;
+}
+
+type TableHeaderProps = RoomTableHeaderProps | UserTableHeaderProps;
+
+const TableHeader: React.FC<TableHeaderProps> = ({
+  onSelectAll,
+  isAllSelected,
+  hasSelectedItems,
+  onBulkDelete,
+}) => {
   const location = useLocation();
-  const isRoomPath = location.pathname.includes('/room');
+
+  // 삭제 버튼 클릭 핸들러
+  const handleDeleteClick = () => {
+    if (hasSelectedItems) {
+      onBulkDelete();
+    } else {
+      alert('삭제할 항목을 선택해주세요.');
+    }
+  };
 
   // 방 목록 테이블 헤더
   const renderRoomHeader = () => (
-    <tr className="w-full">
-      <th className="w-2/12 py-5">
+    <tr className="w-full border-b-2 border-primary">
+      <th style={{ width: '15%' }}>
         <IconText
-          iconName="HomeIcon"
-          iconSize="sm"
-          textChildren="방 제목"
-          iconWeight="normal"
-          textVariant="heading6"
-          className="justify-center"
-        />
-      </th>
-      <th className="w-2/12">
-        <IconText
-          iconName="UserIcon"
+          iconName="UserPlusIcon"
           iconSize="sm"
           textChildren="멘토"
           iconWeight="normal"
@@ -36,7 +49,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           className="justify-center"
         />
       </th>
-      <th className="w-4/12">
+      <th style={{ width: '35%' }}>
         <IconText
           iconName="UserIcon"
           iconSize="sm"
@@ -46,7 +59,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           className="justify-center"
         />
       </th>
-      <th className="w-2/12">
+      <th style={{ width: '20%' }}>
         <IconText
           iconName="CalendarIcon"
           iconSize="sm"
@@ -56,7 +69,17 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           className="justify-center"
         />
       </th>
-      <th className="w-2/12">
+      <th className="py-5" style={{ width: '20%' }}>
+        <IconText
+          iconName="AdjustmentsHorizontalIcon"
+          iconSize="sm"
+          textChildren="방 상태"
+          iconWeight="normal"
+          textVariant="heading6"
+          className="justify-center"
+        />
+      </th>
+      <th className="py-5" style={{ width: '10%' }}>
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"
@@ -64,8 +87,10 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="삭제"
+          buttonClassName="!border-red text-red"
           className="pe-2"
           onChange={onSelectAll}
+          onButtonClick={handleDeleteClick}
           checked={isAllSelected}
         />
       </th>
@@ -74,8 +99,8 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
 
   // 멘토/멘티 목록 테이블 헤더
   const renderUserHeader = () => (
-    <tr className="w-full">
-      <th className="w-2/12 py-5">
+    <tr className="w-full border-b-2 border-primary">
+      <th className="py-5" style={{ width: '20%' }}>
         <IconText
           iconName="UserIcon"
           iconSize="sm"
@@ -85,7 +110,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           className="justify-center"
         />
       </th>
-      <th className="w-3/12">
+      <th style={{ width: '20%' }}>
         <IconText
           iconName="BuildingLibraryIcon"
           iconSize="sm"
@@ -95,7 +120,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           className="justify-center"
         />
       </th>
-      <th className="w-4/12">
+      <th style={{ width: '20%' }}>
         <IconText
           iconName="EnvelopeIcon"
           iconSize="sm"
@@ -105,7 +130,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           className="justify-center"
         />
       </th>
-      <th className="w-2/12">
+      <th style={{ width: '20%' }}>
         <IconText
           iconName="PhoneIcon"
           iconSize="sm"
@@ -115,7 +140,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           className="justify-center"
         />
       </th>
-      <th className="w-1/12">
+      <th className="py-5" style={{ width: '15%' }}>
         <InputButton
           inputVariant="checkboxRadio"
           type="checkbox"
@@ -123,19 +148,24 @@ const TableHeader: React.FC<TableHeaderProps> = ({ isAllSelected = false, onSele
           buttonVariant="default"
           buttonSize="sm"
           buttonChildren="삭제"
+          buttonClassName="!border-red text-red"
           className="pe-2"
           onChange={onSelectAll}
+          onButtonClick={handleDeleteClick}
           checked={isAllSelected}
         />
       </th>
     </tr>
   );
 
-  return (
-    <thead className="items-center bg-white text-primary border-b-2 border-primary">
-      {isRoomPath ? renderRoomHeader() : renderUserHeader()}
-    </thead>
-  );
+  // 현재 경로에 따라 다른 헤더 렌더링
+  if (location.pathname === '/admin/rooms') {
+    return renderRoomHeader();
+  } else if (location.pathname === '/admin/mentees' || location.pathname === '/admin/mentors') {
+    return renderUserHeader();
+  }
+
+  return null;
 };
 
 export default TableHeader;

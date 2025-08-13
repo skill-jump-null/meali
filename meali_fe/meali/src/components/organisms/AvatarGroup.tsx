@@ -1,6 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import Avatar from '../atoms/Avatar';
+import { useProfile } from '@/api/user';
 
 export interface Participant {
   id: string;
@@ -15,6 +16,9 @@ export interface AvatarGroupProps {
 }
 
 const AvatarGroup: React.FC<AvatarGroupProps> = ({ participants = [], className }) => {
+  const { data: profileData } = useProfile();
+  const profile = profileData?.data?.user;
+
   const sortedParticipants = [...participants].sort((a, b) => {
     if (a.isSpeaking && !b.isSpeaking) return -1;
     if (!a.isSpeaking && b.isSpeaking) return 1;
@@ -39,7 +43,11 @@ const AvatarGroup: React.FC<AvatarGroupProps> = ({ participants = [], className 
             )}
 
             {/* 아바타 */}
-            <Avatar avatarName={participant.name} avatarSrc={participant.avatarSrc} />
+            <Avatar
+              key={participant.id}
+              avatarName={participant.name}
+              avatarSrc={participant.avatarSrc || profile?.profileImage || undefined}
+            />
           </div>
         ))}
 

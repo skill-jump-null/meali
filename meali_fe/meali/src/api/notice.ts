@@ -109,7 +109,7 @@ export const fetchNoticesApi = async (params: NoticesParams): Promise<NoticesRes
     {
       method: 'GET',
       headers: API_CONFIG.HEADERS,
-      credentials: 'include', // 쿠키 기반 인증
+      credentials: 'include',
     },
   );
 
@@ -210,7 +210,7 @@ export const deleteNoticeApi = async (
   return data;
 };
 
-// useNotices - 공지사항 목록 조회 훅 (기본 페이지네이션)
+// useNotices - 공지사항 목록 조회(기본 페이지네이션)
 export const useNotices = (roomId: string, page: number = 1, size: number = 20) => {
   return useQuery<NoticesResponse, Error>({
     queryKey: ['notices', roomId, page, size],
@@ -221,7 +221,7 @@ export const useNotices = (roomId: string, page: number = 1, size: number = 20) 
   });
 };
 
-// useNoticeDetail - 공지사항 상세 조회 훅
+// useNoticeDetail - 공지사항 상세 조회
 export const useNoticeDetail = (roomId: string, noticeId: string) => {
   return useQuery<NoticeDetailResponse, Error>({
     queryKey: ['notice-detail', roomId, noticeId],
@@ -232,7 +232,7 @@ export const useNoticeDetail = (roomId: string, noticeId: string) => {
   });
 };
 
-// useInfiniteNotices - 공지사항 무한 스크롤 훅
+// useInfiniteNotices - 공지사항 무한 스크롤
 export const useInfiniteNotices = (roomId: string, size: number = 20) => {
   return useInfiniteQuery<NoticesResponse, Error>({
     queryKey: ['notices-infinite', roomId, size],
@@ -253,7 +253,7 @@ export const useInfiniteNotices = (roomId: string, size: number = 20) => {
   });
 };
 
-// useCreateNotice - 공지사항 작성 훅
+// useCreateNotice - 공지사항 작성
 export const useCreateNotice = (roomId: string) => {
   const queryClient = useQueryClient();
 
@@ -333,7 +333,7 @@ export const useCreateNotice = (roomId: string) => {
   });
 };
 
-// useUpdateNotice - 공지사항 수정 훅
+// useUpdateNotice - 공지사항 수정
 export const useUpdateNotice = (roomId: string, noticeId: string) => {
   const queryClient = useQueryClient();
 
@@ -360,7 +360,7 @@ export const useUpdateNotice = (roomId: string, noticeId: string) => {
   });
 };
 
-// useDeleteNotice - 공지사항 삭제 훅
+// useDeleteNotice - 공지사항 삭제
 export const useDeleteNotice = (roomId: string) => {
   const queryClient = useQueryClient();
 

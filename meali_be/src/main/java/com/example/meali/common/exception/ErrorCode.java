@@ -32,8 +32,6 @@ public enum ErrorCode {
     USER_010(HttpStatus.BAD_REQUEST, "USER_010", "사용자 ID가 존재하지 않습니다."),
     USER_011(HttpStatus.BAD_REQUEST, "USER_011", "사용자 역할이 존재하지 않습니다."),
 
-
-
     /* ============================
        ADMIN (관리자 관련)
        ============================ */
@@ -43,6 +41,27 @@ public enum ErrorCode {
     ADMIN_004(HttpStatus.BAD_REQUEST, "ADMIN_004", "대학생이 아닌 사용자를 멘토로 지정할 수 없습니다."),
     ADMIN_005(HttpStatus.CONFLICT, "ADMIN_005", "이미 방에 참여 중인 사용자입니다."),
     ADMIN_006(HttpStatus.NOT_FOUND, "ADMIN_006", "방에 참여하지 않은 사용자입니다."),
+
+    /* ============================
+       FILE (파일 관련) - S3 추가
+       ============================ */
+    FILE_001(HttpStatus.BAD_REQUEST, "FILE_001", "파일이 비어있습니다."),
+    FILE_002(HttpStatus.BAD_REQUEST, "FILE_002", "지원하지 않는 파일 형식입니다."),
+    FILE_003(HttpStatus.BAD_REQUEST, "FILE_003", "파일 크기가 너무 큽니다."),
+    FILE_004(HttpStatus.INTERNAL_SERVER_ERROR, "FILE_004", "파일 업로드에 실패했습니다."),
+    FILE_005(HttpStatus.INTERNAL_SERVER_ERROR, "FILE_005", "파일 삭제에 실패했습니다."),
+    FILE_006(HttpStatus.NOT_FOUND, "FILE_006", "파일을 찾을 수 없습니다."),
+    FILE_007(HttpStatus.INTERNAL_SERVER_ERROR, "FILE_007", "파일 URL 생성에 실패했습니다."),
+    FILE_008(HttpStatus.BAD_REQUEST, "FILE_008", "유효하지 않은 파일명입니다."),
+
+    /* ============================
+       S3 (S3 스토리지 관련)
+       ============================ */
+    S3_001(HttpStatus.INTERNAL_SERVER_ERROR, "S3_001", "S3 연결에 실패했습니다."),
+    S3_002(HttpStatus.INTERNAL_SERVER_ERROR, "S3_002", "S3 파일 업로드에 실패했습니다."),
+    S3_003(HttpStatus.INTERNAL_SERVER_ERROR, "S3_003", "S3 파일 삭제에 실패했습니다."),
+    S3_004(HttpStatus.INTERNAL_SERVER_ERROR, "S3_004", "S3 URL 생성에 실패했습니다."),
+    S3_005(HttpStatus.BAD_REQUEST, "S3_005", "S3 버킷 정보가 올바르지 않습니다."),
 
     /* ============================
        ROOM (방 관련)

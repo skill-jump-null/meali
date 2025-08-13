@@ -24,7 +24,6 @@ public class MentoringInfoResponse {
     @AllArgsConstructor
     public static class MentoringRoom {
         private String roomId;
-        private String title;
         private int participantCount;
         private String createdAt;  // ISO 8601 형식 (yyyy-MM-ddTHH:mm:ssZ)
         private String expiredAt;   // ISO 8601 형식 (yyyy-MM-ddTHH:mm:ssZ)

@@ -16,7 +16,6 @@ import java.util.List;
 @Builder
 public class AdminRoomCreateRequest {
 
-    private String title;
 
     @NotBlank(message = "멘토 ID는 필수입니다.")
     private String mentorId;

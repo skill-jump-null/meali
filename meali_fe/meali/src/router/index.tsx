@@ -9,7 +9,10 @@ import AdminMentorPage from '../pages/AdminMentorPage';
 import AdminMenteePage from '../pages/AdminMenteePage';
 import AdminCreateRoomPage from '../pages/AdminCreateRoomPage';
 import ProtectedRoute from './ProtectedRoute';
+import StudyRoomPage from '../pages/StudyRoomPage';
 import ChatPage from '../pages/ChatPage';
+import MyPage from '../pages/MyPage';
+import AIProblemPage from '../pages/AIProblemPage';
 
 // Router 구성
 export const router = createBrowserRouter([
@@ -30,6 +33,10 @@ export const router = createBrowserRouter([
     element: <NoticeListPage />,
   },
   {
+    path: '/room/:roomId/study', // 스터디룸 페이지
+    element: <StudyRoomPage />, // 잠시만 넣은거임 나중에 바꾸셈
+  },
+  {
     path: '/room/:roomId/notices/create', // 공지사항 작성 페이지
     element: <NoticeFormPage />,
   },
@@ -40,6 +47,14 @@ export const router = createBrowserRouter([
   {
     path: '/room/:roomId/chat', // 채팅 페이지
     element: <ChatPage />,
+  },
+  {
+    path: '/room/:roomId/ai-problem', // AI 문제 페이지
+    element: <AIProblemPage />,
+  },
+  {
+    path: '/mypage', // 마이페이지
+    element: <MyPage />,
   },
   {
     path: '/admin/rooms',

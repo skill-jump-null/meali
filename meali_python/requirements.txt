@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+openai
+pandas
+requests
+openpyxl
+boto3
+pydantic
+python-dotenv
+easyocr

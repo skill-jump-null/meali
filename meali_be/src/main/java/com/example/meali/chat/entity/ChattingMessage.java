@@ -1,19 +1,24 @@
 package com.example.meali.chat.entity;
 
+import com.example.meali.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "chatting_message")
+@SQLDelete(sql = "UPDATE chatting_message SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ChattingMessage {
+public class ChattingMessage extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
