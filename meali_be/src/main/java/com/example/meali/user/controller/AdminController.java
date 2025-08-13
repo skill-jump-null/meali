@@ -4,9 +4,12 @@ import com.example.meali.common.response.ApiResponse;
 import com.example.meali.common.validation.ValidCsvFile;
 import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomManageRequest;
+import com.example.meali.user.dto.request.admin.AdminUserDeleteRequest;
 import com.example.meali.user.dto.request.auth.SignUpRequest;
+import com.example.meali.user.dto.request.profile.ProfileUpdateRequest;
 import com.example.meali.user.dto.response.admin.*;
 import com.example.meali.user.dto.response.auth.AuthResponse;
+import com.example.meali.user.dto.response.profile.ProfileUpdateResponse;
 import com.example.meali.user.entity.User;
 import com.example.meali.user.service.AdminService;
 import com.example.meali.user.service.AuthService;
@@ -26,6 +29,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /**
  * 관리자 전용 사용자 관리 API Controller
@@ -108,7 +113,7 @@ public class AdminController {
     // 사용자 검색 (이름/이메일 기반)
     // @return 방 목록과 페이징 정보
     @Operation(summary = "사용자 검색", description = "이름 또는 이메일로 사용자를 검색합니다.")
-    @GetMapping("users/search")
+    @GetMapping("/users/search")
     public ResponseEntity<ApiResponse<AdminUserSearchResponse>> searchUsers(
             @Parameter(description = "검색어 (이름 또는 이메일)") @Valid @RequestParam(required = false) String query,
             @Parameter(description = "검색 타입 (name/email)") @RequestParam(required = false) String type,
@@ -210,6 +215,33 @@ public class AdminController {
                 response.getAddedMembers().size(), response.getRemovedMembers().size());
 
         return ResponseEntity.ok(ApiResponse.success("방 수정 성공", response));
+    }
+
+    @Operation(summary = "사용자 리스트 삭제", description = "관리자가 여러 사용자를 한번에 삭제합니다.")
+    @DeleteMapping("/users")
+    public ResponseEntity<ApiResponse<Void>> deleteUsers(@Valid @RequestBody AdminUserDeleteRequest request) {
+        log.info("사용자 리스트 삭제 요청: userCount={}", request.getUserIds().size());
+        adminService.deleteUsers(request.getUserIds());
+        log.info("사용자 리스트 삭제 완료: userCount={}", request.getUserIds().size());
+        return ResponseEntity.ok(ApiResponse.success("사용자 삭제 성공", null));
+    }
+
+    // 관리자용 사용자 프로필 수정
+    @Operation(summary = "사용자 프로필 수정", description = "관리자가 특정 사용자의 프로필 정보를 수정합니다.")
+    @PutMapping("/users/{userId}/profile")
+    public ResponseEntity<ApiResponse<ProfileUpdateResponse>> updateUserProfile(
+            @Parameter(description = "수정할 사용자 ID") @PathVariable String userId,
+            @Valid @RequestBody ProfileUpdateRequest request) {
+
+        log.info("관리자 프로필 수정 요청: targetUserId={}", userId);
+
+        ProfileUpdateResponse response = adminService.updateUserProfile(userId, request);
+
+        log.info("관리자 프로필 수정 성공: targetUserId={}", userId);
+
+        return ResponseEntity.ok(
+                ApiResponse.success("프로필 수정 성공", response)
+        );
     }
 
 }
