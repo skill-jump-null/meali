@@ -252,28 +252,45 @@ const StudyRoomPage: React.FC = () => {
         <div className="flex-1 flex flex-col gap-4 h-full">
           {hasScreenShare ? (
             // 화면 공유 모드
-            <div className="relative w-full h-full flex items-center justify-center bg-black">
-              {activeScreenShareTrack && (
-                <ScreenShareComponent
-                  track={activeScreenShareTrack}
-                  participantIdentity={activeScreenShareIdentity || 'Unknown'}
-                  isScreenShare={true}
-                  onAnnotationMode={isAnnotationVisible}
-                  className="w-full h-full"
-                >
-                  {isAnnotationVisible && (
-                    <AnnotationCanvas
-                      width={800}
-                      height={600}
-                      participantId={user?.name || 'Unknown'}
-                      onDrawingData={sendDrawingData}
-                      remoteDrawings={remoteDrawings}
-                      myDrawings={myDrawings}
-                    />
-                  )}
-                </ScreenShareComponent>
-              )}
-            </div>
+            <>
+              <div className="relative w-full h-full flex items-center justify-center bg-black">
+                {activeScreenShareTrack && (
+                  <ScreenShareComponent
+                    track={activeScreenShareTrack}
+                    participantIdentity={activeScreenShareIdentity || 'Unknown'}
+                    isScreenShare={true}
+                    onAnnotationMode={isAnnotationVisible}
+                    className="w-full h-full"
+                  >
+                    {isAnnotationVisible && (
+                      <AnnotationCanvas
+                        width={800}
+                        height={600}
+                        participantId={user?.name || 'Unknown'}
+                        onDrawingData={sendDrawingData}
+                        remoteDrawings={remoteDrawings}
+                        myDrawings={myDrawings}
+                      />
+                    )}
+                  </ScreenShareComponent>
+                )}
+              </div>
+              {/* 화면 공유 모드에서도 오디오 렌더링 */}
+              {(() => {
+                const audioTracks: typeof remoteTracks = [];
+                remoteTracks.forEach((remoteTrack) => {
+                  if (remoteTrack.trackPublication.kind === 'audio') {
+                    audioTracks.push(remoteTrack);
+                  }
+                });
+                return audioTracks.map((remoteTrack) => (
+                  <AudioComponent
+                    key={`audio-${remoteTrack.trackPublication.trackSid}`}
+                    track={remoteTrack.trackPublication.audioTrack! as any}
+                  />
+                ));
+              })()}
+            </>
           ) : (
             // 일반 비디오 그리드 모드
             <div
@@ -318,12 +335,13 @@ const StudyRoomPage: React.FC = () => {
                   // 모든 원격 참가자의 비디오 (트랙이 없어도 표시)
                   ...allRemoteParticipants.map((participantIdentity) => {
                     const videoTrack = videoTrackMap.get(participantIdentity);
+                    const participantState = remoteParticipantStates.get(participantIdentity);
                     return (
                       <div key={`video-${participantIdentity}`} className="w-full h-full">
                         <VideoComponent
                           track={videoTrack?.trackPublication.videoTrack || null}
                           participantIdentity={participantIdentity}
-                          isMicEnabled={true} // TODO: 실제 마이크 상태 감지
+                          isMicEnabled={participantState?.isMicEnabled ?? false}
                         />
                       </div>
                     );
