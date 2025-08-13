@@ -217,12 +217,26 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
         console.log('LiveKit 서버 연결 시도 (useMeetingRoom):', LIVE_KIT_CONFIG.LIVEKIT_URL);
         await connectToMeetingRoom(newRoom, options);
 
-        await newRoom.localParticipant.enableCameraAndMicrophone();
+        // 카메라와 마이크를 선택적으로 활성화 (권한이 없어도 회의 참여 가능)
+        try {
+          await newRoom.localParticipant.enableCameraAndMicrophone();
 
-        // 로컬 비디오 트랙 설정
-        const videoTrack = Array.from(newRoom.localParticipant.videoTrackPublications.values())[0]
-          ?.videoTrack;
-        setLocalTrack(videoTrack);
+          // 로컬 비디오 트랙 설정
+          const videoTrack = Array.from(newRoom.localParticipant.videoTrackPublications.values())[0]
+            ?.videoTrack;
+          setLocalTrack(videoTrack);
+        } catch (mediaError) {
+          console.log('미디어 접근 권한이 없습니다. 오디오만으로 참여를 시도합니다.');
+
+          // 마이크만 시도
+          try {
+            await newRoom.localParticipant.setMicrophoneEnabled(true);
+          } catch (micError) {
+            console.log('마이크 접근 권한도 없습니다. 관찰자 모드로 참여합니다.');
+            setIsCameraEnabled(false);
+            setIsMicEnabled(false);
+          }
+        }
 
         // 이미 연결된 원격 참가자들을 remoteParticipants에 추가
         const existingParticipants = Array.from(newRoom.remoteParticipants.keys());
@@ -248,9 +262,23 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
     try {
       await room.localParticipant.setCameraEnabled(!isCameraEnabled);
       setIsCameraEnabled(!isCameraEnabled);
+
+      // 카메라를 켰을 때 로컬 트랙 업데이트
+      if (!isCameraEnabled) {
+        const videoTrack = Array.from(room.localParticipant.videoTrackPublications.values())[0]
+          ?.videoTrack;
+        setLocalTrack(videoTrack);
+      } else {
+        setLocalTrack(undefined);
+      }
     } catch (error) {
       console.error('카메라 토글 오류:', error);
-      setError((error as Error).message);
+      setNotification({
+        show: true,
+        title: '카메라 오류',
+        message: '카메라 권한이 거부되었거나 카메라를 사용할 수 없습니다.',
+        type: 'error',
+      });
     }
   }, [room, isCameraEnabled]);
 
@@ -262,7 +290,12 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
       setIsMicEnabled(!isMicEnabled);
     } catch (error) {
       console.error('마이크 토글 오류:', error);
-      setError((error as Error).message);
+      setNotification({
+        show: true,
+        title: '마이크 오류',
+        message: '마이크 권한이 거부되었거나 마이크를 사용할 수 없습니다.',
+        type: 'error',
+      });
     }
   }, [room, isMicEnabled]);
 
