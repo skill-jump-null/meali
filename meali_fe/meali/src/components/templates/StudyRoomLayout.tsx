@@ -32,6 +32,7 @@ export interface StudyRoomLayoutProps {
   hasScreenShare?: boolean;
   localTrack?: any;
   remoteTracks?: VideoTrack[];
+  remoteParticipantStates?: Map<string, { isCameraEnabled: boolean; isMicEnabled: boolean }>;
   user?: { name: string };
   className?: string;
 }
@@ -52,6 +53,7 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
   hasScreenShare = false,
   localTrack,
   remoteTracks = [],
+  remoteParticipantStates = new Map(),
   user,
   className,
 }) => {
@@ -63,19 +65,24 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
   const allTracks = React.useMemo(() => {
     const tracks = [];
 
-    // 로컬 비디오 추가
-    if (localTrack) {
-      tracks.push({
-        type: 'local',
-        track: localTrack,
-        participantIdentity: user?.name || '나',
-        isLocal: true,
-        trackType: 'video',
-      });
-    }
+    // 로컬 비디오 항상 추가 (카메라가 없어도 표시)
+    tracks.push({
+      type: 'local',
+      track: localTrack || null, // localTrack이 없어도 null로 표시
+      participantIdentity: user?.name || '나',
+      isLocal: true,
+      trackType: 'video',
+      isCameraEnabled: isCameraOn,
+      isMicEnabled: isMicOn,
+    });
 
     // 리모트 트랙들 추가
     remoteTracks.forEach((remoteTrack) => {
+      const participantState = remoteParticipantStates.get(remoteTrack.participantIdentity) || {
+        isCameraEnabled: false,
+        isMicEnabled: false,
+      };
+
       if (remoteTrack.trackPublication.kind === 'video') {
         tracks.push({
           type: 'remote',
@@ -83,22 +90,23 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
           participantIdentity: remoteTrack.participantIdentity,
           isLocal: false,
           trackType: 'video',
-        });
-      } else if (remoteTrack.trackPublication.kind === 'audio' && !hasScreenShare) {
-        // 화면 공유 모드가 아닐 때만 오디오 트랙 추가
-        tracks.push({
-          type: 'remote',
-          track: remoteTrack.trackPublication.audioTrack,
-          participantIdentity: remoteTrack.participantIdentity,
-          isLocal: false,
-          trackType: 'audio',
-          trackSid: remoteTrack.trackPublication.trackSid,
+          isCameraEnabled: participantState.isCameraEnabled,
+          isMicEnabled: participantState.isMicEnabled,
         });
       }
+      // 오디오 트랙은 상단 패널에 표시하지 않음 (StudyRoomPage에서 직접 처리)
     });
 
     return tracks;
-  }, [localTrack, remoteTracks, user?.name, hasScreenShare]);
+  }, [
+    localTrack,
+    remoteTracks,
+    user?.name,
+    hasScreenShare,
+    isCameraOn,
+    isMicOn,
+    remoteParticipantStates,
+  ]);
 
   // 현재 보여줄 트랙들
   const visibleTracks = allTracks.slice(currentVideoIndex, currentVideoIndex + maxVisibleVideos);
@@ -173,7 +181,7 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
                             track={trackItem.track}
                             participantIdentity={trackItem.participantIdentity}
                             local={trackItem.isLocal}
-                            isMicEnabled={trackItem.isLocal ? isMicOn : true}
+                            isMicEnabled={trackItem.isMicEnabled}
                             compact={true}
                           />
                         ) : (

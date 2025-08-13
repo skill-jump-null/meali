@@ -33,6 +33,7 @@ const StudyRoomPage: React.FC = () => {
     localTrack,
     remoteTracks,
     remoteParticipants,
+    remoteParticipantStates,
     isCameraEnabled,
     isMicEnabled,
     isScreenSharing,
@@ -242,6 +243,7 @@ const StudyRoomPage: React.FC = () => {
         },
         participantIdentity: track.participantIdentity,
       }))}
+      remoteParticipantStates={remoteParticipantStates}
       user={user ? { name: user.name } : undefined}
     >
       {/* 화상회의 메인 영역 */}
@@ -326,15 +328,13 @@ const StudyRoomPage: React.FC = () => {
                       </div>
                     );
                   }),
-                  // 오디오 트랙들 렌더링 (화면 공유 모드가 아닐 때만)
-                  ...(!hasScreenShare
-                    ? audioTracks.map((remoteTrack) => (
-                        <AudioComponent
-                          key={`audio-${remoteTrack.trackPublication.trackSid}`}
-                          track={remoteTrack.trackPublication.audioTrack! as any}
-                        />
-                      ))
-                    : []),
+                  // 오디오 트랙들 렌더링 (항상 렌더링하여 화면 공유 중에도 음성 들림)
+                  ...audioTracks.map((remoteTrack) => (
+                    <AudioComponent
+                      key={`audio-${remoteTrack.trackPublication.trackSid}`}
+                      track={remoteTrack.trackPublication.audioTrack! as any}
+                    />
+                  )),
                 ];
               })()}
             </div>
