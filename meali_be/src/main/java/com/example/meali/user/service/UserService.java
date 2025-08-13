@@ -531,4 +531,49 @@ public class UserService {
                 menteeInfos
         );
     }
+
+    // 관리자용 사용자 프로필 수정
+    @Transactional
+    public ProfileUpdateResponse updateUserProfile(String userId, ProfileUpdateRequest request) {
+
+        // 입력값 검증
+        if (request == null) {
+            throw new CustomException(ErrorCode.USER_002);
+        }
+
+        log.info("관리자 프로필 수정 시작: targetUserId={}", userId);
+
+        // 대상 사용자 조회
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_001));
+
+        boolean hasChanges = false;
+
+        // 기본 사용자 정보 업데이트 (UserService의 로직 재사용)
+        hasChanges |= updateBasicUserInfo(user, request);
+
+        if ("MENTEE".equals(user.getRole())) {
+            hasChanges |= updateParentInfo(user, request.getParent());
+            hasChanges |= updateTeacherInfo(user, request.getTeacher());
+        }
+
+        // 변경사항이 있는 경우에만 저장
+        if (hasChanges) {
+            User savedUser = userRepository.save(user);
+            if (savedUser == null) {
+                log.error("사용자 정보 저장 실패: userId={}", userId);
+                throw new CustomException(ErrorCode.SERVER_001);
+            }
+            log.info("관리자 프로필 수정 완료: targetUserId={}", userId);
+        } else {
+            log.info("프로필 변경사항 없음: targetUserId={}", userId);
+        }
+
+        // 업데이트된 정보로 응답 생성
+        User updatedUser = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_001));
+
+        return new ProfileUpdateResponse(createUserInfoForUpdate(updatedUser));
+    }
+
 }

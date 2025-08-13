@@ -1,7 +1,14 @@
 package com.example.meali.problem.service;
 
+import com.example.meali.common.exception.CustomException;
+import com.example.meali.common.exception.ErrorCode;
+import com.example.meali.problem.Repository.ProblemRepository;
 import com.example.meali.problem.dto.request.ProblemRequest;
+import com.example.meali.problem.dto.response.ProblemInfo;
 import com.example.meali.problem.dto.response.ProblemResponse;
+import com.example.meali.problem.entity.Problem;
+import com.example.meali.problem.entity.Subject;
+import com.example.meali.room.service.RoomValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,10 +17,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestTemplate;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -25,10 +36,15 @@ public class ProblemService {
     private String pythonModuleUrl;
 
     private final RestTemplate restTemplate;
+    private final ProblemRepository problemRepository;
+    private final RoomValidator roomValidator;
 
-    public ProblemResponse generateProblem(ProblemRequest request) {
+    @Transactional
+    public ProblemResponse generateProblem(String roomId, ProblemRequest request, String userId) {
         try {
             log.info("문제 생성 요청: 이미지 경로={}, 과목={}", request.getImagePath(), request.getSubject());
+
+            roomValidator.validateRoomMember(roomId, userId);
 
             // 파이썬 모듈에 전달할 요청 데이터 구성
             Map<String, String> requestBody = new HashMap<>();
@@ -50,19 +66,21 @@ public class ProblemService {
                     return ProblemResponse.error("문제 생성 중 오류가 발생했습니다: " + responseBody.get("error"));
                 }
 
-                String subject = (String) responseBody.get("subject");
-
-                // Math는 S3 URL만 반환, English/Korean은 problem + answer 반환
-                if ("math".equals(subject)) {
-                    String problemUrl = (String) responseBody.get("problem");
-                    log.info("수학 문제 S3 URL 생성 성공: {}", problemUrl);
-                    return ProblemResponse.successMath(subject, problemUrl);
-                } else {
-                    String problem = (String) responseBody.get("problem");
-                    String answer = (String) responseBody.get("answer");
-                    log.info("문제 생성 성공: 과목={}", subject);
-                    return ProblemResponse.success(subject, problem, answer);
-                }
+                Subject subject = Subject.findByName((String) responseBody.get("subject"));
+                String title = generateProblemTitle(subject);
+                log.info("문제 생성 성공: 과목={}", subject);
+                Problem problem = Problem.builder()
+                        .subject(subject)
+                        .title(title)
+                        .thumbnailUrl((String) responseBody.get("thumbnailUrl"))
+                        .question((String) responseBody.get("problem"))
+                        .answer("math".equals(subject.getName()) ? (String) responseBody.get("answer") : null)
+                        .userId(userId)
+                        .roomId(roomId)
+                        .build();
+                problemRepository.save(problem);
+                log.info("문제 저장 성공: 과목={}", subject);
+                return ProblemResponse.success(problem);
 
             } else {
                 log.error("파이썬 모듈 응답 실패: 상태 코드={}", response.getStatusCode());
@@ -77,5 +95,41 @@ public class ProblemService {
             log.error("문제 생성 중 예외 발생: {}", e.getMessage(), e);
             return ProblemResponse.error("문제 생성 중 예상치 못한 오류가 발생했습니다.");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProblemInfo> getAllProblems(String roomId, String userId) {
+        roomValidator.validateRoomMember(roomId, userId);
+
+        List<Problem> problems = problemRepository.findAllByUserIdAndRoomId(userId, roomId)
+                .orElseThrow(() -> new CustomException(ErrorCode.SERVER_001));
+
+        return problems.stream()
+                .map(problem ->
+                    ProblemInfo.builder()
+                            .id(problem.getId())
+                            .title(problem.getTitle())
+                            .thumbnail(problem.getThumbnailUrl())
+                            .createdAt(problem.getCreatedAt().toString())
+                            .build()
+                ).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ProblemResponse getProblem(String roomId, String problemId, String userId) {
+        roomValidator.validateRoomMember(roomId, userId);
+
+        Problem problem = problemRepository.findById(problemId)
+                .orElseThrow(() -> new CustomException(ErrorCode.PROBLEM_005));
+
+        return ProblemResponse.success(problem);
+    }
+
+    private String generateProblemTitle(Subject subject) {
+        LocalDateTime now = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        String formattedDate = now.format(formatter);
+
+        return String.format("%s 문제 (%s)", subject.getKoreanName(), formattedDate);
     }
 }

@@ -5,7 +5,7 @@ import IconText from '@/components/molecules/IconText';
 import Button from '@/components/atoms/Button';
 import Input from '@/components/atoms/Input';
 import { useAppNavigate } from '@/router/hooks';
-import { useInfiniteAdminUsers } from '@/api/admin';
+import { useInfiniteAdminUsers, useDeleteUsers } from '@/api/admin';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 
 const AdminMenteePage: React.FC = () => {
@@ -67,13 +67,25 @@ const AdminMenteePage: React.FC = () => {
 
   // 사용자 데이터를 TableBox 형식으로 변환
   const userData = React.useMemo(() => {
-    return allUsers.map((user: any) => ({
-      name: user.name,
-      email: user.email,
-      school: user.school,
-      phone: user.phoneNumber,
-    }));
+    // console.log('🔍 allUsers 데이터:', allUsers);
+    return allUsers.map((user: any) => {
+      // console.log('🔍 개별 사용자 데이터:', user);
+      return {
+        userId: user.id || user.userId, // id 또는 userId 사용
+        name: user.name,
+        email: user.email,
+        school: user.school,
+        phone: user.phoneNumber,
+      };
+    });
   }, [allUsers]);
+
+  const { mutate: deleteUsers } = useDeleteUsers();
+
+  // 멘티 다중 삭제 핸들러
+  const handleDeleteMultipleUsers = (userIds: string[]) => {
+    deleteUsers(userIds);
+  };
 
   return (
     <AdminLayout userRole="admin">
@@ -148,7 +160,7 @@ const AdminMenteePage: React.FC = () => {
           </div>
         ) : (
           <>
-            <TableBox userData={userData} />
+            <TableBox userData={userData} onDeleteMultipleUsers={handleDeleteMultipleUsers} />
 
             {/* 무한 스크롤 트리거 요소 */}
             <div ref={targetRef} className="h-10 flex items-center justify-center">
