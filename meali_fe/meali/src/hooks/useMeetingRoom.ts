@@ -45,12 +45,21 @@ export interface UseMeetingRoomReturn {
   isMicEnabled: boolean;
   isScreenSharing: boolean;
 
+  // 알림 상태
+  notification: {
+    show: boolean;
+    title: string;
+    message: string;
+    type: 'info' | 'error' | 'success' | 'warning';
+  } | null;
+
   // 액션 함수들
   joinRoom: (options: MeetingRoomOptions) => Promise<void>;
   leaveRoom: () => Promise<void>;
   toggleCamera: () => Promise<void>;
   toggleMicrophone: () => Promise<void>;
   toggleScreenShare: () => Promise<void>;
+  clearNotification: () => void;
 
   // 유틸리티
   hasScreenShare: boolean;
@@ -80,6 +89,14 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
   const [isCameraEnabled, setIsCameraEnabled] = useState(true);
   const [isMicEnabled, setIsMicEnabled] = useState(true);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
+
+  // 알림 상태
+  const [notification, setNotification] = useState<{
+    show: boolean;
+    title: string;
+    message: string;
+    type: 'info' | 'error' | 'success' | 'warning';
+  } | null>(null);
 
   // 참가자 정보 저장
   const participantNameRef = useRef<string>('');
@@ -200,12 +217,26 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
         console.log('LiveKit 서버 연결 시도 (useMeetingRoom):', LIVE_KIT_CONFIG.LIVEKIT_URL);
         await connectToMeetingRoom(newRoom, options);
 
-        await newRoom.localParticipant.enableCameraAndMicrophone();
+        // 카메라와 마이크를 선택적으로 활성화 (권한이 없어도 회의 참여 가능)
+        try {
+          await newRoom.localParticipant.enableCameraAndMicrophone();
 
-        // 로컬 비디오 트랙 설정
-        const videoTrack = Array.from(newRoom.localParticipant.videoTrackPublications.values())[0]
-          ?.videoTrack;
-        setLocalTrack(videoTrack);
+          // 로컬 비디오 트랙 설정
+          const videoTrack = Array.from(newRoom.localParticipant.videoTrackPublications.values())[0]
+            ?.videoTrack;
+          setLocalTrack(videoTrack);
+        } catch (mediaError) {
+          console.log('미디어 접근 권한이 없습니다. 오디오만으로 참여를 시도합니다.');
+
+          // 마이크만 시도
+          try {
+            await newRoom.localParticipant.setMicrophoneEnabled(true);
+          } catch (micError) {
+            console.log('마이크 접근 권한도 없습니다. 관찰자 모드로 참여합니다.');
+            setIsCameraEnabled(false);
+            setIsMicEnabled(false);
+          }
+        }
 
         // 이미 연결된 원격 참가자들을 remoteParticipants에 추가
         const existingParticipants = Array.from(newRoom.remoteParticipants.keys());
@@ -231,9 +262,23 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
     try {
       await room.localParticipant.setCameraEnabled(!isCameraEnabled);
       setIsCameraEnabled(!isCameraEnabled);
+
+      // 카메라를 켰을 때 로컬 트랙 업데이트
+      if (!isCameraEnabled) {
+        const videoTrack = Array.from(room.localParticipant.videoTrackPublications.values())[0]
+          ?.videoTrack;
+        setLocalTrack(videoTrack);
+      } else {
+        setLocalTrack(undefined);
+      }
     } catch (error) {
       console.error('카메라 토글 오류:', error);
-      setError((error as Error).message);
+      setNotification({
+        show: true,
+        title: '카메라 오류',
+        message: '카메라 권한이 거부되었거나 카메라를 사용할 수 없습니다.',
+        type: 'error',
+      });
     }
   }, [room, isCameraEnabled]);
 
@@ -245,21 +290,47 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
       setIsMicEnabled(!isMicEnabled);
     } catch (error) {
       console.error('마이크 토글 오류:', error);
-      setError((error as Error).message);
+      setNotification({
+        show: true,
+        title: '마이크 오류',
+        message: '마이크 권한이 거부되었거나 마이크를 사용할 수 없습니다.',
+        type: 'error',
+      });
     }
   }, [room, isMicEnabled]);
 
   // 화면 공유 토글
   const toggleScreenShare = useCallback(async () => {
     if (!room) return;
+
     try {
+      // 화면 공유를 시작하려고 할 때
+      if (!isScreenSharing) {
+        // 다른 참가자가 이미 화면 공유 중인지 확인
+        if (screenShareTrack) {
+          // 다른 사람이 화면 공유 중인 경우 알림 표시
+          setNotification({
+            show: true,
+            title: '화면 공유 제한',
+            message: '화면 공유는 한 명만 가능합니다. 다른 참가자가 이미 화면을 공유하고 있습니다.',
+            type: 'warning',
+          });
+          return;
+        }
+      }
+
       await room.localParticipant.setScreenShareEnabled(!isScreenSharing);
       setIsScreenSharing(!isScreenSharing);
     } catch (error) {
       console.error('화면 공유 오류:', error);
       setError((error as Error).message);
     }
-  }, [room, isScreenSharing]);
+  }, [room, isScreenSharing, screenShareTrack]);
+
+  // 알림 닫기
+  const clearNotification = useCallback(() => {
+    setNotification(null);
+  }, []);
 
   // 유틸리티 값들
   const hasScreenShare = Boolean(screenShareTrack || localScreenShareTrack);
@@ -299,12 +370,16 @@ export const useMeetingRoom = (): UseMeetingRoomReturn => {
     isMicEnabled,
     isScreenSharing,
 
+    // 알림 상태
+    notification,
+
     // 액션 함수들
     joinRoom,
     leaveRoom,
     toggleCamera,
     toggleMicrophone,
     toggleScreenShare,
+    clearNotification,
 
     // 유틸리티
     hasScreenShare,

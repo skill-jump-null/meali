@@ -194,15 +194,8 @@ function AnnotationCanvas({
 
   // 내 그림만 지우기
   const clearMyDrawings = useCallback(() => {
-    console.log('🗑️ 쓰레기통 버튼 클릭됨!');
-    console.log('myDrawingHistory:', myDrawingHistory);
+    if (myDrawingHistory.length === 0) return;
 
-    if (myDrawingHistory.length === 0) {
-      console.log('❌ 내가 그린 그림이 없음');
-      return;
-    }
-
-    console.log('✅ clear-my 이벤트 전송 중...');
     // 내 그림만 지우는 특별한 이벤트 전송
     const clearMyData: DrawingData = {
       id: `clear-my-${participantId}-${Date.now()}`,
@@ -212,7 +205,6 @@ function AnnotationCanvas({
       participantId: participantId,
       timestamp: Date.now(),
     };
-    console.log('전송할 데이터:', clearMyData);
     onDrawingData(clearMyData);
   }, [myDrawingHistory, participantId, onDrawingData]);
 

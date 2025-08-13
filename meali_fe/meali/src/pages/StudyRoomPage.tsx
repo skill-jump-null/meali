@@ -10,6 +10,7 @@ import AudioComponent from '@/components/molecules/AudioComponent';
 import ScreenShareComponent from '@/components/molecules/ScreenShareComponent';
 import AnnotationCanvas from '@/components/molecules/AnnotationCanvas';
 import LeaveRoomModal from '@/components/organisms/LeaveRoomModal';
+import NotificationBox from '@/components/organisms/NotificationBox';
 
 const StudyRoomPage: React.FC = () => {
   const { roomId } = useRoomParams();
@@ -35,11 +36,13 @@ const StudyRoomPage: React.FC = () => {
     isCameraEnabled,
     isMicEnabled,
     isScreenSharing,
+    notification,
     joinRoom,
     leaveRoom,
     toggleCamera,
     toggleMicrophone,
     toggleScreenShare,
+    clearNotification,
     hasScreenShare,
     activeScreenShareTrack,
     activeScreenShareIdentity,
@@ -205,10 +208,10 @@ const StudyRoomPage: React.FC = () => {
           <div className="text-red-500 text-xl mb-4">연결 오류</div>
           <p className="text-gray-600 mb-4">{error}</p>
           <button
-            onClick={() => window.history.back()}
+            onClick={() => window.location.reload()}
             className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
           >
-            돌아가기
+            다시 시도
           </button>
         </div>
       </div>
@@ -244,16 +247,17 @@ const StudyRoomPage: React.FC = () => {
       {/* 화상회의 메인 영역 */}
       <div className="flex gap-4 w-full h-full">
         {/* 메인 비디오 영역 */}
-        <div className="flex-1 flex flex-col gap-4">
+        <div className="flex-1 flex flex-col gap-4 h-full">
           {hasScreenShare ? (
             // 화면 공유 모드
-            <div className="relative h-full">
+            <div className="relative w-full h-full flex items-center justify-center bg-black">
               {activeScreenShareTrack && (
                 <ScreenShareComponent
                   track={activeScreenShareTrack}
                   participantIdentity={activeScreenShareIdentity || 'Unknown'}
                   isScreenShare={true}
                   onAnnotationMode={isAnnotationVisible}
+                  className="w-full h-full"
                 >
                   {isAnnotationVisible && (
                     <AnnotationCanvas
@@ -271,17 +275,18 @@ const StudyRoomPage: React.FC = () => {
           ) : (
             // 일반 비디오 그리드 모드
             <div
-              className={`grid gap-4 w-full ${(() => {
+              className={`grid gap-2 w-full h-full ${(() => {
                 const totalParticipants = 1 + remoteParticipants.size; // 본인 + 원격 참가자들
 
-                if (totalParticipants <= 1) return 'grid-cols-1 h-full max-h-[70vh]';
-                if (totalParticipants <= 2) return 'grid-cols-2 h-full max-h-[70vh]';
-                if (totalParticipants <= 4) return 'grid-cols-2 grid-rows-2 h-full max-h-[80vh]';
-                return 'grid-cols-3 grid-rows-2 h-full max-h-[80vh]'; // 5명 이상일 때
+                if (totalParticipants <= 1) return 'grid-cols-1'; // 혼자일 때 전체 화면
+                if (totalParticipants === 2) return 'grid-cols-2'; // 2명일 때
+                if (totalParticipants <= 4) return 'grid-cols-2 grid-rows-2'; // 3-4명일 때
+                if (totalParticipants <= 6) return 'grid-cols-3 grid-rows-2'; // 5-6명일 때
+                return 'grid-cols-3 grid-rows-3 overflow-hidden'; // 7명 이상일 때
               })()}`}
             >
               {/* 로컬 비디오 - 카메라가 꺼져있어도 항상 표시 */}
-              <div className="w-full min-h-0">
+              <div className="w-full h-full">
                 <VideoComponent
                   track={isCameraEnabled ? localTrack : null}
                   participantIdentity={user?.name || '나'}
@@ -312,7 +317,7 @@ const StudyRoomPage: React.FC = () => {
                   ...allRemoteParticipants.map((participantIdentity) => {
                     const videoTrack = videoTrackMap.get(participantIdentity);
                     return (
-                      <div key={`video-${participantIdentity}`} className="w-full min-h-0">
+                      <div key={`video-${participantIdentity}`} className="w-full h-full">
                         <VideoComponent
                           track={videoTrack?.trackPublication.videoTrack || null}
                           participantIdentity={participantIdentity}
@@ -358,6 +363,17 @@ const StudyRoomPage: React.FC = () => {
         onConfirm={handleConfirmLeave}
         isLeaving={isLeaving}
       />
+
+      {/* 화면 공유 제한 알림 */}
+      {notification && notification.show && (
+        <NotificationBox
+          iconName="ExclamationTriangleIcon"
+          titleText={notification.title}
+          descriptionText={notification.message}
+          notificationVariant={notification.type === 'warning' ? 'error' : notification.type}
+          onClose={clearNotification}
+        />
+      )}
     </StudyRoomLayout>
   );
 };
