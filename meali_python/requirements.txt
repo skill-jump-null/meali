@@ -1,11 +1,10 @@
 fastapi
 uvicorn
-paddleocr
 openai
 pandas
 requests
-paddlepaddle
 openpyxl
 boto3
 pydantic
 python-dotenv
+easyocr

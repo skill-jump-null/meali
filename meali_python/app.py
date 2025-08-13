@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import os
 from config import Config
-from ocr_utils import extract_text_from_image
+from ocr_utils import extract_text_from_image, get_ocr_pool_stats
 from openai import OpenAI
 from services import math,english,korean
 
@@ -33,6 +33,21 @@ def health_check():
             "s3_bucket": Config.AWS_S3_BUCKET
         }
     }
+
+@app.get("/ocr-stats")
+def ocr_pool_stats():
+    """OCR 풀 상태 확인"""
+    try:
+        stats = get_ocr_pool_stats()
+        return {
+            "status": "success",
+            "ocr_pool": stats
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "message": str(e)
+        }
 
 @app.post("/generate")
 def generate_problem(req: ProblemRequest):
