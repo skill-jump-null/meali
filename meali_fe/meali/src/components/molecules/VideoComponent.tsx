@@ -70,9 +70,9 @@ const VideoComponent: React.FC<VideoComponentProps> = ({
   return (
     <div
       className={`relative w-full ${
-        compact ? 'h-full' : 'aspect-video'
+        compact ? 'h-full' : 'h-full'
       } bg-stroke rounded-lg overflow-hidden ${className}`}
-      style={compact ? style : { minHeight: '200px', maxHeight: '400px', ...style }}
+      style={compact ? style : { ...style }}
       id={`camera-${participantIdentity}`}
     >
       {/* 비디오가 꺼져있을 때 표시 */}

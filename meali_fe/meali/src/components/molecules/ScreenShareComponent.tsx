@@ -57,13 +57,12 @@ const ScreenShareComponent: React.FC<ScreenShareComponentProps> = ({
       className={`relative w-full h-full overflow-hidden ${className}`}
       style={{
         ...style,
-        height: isScreenShare ? '80vh' : '100%',
         border: isScreenShare ? '2px solid #8646F4' : 'none',
       }}
     >
       <video
         ref={videoRef}
-        className="w-full h-full object-contain"
+        className="w-full h-full object-cover"
         autoPlay
         playsInline
         muted={false}
