@@ -150,14 +150,14 @@ const AdminCreateRoomPage: React.FC = () => {
       });
 
       const updateData = {
-        expiredAt: new Date(formData.endDate).toISOString(),
+        expiredAt: new Date(formData.endDate).toISOString().slice(0, 19), // "2026-12-31T23:59:59" 형식으로 변환
         menteeIds: formData.menteeList.map(mentee => {
           console.log('멘티 ID 추출:', { mentee, id: mentee.id });
           return mentee.id;
         }).filter(id => id !== null && id !== undefined), // null/undefined 제거
       };
 
-      console.log('🚀 최종 방 수정 요청 데이터:', updateData);
+      // console.log('🚀 최종 방 수정 요청 데이터:', updateData);
 
       updateRoomMutation.mutate(
         { roomId: currentRoomId, data: updateData },
