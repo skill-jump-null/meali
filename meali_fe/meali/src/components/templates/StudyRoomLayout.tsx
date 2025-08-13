@@ -59,7 +59,7 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
   const [isVideosPanelCollapsed, setIsVideosPanelCollapsed] = useState(false);
   const maxVisibleVideos = 5;
 
-  // 모든 트랙을 합침 (로컬 + 리모트 비디오와 오디오)
+  // 모든 트랙을 합침 (로컬 + 리모트 비디오만, 화면 공유 모드에서는 오디오 제외)
   const allTracks = React.useMemo(() => {
     const tracks = [];
 
@@ -74,7 +74,7 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
       });
     }
 
-    // 리모트 트랙들 추가 (비디오와 오디오 모두)
+    // 리모트 트랙들 추가
     remoteTracks.forEach((remoteTrack) => {
       if (remoteTrack.trackPublication.kind === 'video') {
         tracks.push({
@@ -84,7 +84,8 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
           isLocal: false,
           trackType: 'video',
         });
-      } else if (remoteTrack.trackPublication.kind === 'audio') {
+      } else if (remoteTrack.trackPublication.kind === 'audio' && !hasScreenShare) {
+        // 화면 공유 모드가 아닐 때만 오디오 트랙 추가
         tracks.push({
           type: 'remote',
           track: remoteTrack.trackPublication.audioTrack,
@@ -97,7 +98,7 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
     });
 
     return tracks;
-  }, [localTrack, remoteTracks, user?.name]);
+  }, [localTrack, remoteTracks, user?.name, hasScreenShare]);
 
   // 현재 보여줄 트랙들
   const visibleTracks = allTracks.slice(currentVideoIndex, currentVideoIndex + maxVisibleVideos);
@@ -173,8 +174,10 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
                             participantIdentity={trackItem.participantIdentity}
                             local={trackItem.isLocal}
                             isMicEnabled={trackItem.isLocal ? isMicOn : true}
+                            compact={true}
                           />
                         ) : (
+                          // 오디오 트랙 표시 (화면 공유 모드가 아닐 때만)
                           <div className="w-full h-full bg-gray-800 flex items-center justify-center">
                             <AudioComponent track={trackItem.track} />
                             <Icon
@@ -239,7 +242,7 @@ const StudyRoomLayout: React.FC<StudyRoomLayoutProps> = ({
       </div>
 
       {/* 메인 컨텐츠 영역 */}
-      <div className="flex-1 bg-white h-full flex items-center justify-center">{children}</div>
+      <div className="flex-1 bg-background h-full flex items-center justify-center">{children}</div>
 
       {/* 하단 컨트롤 버튼 영역 */}
       <div className="flex justify-between items-center px-4 py-2">
