@@ -38,6 +38,12 @@ def generate_korean_problem(text: str) -> dict:
         result_text = response.choices[0].message.content.strip()
         print(f"국어 GPT 응답: {result_text}")
 
+        # 🔧 수정: 마크다운 코드블록 제거
+        if result_text.startswith('```json'):
+            result_text = result_text.replace('```json', '').replace('```', '').strip()
+        elif result_text.startswith('```'):
+            result_text = result_text.replace('```', '').strip()
+
         # JSON 파싱 시도
         result = json.loads(result_text)
 
