@@ -21,6 +21,7 @@ interface AnnotationCanvasProps {
   participantId: string;
   onDrawingData: (data: DrawingData) => void;
   remoteDrawings: DrawingData[];
+  myDrawings: DrawingData[]; // 내가 그린 드로잉들만
 }
 
 function AnnotationCanvas({
@@ -29,6 +30,7 @@ function AnnotationCanvas({
   participantId,
   onDrawingData,
   remoteDrawings,
+  myDrawings, // 내가 그린 드로잉들만
 }: AnnotationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -37,18 +39,18 @@ function AnnotationCanvas({
   const [drawingColor, setDrawingColor] = useState('#000000');
   const [lineWidth, setLineWidth] = useState(3);
 
-  // 드로잉 히스토리 (시간순 정렬)
-  const [globalDrawingHistory, setGlobalDrawingHistory] = useState<string[]>([]);
+  // 내가 그린 드로잉 히스토리 (시간순 정렬) - 되돌리기 권한이 있는 것만
+  const [myDrawingHistory, setMyDrawingHistory] = useState<string[]>([]);
 
-  // 원격 드로잉이 업데이트될 때 전체 히스토리 재구성
+  // 내가 그린 드로잉이 업데이트될 때 히스토리 재구성
   useEffect(() => {
-    const sortedDrawings = remoteDrawings
+    const sortedMyDrawings = myDrawings
       .filter((drawing) => drawing.points.length > 0) // 완성된 드로잉만
       .sort((a, b) => a.timestamp - b.timestamp)
       .map((drawing) => drawing.id);
 
-    setGlobalDrawingHistory(sortedDrawings);
-  }, [remoteDrawings]);
+    setMyDrawingHistory(sortedMyDrawings);
+  }, [myDrawings]);
 
   // Canvas 초기화 및 모든 드로잉 렌더링
   useEffect(() => {
@@ -172,15 +174,15 @@ function AnnotationCanvas({
     setCurrentDrawingId('');
   }, []);
 
-  // Undo 기능 - 전체 드로잉 히스토리에서 가장 최근 것을 되돌림
+  // Undo 기능 - 내가 그린 드로잉 중 가장 최근 것을 되돌림
   const handleUndo = useCallback(() => {
-    if (globalDrawingHistory.length === 0) return;
+    if (myDrawingHistory.length === 0) return;
 
-    const lastDrawingId = globalDrawingHistory[globalDrawingHistory.length - 1];
+    const lastMyDrawingId = myDrawingHistory[myDrawingHistory.length - 1];
 
-    // 서버에 undo 이벤트 전송 (useRealtimeAnnotation에서 처리됨)
+    // 서버에 undo 이벤트 전송 (모든 참가자에게 실시간 반영)
     const undoData: DrawingData = {
-      id: `undo-${lastDrawingId}-${Date.now()}`,
+      id: `undo-${lastMyDrawingId}-${Date.now()}`,
       points: [],
       color: 'undo',
       lineWidth: 0,
@@ -188,29 +190,31 @@ function AnnotationCanvas({
       timestamp: Date.now(),
     };
     onDrawingData(undoData);
-  }, [globalDrawingHistory, participantId, onDrawingData]);
+  }, [myDrawingHistory, participantId, onDrawingData]);
 
-  const clearCanvas = useCallback(() => {
-    if (!canvasRef.current) return;
+  // 내 그림만 지우기
+  const clearMyDrawings = useCallback(() => {
+    console.log('🗑️ 쓰레기통 버튼 클릭됨!');
+    console.log('myDrawingHistory:', myDrawingHistory);
 
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (myDrawingHistory.length === 0) {
+      console.log('❌ 내가 그린 그림이 없음');
+      return;
+    }
 
-    // 캔버스 클리어
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // 서버에 clear 이벤트 전송 (useRealtimeAnnotation에서 처리됨)
-    const clearData: DrawingData = {
-      id: `clear-${Date.now()}`,
+    console.log('✅ clear-my 이벤트 전송 중...');
+    // 내 그림만 지우는 특별한 이벤트 전송
+    const clearMyData: DrawingData = {
+      id: `clear-my-${participantId}-${Date.now()}`,
       points: [],
-      color: 'clear',
+      color: 'clear-my',
       lineWidth: 0,
       participantId: participantId,
       timestamp: Date.now(),
     };
-    onDrawingData(clearData);
-  }, [participantId, onDrawingData]);
+    console.log('전송할 데이터:', clearMyData);
+    onDrawingData(clearMyData);
+  }, [myDrawingHistory, participantId, onDrawingData]);
 
   return (
     <div className="relative w-full h-full">
@@ -266,27 +270,28 @@ function AnnotationCanvas({
           </div>
         </div>
 
-        {/* 되돌리기 버튼 */}
+        {/* 되돌리기 버튼 - 내가 그린 것만 되돌리기 가능 */}
         <IconButton
           iconName="ArrowUturnLeftIcon"
-          buttonVariant={globalDrawingHistory.length === 0 ? 'default' : 'filled'}
+          buttonVariant={myDrawingHistory.length === 0 ? 'default' : 'filled'}
           buttonSize="sm"
           iconWeight="normal"
           onClick={handleUndo}
-          disabled={globalDrawingHistory.length === 0}
-          className={`w-7 h-7 ${globalDrawingHistory.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
-          title="되돌리기"
+          disabled={myDrawingHistory.length === 0}
+          className={`w-7 h-7 ${myDrawingHistory.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+          title="내 그림 되돌리기"
         />
 
-        {/* 전체 지우기 버튼 */}
+        {/* 내 그림만 전체 지우기 버튼 */}
         <IconButton
           iconName="TrashIcon"
-          buttonVariant="filled"
+          buttonVariant={myDrawingHistory.length === 0 ? 'default' : 'filled'}
           buttonSize="sm"
           iconWeight="normal"
-          onClick={clearCanvas}
-          className="w-7 h-7"
-          title="전체 지우기"
+          onClick={clearMyDrawings}
+          disabled={myDrawingHistory.length === 0}
+          className={`w-7 h-7 ${myDrawingHistory.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+          title="내 그림만 전체 지우기"
         />
       </div>
 

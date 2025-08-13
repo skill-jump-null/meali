@@ -26,6 +26,9 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
   const visibleLocalDrawings = localDrawings.filter((drawing) => !hiddenDrawings.has(drawing.id));
   const allDrawings = [...visibleLocalDrawings, ...visibleRemoteDrawings];
 
+  // 내가 그린 드로잉들만 필터링 (되돌리기 권한 확인용)
+  const myDrawings = allDrawings.filter((drawing) => drawing.participantId === participantId);
+
   // 주석 데이터 전송
   const sendDrawingData = useCallback(
     async (drawingData: DrawingData) => {
@@ -37,6 +40,19 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
           setLocalDrawings([]);
           setRemoteDrawings([]);
           setHiddenDrawings(new Set());
+        } else if (drawingData.color === 'clear-my') {
+          console.log('🧹 clear-my 이벤트 수신됨:', drawingData);
+          // 내 그림만 지우기: 현재 allDrawings에서 해당 참가자의 모든 그림을 찾아서 숨김 처리
+          const myDrawingIds = allDrawings
+            .filter((d) => d.participantId === drawingData.participantId)
+            .map((d) => d.id);
+          console.log('숨길 그림 IDs:', myDrawingIds);
+          console.log('현재 allDrawings:', allDrawings);
+          setHiddenDrawings((prev) => {
+            const newHidden = new Set([...prev, ...myDrawingIds]);
+            console.log('새로운 hiddenDrawings:', newHidden);
+            return newHidden;
+          });
         } else if (drawingData.color === 'undo') {
           // undo 처리: id에서 실제 드로잉 ID 추출
           const actualDrawingId = drawingData.id.replace(/^undo-/, '').replace(/-\d+$/, '');
@@ -68,7 +84,7 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
         console.error('주석 데이터 전송 실패:', error);
       }
     },
-    [room],
+    [room, allDrawings],
   );
 
   // 주석 데이터 수신 처리
@@ -84,8 +100,17 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
         if (message.type === 'annotation') {
           const drawingData: DrawingData = message.data;
 
-          // 자신이 보낸 데이터는 무시 (이미 로컬에 반영됨)
-          if (drawingData.participantId === participantId) {
+          console.log('📨 데이터 수신됨:', drawingData);
+
+          // 자신이 보낸 일반 드로잉 데이터는 무시 (이미 로컬에 반영됨)
+          // 하지만 clear, clear-my, undo 명령은 다른 참가자들에게도 전송되어야 함
+          if (
+            drawingData.participantId === participantId &&
+            drawingData.color !== 'clear' &&
+            drawingData.color !== 'clear-my' &&
+            drawingData.color !== 'undo'
+          ) {
+            console.log('⏩ 자신이 보낸 일반 드로잉 데이터이므로 무시');
             return;
           }
 
@@ -94,6 +119,22 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
             setRemoteDrawings([]);
             setLocalDrawings([]);
             setHiddenDrawings(new Set());
+            return;
+          }
+
+          // 개인 그림 지우기 명령 처리
+          if (drawingData.color === 'clear-my') {
+            console.log(`🧹 ${drawingData.participantId}의 clear-my 이벤트 처리 중...`);
+            // allDrawings를 직접 사용할 수 없으므로 상태를 조합해서 처리
+            const targetDrawingIds = [...localDrawings, ...remoteDrawings]
+              .filter((d) => d.participantId === drawingData.participantId)
+              .map((d) => d.id);
+            console.log(`숨길 ${drawingData.participantId}의 그림 IDs:`, targetDrawingIds);
+            setHiddenDrawings((prev) => {
+              const newHidden = new Set([...prev, ...targetDrawingIds]);
+              console.log('📝 hiddenDrawings 업데이트됨:', newHidden);
+              return newHidden;
+            });
             return;
           }
 
@@ -131,7 +172,7 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
     return () => {
       room.off('dataReceived', handleDataReceived);
     };
-  }, [room, participantId]);
+  }, [room, participantId, localDrawings, remoteDrawings]);
 
   // 드로잉 데이터 정리 (5분 이상 된 데이터 제거)
   useEffect(() => {
@@ -164,6 +205,7 @@ export function useRealtimeAnnotation({ room, participantId }: UseRealtimeAnnota
 
   return {
     remoteDrawings: allDrawings, // 통합되고 필터링된 드로잉 데이터 반환
+    myDrawings, // 내가 그린 드로잉만 (되돌리기 권한 확인용)
     sendDrawingData,
     clearAllAnnotations,
     isReceivingData,
