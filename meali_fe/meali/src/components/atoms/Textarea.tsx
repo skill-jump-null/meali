@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 import clsx from 'clsx';
 
 export type TextareaVariant = 'default' | 'error';
@@ -18,14 +18,18 @@ const variantStyles: Record<TextareaVariant, string> = {
   error: 'border-red focus:border-red focus:ring-1 focus:ring-red',
 };
 
-const Textarea: React.FC<TextareaProps> = ({
-  textareaVariant = 'default',
-  className,
-  ...props
-}) => {
-  return (
-    <textarea className={clsx(baseStyles, variantStyles[textareaVariant], className)} {...props} />
-  );
-};
+const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ textareaVariant = 'default', className, ...props }, ref) => {
+    return (
+      <textarea
+        ref={ref}
+        className={clsx(baseStyles, variantStyles[textareaVariant], className)}
+        {...props}
+      />
+    );
+  },
+);
+
+Textarea.displayName = 'Textarea';
 
 export default Textarea;
