@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ProblemRepository extends JpaRepository<Problem, String> {
-    Optional<List<Problem>> findAllByUserIdAndRoomId(String userId, String roomId);
+    Optional<List<Problem>> findAllByUserIdAndRoomIdOrderByCreatedAtDesc(String userId, String roomId);
 
     @NotNull Optional<Problem> findById(@NotNull String id);
 }
