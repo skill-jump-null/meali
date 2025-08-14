@@ -29,6 +29,7 @@ interface ChatMessage {
 const ChatPage: React.FC = () => {
   const [message, setMessage] = useState('');
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const { roomId } = useRoomParams();
   const user = useAuthStore((state) => state.user);
   const [replyInfo, setReplyInfo] = useState<ReplyInfo | null>(null);
@@ -329,6 +330,13 @@ const ChatPage: React.FC = () => {
         replyToText: targetMessage.isMyMessage ? '나' : targetMessage.userName || '사용자',
         contentText: targetMessage.content,
       });
+
+      // 답글 설정 후 입력창에 포커스
+      setTimeout(() => {
+        if (inputRef.current) {
+          inputRef.current.focus();
+        }
+      }, 100); // 약간의 지연을 줘서 답글 UI가 렌더링된 후 포커스
 
       console.log('답글 설정:', {
         targetId: chatId,
@@ -701,6 +709,7 @@ const ChatPage: React.FC = () => {
         {/* 하단 고정 입력 박스 */}
         <div className="flex-shrink-0 bg-white mx-[-12px]">
           <ChatInputBox
+            ref={inputRef}
             message={message}
             onMessageChange={handleMessageChange}
             onSendMessage={handleSendMessage}
