@@ -115,7 +115,7 @@ public class ProblemService {
     public List<ProblemInfo> getAllProblems(String roomId, String userId) {
         roomValidator.validateRoomMember(roomId, userId);
 
-        List<Problem> problems = problemRepository.findAllByUserIdAndRoomId(userId, roomId)
+        List<Problem> problems = problemRepository.findAllByUserIdAndRoomIdOrderByCreatedAtDesc(userId, roomId)
                 .orElseThrow(() -> new CustomException(ErrorCode.SERVER_001));
 
         return problems.stream()
