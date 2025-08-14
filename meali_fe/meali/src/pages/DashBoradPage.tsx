@@ -4,7 +4,7 @@ import { useLogout, useAuth } from '../api/auth';
 import { useProfile } from '../api/user';
 import { useRooms } from '../api/room';
 import { useAppNavigate } from '../router/hooks';
-import { useDateFormat } from '../hooks/useDateFormat';
+import { useDateFormat } from '@/hooks/useDateFormat';
 import DashboardLayout from '../components/templates/DashboardLayout';
 
 const DashBoardPage: React.FC = () => {
