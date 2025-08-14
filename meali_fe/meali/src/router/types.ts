@@ -10,6 +10,7 @@ export interface RouteConfig {
 export interface RouteParams extends Record<string, string | undefined> {
   roomId?: string;
   noticeId?: string;
+  problemId?: string;
 }
 
 // Route 경로 생성 함수들
@@ -39,6 +40,7 @@ export const routes = {
   roomNoticeEdit: (roomId: string, noticeId: string) => `/room/${roomId}/notices/${noticeId}/edit`,
   roomChat: (roomId: string) => `/room/${roomId}/chat`,
   roomAIProblem: (roomId: string) => `/room/${roomId}/ai-problem`,
+  roomAIProblemDetail: (roomId: string, problemId: string) => `/room/${roomId}/ai-problem/${problemId}`,
   roomStudy: (roomId: string) => `/room/${roomId}/study`,
 } as const;
 

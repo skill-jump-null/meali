@@ -13,6 +13,7 @@ import StudyRoomPage from '../pages/StudyRoomPage';
 import ChatPage from '../pages/ChatPage';
 import MyPage from '../pages/MyPage';
 import AIProblemPage from '../pages/AIProblemPage';
+import AIProblemDetailPage from '../pages/AIProblemDetailPage';
 
 // Router 구성
 export const router = createBrowserRouter([
@@ -51,6 +52,10 @@ export const router = createBrowserRouter([
   {
     path: '/room/:roomId/ai-problem', // AI 문제 페이지
     element: <AIProblemPage />,
+  },
+  {
+    path: '/room/:roomId/ai-problem/:problemId', // AI 문제 상세 페이지
+    element: <AIProblemDetailPage />,
   },
   {
     path: '/mypage', // 마이페이지
