@@ -3,6 +3,8 @@ import { Text } from '../atoms/Text';
 import Button from '../atoms/Button';
 import HeroImage from '@/asset/HeroImage.png';
 import LoginModal from '../organisms/LoginModal';
+import { useAuthStore } from '@/store/authStore';
+import { useAppNavigate } from '@/router/hooks';
 
 interface HeroSectionProps {
   className?: string;
@@ -10,8 +12,21 @@ interface HeroSectionProps {
 
 const HeroSection: React.FC<HeroSectionProps> = ({ className }) => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const { user } = useAuthStore();
+  const { goToDashboard } = useAppNavigate();
 
-  const handleLoginClick = () => setIsLoginModalOpen(true);
+  const isLoggedIn = !!user;
+
+  const handleButtonClick = () => {
+    if (isLoggedIn) {
+      // 로그인된 경우 대시보드로 이동
+      goToDashboard();
+    } else {
+      // 로그인되지 않은 경우 로그인 모달 열기
+      setIsLoginModalOpen(true);
+    }
+  };
+
   const handleLoginModalClose = () => setIsLoginModalOpen(false);
 
   return (
@@ -75,9 +90,9 @@ const HeroSection: React.FC<HeroSectionProps> = ({ className }) => {
                 buttonVariant="filled"
                 buttonSize="xl"
                 className="text-lg font-semibold"
-                onClick={handleLoginClick}
+                onClick={handleButtonClick}
               >
-                로그인
+                {isLoggedIn ? '시작하기' : '로그인'}
               </Button>
             </div>
           </div>
