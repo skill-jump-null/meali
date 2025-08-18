@@ -89,6 +89,7 @@
 | Frontend   | React 18, TypeScript 5, Vite 7, Tailwind CSS 3, React Router DOM 7, React Query 5, Zustand 5, Axios 1, React Hook Form 7 |
 | Backend    | Java 21, Spring Boot 3, Spring Security, Spring Data JPA, Spring WebSocket, Spring WebFlux, Spring Kafka, JWT, MySQL, SpringDoc OpenAPI 2, Lombok |
 | WebSocket  | Spring Boot 3, Java 21 |
+| AI         | Python 3.10 |
 | Infrastructure & DevOps | Docker, Docker Compose, Jenkins, Redis 7, Apache Kafka, Zookeeper, EC2, S3 |
 
 ## 📁 프로젝트 구조
@@ -183,6 +184,7 @@ S13P11A407/
 - Java 21
 - Node.js 18+
 - Git
+- Python 3.10
 
 ### 인프라 서비스 실행
 ```bash
@@ -250,11 +252,21 @@ cd meali_websocket/chat-service
 ./gradlew build
 ```
 
+### python 서비스 실행
+```bash
+# 디렉터리 이동
+cd meali_python
+
+#배포 파일 실행
+./deploy.sh
+```
+
 ### 전체 서비스 실행 순서
 1. **인프라 서비스 실행**: `docker-compose -f docker-compose.infra.yml up -d`
 2. **백엔드 서비스 실행**: `cd meali_be && docker-compose up -d`
 3. **WebSocket 서비스 실행**: `cd meali_websocket/chat-service && ./gradlew bootRun`
-4. **프론트엔드 실행**: `cd meali_fe/meali && npm run dev`
+4. **AI 서비스 실행**: `cd meali_python && ./deploy.sh`
+5. **프론트엔드 실행**: `cd meali_fe/meali && npm run dev`
 
 ### 🔗 추가 문서 링크
 > #### Swagger API 문서 확인
