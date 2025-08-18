@@ -100,7 +100,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
   // 멘토/멘티 목록 테이블 헤더
   const renderUserHeader = () => (
     <tr className="w-full border-b-2 border-primary">
-      <th className="py-5" style={{ width: '20%' }}>
+      <th className="py-5" style={{ width: '15%' }}>
         <IconText
           iconName="UserIcon"
           iconSize="sm"
@@ -110,7 +110,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           className="justify-center"
         />
       </th>
-      <th style={{ width: '20%' }}>
+      <th style={{ width: '15%' }}>
         <IconText
           iconName="BuildingLibraryIcon"
           iconSize="sm"
@@ -120,7 +120,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           className="justify-center"
         />
       </th>
-      <th style={{ width: '20%' }}>
+      <th style={{ width: '25%' }}>
         <IconText
           iconName="EnvelopeIcon"
           iconSize="sm"
@@ -130,7 +130,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({
           className="justify-center"
         />
       </th>
-      <th style={{ width: '20%' }}>
+      <th style={{ width: '25%' }}>
         <IconText
           iconName="PhoneIcon"
           iconSize="sm"

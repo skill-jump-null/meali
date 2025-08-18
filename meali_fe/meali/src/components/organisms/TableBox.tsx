@@ -16,6 +16,7 @@ interface RoomData {
 
 // 멘토/멘티 목록 데이터 타입
 interface UserData {
+  userId: string; // userId 추가
   name: string;
   email: string;
   school: string;
@@ -27,6 +28,7 @@ export interface TableBoxProps {
   roomData?: RoomData[];
   userData?: UserData[];
   onDeleteMultipleRooms?: (roomIds: string[]) => void; // 다중 방 삭제 핸들러
+  onDeleteMultipleUsers?: (userIds: string[]) => void; // 다중 사용자 삭제 핸들러
   originalRoomData?: any[]; // 원본 API 데이터 추가
 }
 
@@ -37,6 +39,7 @@ const TableBox: React.FC<TableBoxProps> = ({
   roomData = [],
   userData = [],
   onDeleteMultipleRooms,
+  onDeleteMultipleUsers,
   originalRoomData = [], // 원본 API 데이터
 }) => {
   const location = useLocation();
@@ -69,18 +72,34 @@ const TableBox: React.FC<TableBoxProps> = ({
   };
 
   const handleBulkDelete = () => {
-    if (!isRoomPath || !onDeleteMultipleRooms) return;
-
-    // 선택된 방들의 ID 수집
-    const selectedRoomIds = roomData
-      .filter((_, index) => selectedItems[index])
-      .map((room) => room.roomId);
-
-    if (selectedRoomIds.length === 0) return;
-
-    const message = `선택된 ${selectedRoomIds.length}개의 방을 정말로 삭제하시겠습니까?`;
-    if (confirm(message)) {
-      onDeleteMultipleRooms(selectedRoomIds);
+    if (isRoomPath) {
+      if (!onDeleteMultipleRooms) return;
+      // 선택된 방들의 ID 수집
+      const selectedRoomIds = roomData
+        .filter((_, index) => selectedItems[index])
+        .map((room) => room.roomId);
+      if (selectedRoomIds.length === 0) return;
+      const message = `선택된 ${selectedRoomIds.length}개의 방을 정말로 삭제하시겠습니까?`;
+      if (confirm(message)) {
+        onDeleteMultipleRooms(selectedRoomIds);
+      }
+    } else {
+      if (!onDeleteMultipleUsers) return;
+      // 선택된 사용자들의 ID 수집
+      console.log('🔍 userData:', userData);
+      console.log('🔍 selectedItems:', selectedItems);
+      const selectedUserIds = userData
+        .map((user, index) => {
+          console.log(`🔍 사용자 ${index}:`, user, '선택됨:', selectedItems[index]);
+          return selectedItems[index] ? user.userId : null;
+        })
+        .filter((id): id is string => id !== null);
+      console.log('🔍 최종 selectedUserIds:', selectedUserIds);
+      if (selectedUserIds.length === 0) return;
+      const message = `선택된 ${selectedUserIds.length}명의 사용자를 정말로 삭제하시겠습니까?`;
+      if (confirm(message)) {
+        onDeleteMultipleUsers(selectedUserIds);
+      }
     }
   };
 

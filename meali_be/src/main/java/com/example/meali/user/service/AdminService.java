@@ -10,11 +10,17 @@ import com.example.meali.room.repository.RoomRepository;
 import com.example.meali.chat.repository.ChattingMessageRepository;
 import com.example.meali.user.dto.request.admin.AdminRoomCreateRequest;
 import com.example.meali.user.dto.request.admin.AdminRoomManageRequest;
+import com.example.meali.user.dto.request.profile.ProfileUpdateRequest;
 import com.example.meali.user.dto.response.admin.AdminRoomCreateResponse;
 import com.example.meali.user.dto.response.admin.AdminRoomListResponse;
 import com.example.meali.user.dto.response.admin.AdminRoomManageResponse;
+import com.example.meali.user.dto.response.profile.ProfileUpdateResponse;
 import com.example.meali.user.entity.User;
+import com.example.meali.user.repository.ParentRepository;
+import com.example.meali.user.repository.RefreshTokenRepository;
+import com.example.meali.user.repository.TeacherRepository;
 import com.example.meali.user.repository.UserRepository;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -26,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,6 +44,10 @@ public class AdminService {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final RoomMemberRepository roomMemberRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final ParentRepository parentRepository;
+    private final TeacherRepository teacherRepository;
+    private final UserService userService;
     private final ChattingMessageRepository chattingMessageRepository;
 
     // 전체 방 목록 조회 (페이징) | [GET] /api/admin/rooms
@@ -101,6 +112,21 @@ public class AdminService {
                 .allMatch(user -> "MENTEE".equals(user.getRole()));
         if (!allMentees) {
             throw new CustomException(ErrorCode.ADMIN_003);
+        }
+
+        if (request.getExpiredAt() != null) {
+            LocalDateTime createdAt = request.getCreatedAt() != null ? request.getCreatedAt() :
+                    LocalDateTime.now();
+
+            // 만료일이 생성일보다 빠른지 검증
+            if (request.getExpiredAt().isBefore(createdAt)) {
+                throw new CustomException(ErrorCode.ROOM_003);
+            }
+
+            // 만료일이 현재 시간보다 빠른지 검증 (과거 날짜 방지)
+            if (request.getExpiredAt().isBefore(LocalDateTime.now())) {
+                throw new CustomException(ErrorCode.ROOM_004);
+            }
         }
 
         // 방 생성
@@ -279,16 +305,27 @@ public class AdminService {
                     .filter(user -> menteesToAdd.contains(user.getId()))
                     .collect(Collectors.toList());
 
-            List<RoomMember> newMenteeMembers = usersToAdd.stream()
-                    .map(user -> RoomMember.builder()
+            for (User user : usersToAdd) {
+                // 기존에 존재하는 멤버인지 확인 (deleted=true인 경우 포함)
+                // 삭제된 멤버도 조회하려면 별도 쿼리 필요
+                Optional<RoomMember> existingMember = roomMemberRepository.findByRoomIdAndUserIdIncludingDeleted(roomId, user.getId());
+
+                if (existingMember.isPresent()) {
+                    // 이미 존재하면 deleted=false로 복구
+                    RoomMember member = existingMember.get();
+                    member.restore(); // BaseEntity의 restore 메서드 사용
+                    roomMemberRepository.save(member);
+                } else {
+                    // 새로 생성
+                    RoomMember newMember = RoomMember.builder()
                             .id(new RoomMemberId(roomId, user.getId()))
                             .room(room)
                             .user(user)
-                            .build())
-                    .collect(Collectors.toList());
-            
-            roomMemberRepository.saveAll(newMenteeMembers);
-            addedMembers = usersToAdd;
+                            .build();
+                    roomMemberRepository.save(newMember);
+                }
+                addedMembers.add(user);
+            }
             log.info("멘티 추가 완료: roomId={}, addedCount={}", roomId, addedMembers.size());
         }
 
@@ -348,5 +385,66 @@ public class AdminService {
         log.info("사용자 검색 완료: 총 {}개 사용자", userPage.getTotalElements());
         return userPage;
     }
+
+    // 관리자용 사용자 리스트 삭제
+    @Transactional
+    public void deleteUsers(List<String> userIds){
+
+        log.info("관리자 사용자 삭제 시작: userCount={}", userIds.size());
+        for(String userId : userIds){
+            User user = userRepository.findById(userId)
+                    .orElseThrow(()->new CustomException(ErrorCode.USER_001));
+
+            log.info("사용자 삭제 처리 중 : userId={}, role={}", userId, user.getRole());
+
+            // 관련 데이터 삭제
+            refreshTokenRepository.deleteByUserId(userId);
+
+            // 멘티인 경우 학부모/교사 정보도 삭제
+            if ("MENTEE".equals(user.getRole())) {
+                if (user.getParentId() != null) {
+                    parentRepository.deleteById(user.getParentId());
+                    log.info("학부모 삭제 완료 parentId={}", user.getParentId());
+                }
+                if (user.getTeacherId() != null) {
+                    teacherRepository.deleteById(user.getTeacherId());
+                    log.info("교사 삭제 완료 teahcerId={}", user.getTeacherId());
+                }
+            }
+            
+            // 방 멤버 관계 삭제
+            List<RoomMember> roomMembers = roomMemberRepository.findByUserId(userId);
+            if (!roomMembers.isEmpty()) {
+                roomMemberRepository.deleteAll(roomMembers);
+                log.info("방 멤버 관계 삭제 완료");
+            }
+            
+            // 사용자 삭ㅈ
+            userRepository.deleteById(userId);
+            log.info("사용자 삭제 완료 : userId={}", userId);
+        }
+
+        log.info("사요자 삭제 완료 : userCount={}", userIds.size());
+    }
+
+    // 관리자용 사용자 프로필 수정
+    @Transactional
+    public ProfileUpdateResponse updateUserProfile(String userId, ProfileUpdateRequest request) {
+
+        log.info("관리자 프로필 수정 시작: targetUserId={}", userId);
+
+        // 대상 사용자 존재 확인
+        if (!userRepository.existsById(userId)) {
+            throw new CustomException(ErrorCode.USER_001);
+        }
+
+        // UserService의 updateUserProfile 호출
+        ProfileUpdateResponse response = userService.updateUserProfile(userId, request);
+
+        log.info("관리자 프로필 수정 완료: targetUserId={}", userId);
+
+        return response;
+    }
+
 
 }

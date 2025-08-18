@@ -17,6 +17,7 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
         secure: false,
+        timeout: 60000, // 60초 타임아웃
       },
     },
   },

@@ -16,7 +16,7 @@ export interface ChatMessage {
 // 채팅 목록 조회 응답 타입
 export interface ChatMessagesResponse {
   success: boolean;
-  message: string;
+  message: ChatMessage;
   data: {
     messages: ChatMessage[];
     hasMore: boolean;
@@ -61,6 +61,7 @@ export const fetchChatMessagesApi = async (
   }
 
   const result = await response.json();
+
   return result;
 };
 
@@ -79,7 +80,8 @@ export const useChatMessages = (roomId: string, limit: number = 50) => {
     getNextPageParam: (lastPage) => {
       return lastPage.data.hasMore ? lastPage.data.cursor : undefined;
     },
-    staleTime: 1000 * 60 * 2, // 2분간 캐시 유지
+    staleTime: 1000 * 10, // 10초간 캐시 유지 (더 자주 새로고침)
+    refetchOnWindowFocus: true, // 윈도우 포커스 시 자동 새로고침
   });
 };
 

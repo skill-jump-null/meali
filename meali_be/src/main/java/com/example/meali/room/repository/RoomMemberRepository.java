@@ -31,5 +31,9 @@ public interface RoomMemberRepository extends JpaRepository<RoomMember, RoomMemb
     @Query(value = "SELECT * FROM room_member WHERE room_id = :roomId", nativeQuery = true)
     List<RoomMember> findAllByRoomIdIncludingDeleted(@Param("roomId") String roomId);
 
+    @Query(value = "SELECT * FROM room_member WHERE room_id = :roomId AND user_id = :userId",
+            nativeQuery = true)
+    Optional<RoomMember> findByRoomIdAndUserIdIncludingDeleted(@Param("roomId") String roomId, @Param("userId") String userId);
+
 }
 

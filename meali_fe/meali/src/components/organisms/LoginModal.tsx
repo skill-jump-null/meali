@@ -7,6 +7,7 @@ import { useAppNavigate } from '../../router/hooks';
 import { useAuthStore } from '../../store/authStore';
 import Button from '../atoms/Button';
 import InputField from '../molecules/InputField';
+import logo from '../../asset/logo.png';
 
 interface LoginFormData {
   email: string;
@@ -90,7 +91,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
       <div className={clsx('bg-background rounded-lg p-8 w-full max-w-sm', className)}>
         {/* 로고 영역 */}
         <div className="text-center mb-8">
-          <img src="/src/asset/logo.png" alt="로고" className="mx-auto h-12 w-auto" />
+          <img src={logo} alt="로고" className="mx-auto h-12 w-auto" />
         </div>
 
         {/* 로그인 폼 영역 */}

@@ -10,6 +10,7 @@ import {
   convertRoomFormToApiFormat,
   SelectedUser,
 } from '@/api/room';
+import { useUpdateRoom } from '@/api/admin';
 
 const AdminCreateRoomPage: React.FC = () => {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ const AdminCreateRoomPage: React.FC = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { createRoom, isLoading } = useCreateRoom();
+  const updateRoomMutation = useUpdateRoom();
 
   // location.state에서 전달받은 데이터 확인
   const locationState = location.state as { roomData?: any; isEdit?: boolean } | null;
@@ -48,6 +50,8 @@ const AdminCreateRoomPage: React.FC = () => {
     // state에서 전달받은 데이터가 있는 경우 우선 사용
     if (roomDataFromState) {
       console.log('Using roomData from state:', roomDataFromState);
+      console.log('멘토 데이터 구조:', roomDataFromState.mentor);
+      console.log('멘티 데이터 구조:', roomDataFromState.mentees);
 
       // 날짜를 YYYY-MM-DD 형식으로 변환 (로컬 시간 기준)
       const startDate = formatDateToLocal(roomDataFromState.createdAt);
@@ -59,22 +63,31 @@ const AdminCreateRoomPage: React.FC = () => {
           expiredAt: roomDataFromState.expiredAt,
         },
         converted: { startDate, endDate },
-      }); // 멘토 정보 변환
+      }); 
+      
+      // 멘토 정보 변환 (여러 가능한 ID 필드 확인)
       const mentorList: SelectedUser[] = roomDataFromState.mentor
         ? [
             {
-              id: roomDataFromState.mentor.userId,
+              id: roomDataFromState.mentor.userId || roomDataFromState.mentor.id || roomDataFromState.mentor.mentorId,
               name: roomDataFromState.mentor.name,
             },
           ]
         : [];
 
-      // 멘티 정보 변환
+      // 멘티 정보 변환 (여러 가능한 ID 필드 확인)
       const menteeList: SelectedUser[] =
-        roomDataFromState.mentees?.map((mentee: any) => ({
-          id: mentee.userId,
-          name: mentee.name,
-        })) || [];
+        roomDataFromState.mentees?.map((mentee: any) => {
+          const menteeId = mentee.userId || mentee.id || mentee.menteeId;
+          console.log('멘티 ID 매핑:', { mentee, selectedId: menteeId });
+          return {
+            id: menteeId,
+            name: mentee.name,
+          };
+        }).filter((mentee: SelectedUser) => mentee.id) || []; // ID가 없는 멘티 제외
+
+      console.log('변환된 멘토 목록:', mentorList);
+      console.log('변환된 멘티 목록:', menteeList);
 
       return {
         startDate,
@@ -119,9 +132,45 @@ const AdminCreateRoomPage: React.FC = () => {
   }, [isEditMode, roomDataFromState, roomDetail]);
 
   const handleSubmit = (formData: RoomFormData) => {
+    console.log('📝 handleSubmit 호출됨:', { formData, isEditMode });
+    
     if (isEditMode) {
-      // TODO: 편집 모드 로직 구현 (향후 스마트 API 연동 시 추가)
-      alert('편집 기능은 준비 중입니다.');
+      // 편집 모드 - 방 수정
+      const currentRoomId = roomId || roomDataFromState?.id;
+      
+      if (!currentRoomId) {
+        alert('방 ID를 찾을 수 없습니다.');
+        return;
+      }
+
+      console.log('🔧 방 수정 데이터 준비:', {
+        currentRoomId,
+        formDataMenteeList: formData.menteeList,
+        endDate: formData.endDate,
+      });
+
+      const updateData = {
+        expiredAt: new Date(formData.endDate).toISOString().slice(0, 19), // "2026-12-31T23:59:59" 형식으로 변환
+        menteeIds: formData.menteeList.map(mentee => {
+          console.log('멘티 ID 추출:', { mentee, id: mentee.id });
+          return mentee.id;
+        }).filter(id => id !== null && id !== undefined), // null/undefined 제거
+      };
+
+      // console.log('🚀 최종 방 수정 요청 데이터:', updateData);
+
+      updateRoomMutation.mutate(
+        { roomId: currentRoomId, data: updateData },
+        {
+          onSuccess: () => {
+            alert('방이 성공적으로 수정되었습니다.');
+            navigate('/admin/rooms');
+          },
+          onError: (error) => {
+            alert(`방 수정 실패: ${error.message}`);
+          },
+        }
+      );
       return;
     }
 
@@ -162,7 +211,7 @@ const AdminCreateRoomPage: React.FC = () => {
         <RoomForm
           onSubmit={handleSubmit}
           onCancel={handleCancel}
-          isLoading={isLoading}
+          isLoading={isLoading || updateRoomMutation.isPending}
           mode={mode}
           initialData={initialFormData}
         />

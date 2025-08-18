@@ -96,10 +96,10 @@ export const convertRoomFormToApiFormat = (
   formData: RoomFormData,
   title?: string, // 백엔드에서 제거될 예정이므로 optional로 변경
 ): CreateRoomRequest => {
-  // 시작일을 createdAt으로 사용 (ISO 8601 형식으로 변환)
-  const createdAt = new Date(formData.startDate).toISOString();
-  // 종료일을 expiredAt으로 사용 (ISO 8601 형식으로 변환)
-  const expiredAt = new Date(formData.endDate).toISOString();
+  // 시작일을 createdAt으로 사용 (스웨거 형식으로 변환)
+  const createdAt = new Date(formData.startDate).toISOString().slice(0, 19);
+  // 종료일을 expiredAt으로 사용 (스웨거 형식으로 변환)
+  const expiredAt = new Date(formData.endDate).toISOString().slice(0, 19);
 
   // 멘토는 한 명만 있어야 함
   if (formData.mentorList.length !== 1) {
@@ -141,8 +141,14 @@ export const useCreateRoom = () => {
   const createRoomMutation = useMutation<CreateRoomResponse, Error, CreateRoomRequest>({
     mutationFn: createRoomApi,
     onSuccess: () => {
-      // 방 목록 캐시 무효화하여 새로운 방이 목록에 반영되도록 함
+      // 일반 방 목록 캐시 무효화
       queryClient.invalidateQueries({ queryKey: ['rooms'] });
+      
+      // 관리자 방 목록 캐시들도 무효화 (관리자 페이지에서 방 생성 시 즉시 반영)
+      queryClient.invalidateQueries({ queryKey: ['adminRooms'] });
+      queryClient.invalidateQueries({ queryKey: ['infiniteAdminRooms'] });
+      
+      console.log('✅ 방 생성 성공 - 모든 방 목록 캐시 무효화 완료');
     },
   });
 

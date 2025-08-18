@@ -112,7 +112,8 @@ export const useWebSocket = ({
     }
 
     // 최대 재연결 시도 횟수 제한
-    if (connectionAttemptRef.current >= 10) {
+    if (connectionAttemptRef.current >= 5) {
+      console.log('WebSocket 최대 재연결 시도 횟수 초과');
       setStatus('ERROR');
       return;
     }
@@ -149,21 +150,42 @@ export const useWebSocket = ({
       onDisconnect?.();
 
       // 정상 종료(1000)가 아닌 경우 재연결 시도
-      if (event.code !== 1000 && connectionAttemptRef.current < 10) {
+      if (event.code !== 1000 && connectionAttemptRef.current < 5) {
         connectionAttemptRef.current += 1;
+        const delay = Math.min(10000, 3000 * connectionAttemptRef.current); // 3초, 6초, 9초, 12초, 15초
+        console.log(
+          `WebSocket 재연결 시도 ${connectionAttemptRef.current}/5 - ${delay}ms 후 재시도`,
+        );
+
         reconnectTimeoutRef.current = window.setTimeout(() => {
           setStatus('RECONNECTING');
           connect();
-        }, 5000);
-      } else if (connectionAttemptRef.current >= 10) {
+        }, delay);
+      } else if (connectionAttemptRef.current >= 5) {
+        console.log('WebSocket 재연결 최대 시도 횟수 초과');
         setStatus('ERROR');
       }
     };
 
     // 연결 오류 시
     wsRef.current.onerror = (error) => {
+      console.error('WebSocket connection error:', error);
       setStatus('ERROR');
       onError?.(error);
+
+      // 연결 오류 시에도 재연결 시도
+      if (connectionAttemptRef.current < 5) {
+        connectionAttemptRef.current += 1;
+        const delay = Math.min(10000, 3000 * connectionAttemptRef.current);
+        console.log(
+          `WebSocket 오류 후 재연결 시도 ${connectionAttemptRef.current}/5 - ${delay}ms 후 재시도`,
+        );
+
+        reconnectTimeoutRef.current = window.setTimeout(() => {
+          setStatus('RECONNECTING');
+          connect();
+        }, delay);
+      }
     };
   }, [user]); // 불필요한 의존성 제거로 무한 재생성 방지
 

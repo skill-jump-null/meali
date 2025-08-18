@@ -87,6 +87,15 @@ export const useAppNavigate = () => {
       navigate(routes.roomAIProblem(targetRoomId), options);
     }, // AI 문제 페이지로 이동
 
+    goToAIProblemDetail: (problemId: string, roomId?: string, options?: NavigationOptions) => {
+      const targetRoomId = roomId || currentRoomId;
+      if (!targetRoomId) {
+        console.warn('Room ID가 필요합니다.');
+        return;
+      }
+      navigate(routes.roomAIProblemDetail(targetRoomId, problemId), options);
+    }, // AI 문제 상세 페이지로 이동
+
     goToStudy: (roomId?: string, options?: NavigationOptions) => {
       const targetRoomId = roomId || currentRoomId;
       if (!targetRoomId) {
@@ -110,8 +119,10 @@ export const useRoomParams = () => {
   return {
     roomId: params.roomId,
     noticeId: params.noticeId,
+    problemId: params.problemId,
     hasRoomId: !!params.roomId,
     hasNoticeId: !!params.noticeId,
+    hasProblemId: !!params.problemId,
   };
 };
 
