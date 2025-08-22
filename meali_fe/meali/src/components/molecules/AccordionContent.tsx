@@ -76,7 +76,7 @@ const AccordionContent: React.FC<AccordionContentProps> = ({
           {/* 정답 텍스트만 있는 경우 */}
           {answerText && !startDateText && !endDateText && (
             <LabelText
-              labelChildren="정답"
+              labelChildren=""
               textChildren={answerText}
               direction="horizontal"
               gap="md"
