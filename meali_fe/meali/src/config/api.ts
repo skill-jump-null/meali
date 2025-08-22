@@ -18,6 +18,11 @@ export const API_CONFIG = {
     },
     ROOM: {
       LIST: '/api/rooms',
+      PROBLEMS_HEALTH: (roomId: string) => `/api/${roomId}/problems/health`,
+      PROBLEMS: (roomId: string) => `/api/${roomId}/problems`,
+      PROBLEMS_GENERATE: (roomId: string) => `/api/${roomId}/problems/generate`,
+      PROBLEMS_UPLOAD: (roomId: string) => `/api/${roomId}/problems/upload`,
+      PROBLEMS_DETAIL: (roomId: string, problemId: string) => `/api/${roomId}/problems/${problemId}`,
     },
     NOTICE: {
       LIST: (roomId: string) => `/api/rooms/${roomId}/notices`,

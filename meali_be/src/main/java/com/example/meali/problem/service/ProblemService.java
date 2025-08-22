@@ -21,9 +21,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
-import software.amazon.awssdk.services.s3.S3Client;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
@@ -88,7 +88,7 @@ public class ProblemService {
                         .title(title)
                         .thumbnailUrl((String) responseBody.get("thumbnailUrl"))
                         .question((String) responseBody.get("problem"))
-                        .answer("math".equals(subject.getName()) ? (String) responseBody.get("answer") : null)
+                        .answer("math".equals(subject.getName()) ? null : (String) responseBody.get("answer"))
                         .userId(userId)
                         .roomId(roomId)
                         .build();
@@ -115,7 +115,7 @@ public class ProblemService {
     public List<ProblemInfo> getAllProblems(String roomId, String userId) {
         roomValidator.validateRoomMember(roomId, userId);
 
-        List<Problem> problems = problemRepository.findAllByUserIdAndRoomId(userId, roomId)
+        List<Problem> problems = problemRepository.findAllByUserIdAndRoomIdOrderByCreatedAtDesc(userId, roomId)
                 .orElseThrow(() -> new CustomException(ErrorCode.SERVER_001));
 
         return problems.stream()

@@ -54,7 +54,7 @@ const LabelText: React.FC<LabelTextProps> = ({
 
   return (
     <div className={clsx('flex', flexDirection, gapClass, alignStyles[finalAlign], className)}>
-      <Label labelWeight={labelWeight} {...labelProps}>
+      <Label labelWeight={labelWeight} className="whitespace-nowrap" {...labelProps}>
         {labelChildren}
       </Label>
       <Text textVariant={textVariant}>{textChildren}</Text>

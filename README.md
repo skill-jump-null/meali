@@ -84,11 +84,12 @@
 
 ## 🛠 기술스택
 
-| 영역        | 사용 기술                                                      |
-|------------|----------------------------------------------------------------|
+| 영역        | 사용 기술                                              |
+|------------|--------------------------------------------------------|
 | Frontend   | React 18, TypeScript 5, Vite 7, Tailwind CSS 3, React Router DOM 7, React Query 5, Zustand 5, Axios 1, React Hook Form 7 |
 | Backend    | Java 21, Spring Boot 3, Spring Security, Spring Data JPA, Spring WebSocket, Spring WebFlux, Spring Kafka, JWT, MySQL, SpringDoc OpenAPI 2, Lombok |
 | WebSocket  | Spring Boot 3, Java 21 |
+| AI         | Python 3.10, FastAPI, OCR, PIL |
 | Infrastructure & DevOps | Docker, Docker Compose, Jenkins, Redis 7, Apache Kafka, Zookeeper, EC2, S3 |
 
 ## 📁 프로젝트 구조
@@ -163,6 +164,23 @@ S13P11A407/
 │           ├── main/
 │           │   ├── java/             # Java 소스 코드
 │           │   └── resources/        # 설정 파일
+├── meali_python/                     # Python AI 서비스
+│   ├── app.py                        # FastAPI 메인 애플리케이션
+│   ├── config.py                     # 설정 파일
+│   ├── deploy.sh                     # 배포 스크립트
+│   ├── docker-compose.yml            # Docker Compose 설정
+│   ├── Dockerfile                    # Python 컨테이너 이미지 빌드
+│   ├── ocr_utils.py                  # OCR 유틸리티 함수
+│   ├── requirements.txt              # Python 의존성 목록
+│   ├── s3_thumbnail_uploader.py      # S3 업로드 유틸리티
+│   ├── 초중고 수학 교과과정.xlsx     # 교과과정 데이터
+│   ├── english_test.png              # 영어 테스트 이미지
+│   ├── korean_test.png               # 국어 테스트 이미지
+│   ├── math_test.png                 # 수학 테스트 이미지
+│   └── services/                     # AI 처리 서비스 모듈
+│       ├── english.py                # 영어 문제 처리
+│       ├── korean.py                 # 국어 문제 처리
+│       └── math.py                   # 수학 문제 처리
 └── 팀원별 디렉터리/                  # 팀원별 README.md
     ├── 나윤빈/
     ├── 문한결/
@@ -176,90 +194,10 @@ S13P11A407/
 
 ![시스템 아키텍처](./meali_asset/아키텍처.png)
 
-## ⚡ 시작하기
-
-### 사전 요구사항
-- Docker & Docker Compose
-- Java 21
-- Node.js 18+
-- Git
-
-### 인프라 서비스 실행
-```bash
-# Redis, Kafka, Zookeeper 실행
-docker-compose -f docker-compose.infra.yml up -d
-
-# 서비스 상태 확인
-docker-compose -f docker-compose.infra.yml ps
-
-# 서비스 중지
-docker-compose -f docker-compose.infra.yml down
-```
-
-### 백엔드 실행
-```bash
-# 디렉터리 이동
-cd meali_be
-
-# 개발 환경 실행 (Docker)
-docker-compose up -d
-
-# 또는 로컬 실행
-./gradlew bootRun
-
-# 빌드
-./gradlew build
-
-# 테스트
-./gradlew test
-
-# 운영 환경 실행
-docker-compose -f docker-compose.prod.yml up -d
-```
-
-### 프론트엔드 실행
-```bash
-# 디렉터리 이동
-cd meali_fe/meali
-
-# 의존성 설치
-npm install
-
-# 개발 서버 실행
-npm run dev
-
-# 빌드
-npm run build
-
-# 빌드 결과 미리보기
-npm run preview
-
-# 린트 검사
-npm run lint
-```
-
-### WebSocket 서비스 실행
-```bash
-# 디렉터리 이동
-cd meali_websocket/chat-service
-
-# 빌드 및 실행
-./gradlew bootRun
-
-# 빌드
-./gradlew build
-```
-
-### 전체 서비스 실행 순서
-1. **인프라 서비스 실행**: `docker-compose -f docker-compose.infra.yml up -d`
-2. **백엔드 서비스 실행**: `cd meali_be && docker-compose up -d`
-3. **WebSocket 서비스 실행**: `cd meali_websocket/chat-service && ./gradlew bootRun`
-4. **프론트엔드 실행**: `cd meali_fe/meali && npm run dev`
-
 ### 🔗 추가 문서 링크
 > #### Swagger API 문서 확인
 > http://i13a407.p.ssafy.io:8080/swagger-ui/index.html#/
-> 
+>
 > #### 팀 Notion
 > https://www.notion.so/NULL-A407-22a021b19b2b8064bdccfa842274448a
 >

@@ -90,7 +90,7 @@ const AccordionContent: React.FC<AccordionContentProps> = ({
       {/* 설명 텍스트 */}
       {descriptionText && (
         <div className="px-8 py-4">
-          <Text textVariant={descriptionVariant} className="leading-relaxed">
+          <Text textVariant={descriptionVariant} className="leading-relaxed whitespace-pre-wrap">
             {descriptionText}
           </Text>
         </div>

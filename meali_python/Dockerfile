@@ -8,18 +8,24 @@ ENV PYTHONDONTWRITEBYTECODE=1
 
 WORKDIR /app
 
-# 시스템 패키지 설치
+# 시스템 패키지 설치  
 RUN apt-get update && apt-get install -y \
     python3.10 \
     python3.10-dev \
     python3-pip \
-    # PaddleOCR 필수 의존성
+    # EasyOCR 필수 의존성 (OpenCV 기반)
     libgl1-mesa-glx \
     libglib2.0-0 \
-    libgomp1 \
-    libgcc-s1 \
-    # OpenCV 의존성 (headless를 위한 최소 요구사항)
-    libgtk-3-0 \
+    # OpenCV 의존성
+    libsm6 \
+    libxext6 \
+    libfontconfig1 \
+    libxrender1 \
+    # 한글 폰트 지원
+    fonts-nanum \
+    fonts-nanum-coding \
+    fonts-nanum-extra \
+    fontconfig \
     # 추가 의존성
     wget \
     curl \

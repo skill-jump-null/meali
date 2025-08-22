@@ -4,7 +4,8 @@ import os
 from config import Config
 from ocr_utils import extract_text_from_image, get_ocr_pool_stats
 from openai import OpenAI
-from services import math,english,korean
+from services import math, english, korean
+from s3_thumbnail_uploader import generate_and_upload_thumbnail
 
 # 환경변수 검증
 try:
@@ -55,34 +56,47 @@ def generate_problem(req: ProblemRequest):
         # OCR로 텍스트 추출
         extracted_text = extract_text_from_image(req.image_path)
         subject = req.subject.lower()
-
+        
         if subject == "math":
             # Math는 S3 URL 반환
             problem_url = math.process_math(req.image_path)
             if problem_url.startswith("⚠️"):
                 return {"error": problem_url}
-            return {"subject": "math", "problem": problem_url}
-
+            return {
+                "subject": "math", 
+                "problem": problem_url,
+                "thumbnailUrl": problem_url  # math의 경우 problem과 동일
+            }
         elif subject == "english":
             # English는 JSON 형태 반환
             result = english.generate_english_problem(extracted_text)
+            problem_text = result.get("problem", "")
+            
+            # 텍스트 기반 썸네일 생성 및 S3 업로드
+            thumbnail_url = generate_and_upload_thumbnail(problem_text, subject)
+            
             return {
                 "subject": "english",
-                "problem": result.get("problem", ""),
-                "answer": result.get("answer", "")
+                "problem": problem_text,
+                "answer": result.get("answer", ""),
+                "thumbnailUrl": thumbnail_url
             }
-
         elif subject == "korean":
             # Korean은 JSON 형태 반환
             result = korean.generate_korean_problem(extracted_text)
+            problem_text = result.get("problem", "")
+            
+            # 텍스트 기반 썸네일 생성 및 S3 업로드
+            thumbnail_url = generate_and_upload_thumbnail(problem_text, subject)
+            
             return {
                 "subject": "korean",
-                "problem": result.get("problem", ""),
-                "answer": result.get("answer", "")
+                "problem": problem_text,
+                "answer": result.get("answer", ""),
+                "thumbnailUrl": thumbnail_url
             }
         else:
             return {"error": f"지원하지 않는 과목입니다: {subject}"}
-
     except Exception as e:
         return {"error": f"문제 생성 중 오류 발생: {str(e)}"}
 
