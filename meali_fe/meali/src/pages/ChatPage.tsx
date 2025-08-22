@@ -587,7 +587,7 @@ const ChatPage: React.FC = () => {
     <RoomLayout userRole="member">
       <div className="flex flex-col h-[calc(100vh-200px)] min-h-[620px]">
         {/* 연결 상태 표시 */}
-        <div className="px-4 py-2 bg-gray-50 border-b">
+        {/* <div className="px-4 py-2 bg-gray-50 border-b">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm">
               <div
@@ -623,10 +623,10 @@ const ChatPage: React.FC = () => {
               {status === 'ERROR' && (
                 <span className="text-xs text-gray-500 ml-2">(서버에 연결할 수 없습니다)</span>
               )}
-            </div>
+            </div> */}
 
-            {/* 수동 재연결 버튼 */}
-            {(status === 'ERROR' || status === 'DISCONNECTED') && (
+        {/* 수동 재연결 버튼 */}
+        {/* {(status === 'ERROR' || status === 'DISCONNECTED') && (
               <div className="flex gap-2">
                 <button
                   onClick={() => {
@@ -640,7 +640,7 @@ const ChatPage: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
+        </div> */}
 
         {/* 채팅 내용 영역 */}
         <div ref={chatContainerRef} className="flex-1 overflow-y-auto px-4 py-4">
