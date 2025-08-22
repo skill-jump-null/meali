@@ -19,10 +19,18 @@ const AIProblemPage: React.FC = () => {
   } | null>(null);
 
   // 문제 생성 서비스 상태 확인 훅 사용
-  const { data: healthData, isLoading: isLoadingHealth, error: healthError } = useProblemsHealth(roomId);
-  
+  const {
+    data: healthData,
+    isLoading: isLoadingHealth,
+    error: healthError,
+  } = useProblemsHealth(roomId);
+
   // 문제 전체 조회 훅 사용
-  const { data: problemsData, isLoading: isLoadingProblems, error: problemsError } = useProblems(roomId);
+  const {
+    data: problemsData,
+    isLoading: isLoadingProblems,
+    error: problemsError,
+  } = useProblems(roomId);
 
   const openAIModal = () => setIsAIModalOpen(true);
   const closeAIModal = () => {
@@ -33,15 +41,13 @@ const AIProblemPage: React.FC = () => {
     goToAIProblemDetail(problemId, roomId);
   };
 
-
-
   return (
     <RoomLayout userRole="member">
       <div className="sm:px-8 md:px-12 space-y-6">
         <TitleBox iconName="PencilSquareIcon" titleText="AI 문제" />
 
         {/* 문제 생성 서비스 상태 표시 */}
-        <span className="text-sm text-gray-600">
+        {/* <span className="text-sm text-gray-600">
           {isLoadingHealth ? (
             <span className="text-blue-500">서비스 상태 확인 중...</span>
           ) : healthError ? (
@@ -51,7 +57,7 @@ const AIProblemPage: React.FC = () => {
               {healthData?.data || '서비스 상태 확인 실패'}
             </span>
           )}
-        </span>
+        </span> */}
 
         {/* 로딩 상태 */}
         {isLoadingProblems && (
@@ -68,14 +74,16 @@ const AIProblemPage: React.FC = () => {
         )}
 
         {/* AI 문제 안내 정보 박스 - 문제가 없을 때만 표시 */}
-        {!isLoadingProblems && !problemsError && (!problemsData?.data || problemsData.data.length === 0) && (
-          <InformationBox
-            iconName="SparklesIcon"
-            titleText="AI 문제를 생성해 보세요."
-            descriptionText="취약한 문제나 어려운 문제를 업로드하고 비슷한 유형의 문제를 생성해 보세요."
-            informationVariant="warning"
-          />
-        )}
+        {!isLoadingProblems &&
+          !problemsError &&
+          (!problemsData?.data || problemsData.data.length === 0) && (
+            <InformationBox
+              iconName="SparklesIcon"
+              titleText="AI 문제를 생성해 보세요."
+              descriptionText="취약한 문제나 어려운 문제를 업로드하고 비슷한 유형의 문제를 생성해 보세요."
+              informationVariant="warning"
+            />
+          )}
 
         {/* 생성된 문제 목록 */}
         {problemsData?.data && problemsData.data.length > 0 && (
@@ -89,10 +97,10 @@ const AIProblemPage: React.FC = () => {
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">{problem.title}</h3>
                 {problem.thumbnail && (
                   <div className="mb-4">
-                    <img 
-                      src={problem.thumbnail} 
+                    <img
+                      src={problem.thumbnail}
                       alt={problem.title}
-                      className="w-full h-48 object-cover rounded-lg"
+                      className="w-full h-auto object-cover rounded-lg"
                     />
                   </div>
                 )}
@@ -126,7 +134,7 @@ const AIProblemPage: React.FC = () => {
             setNotification({
               type: 'progress',
               title: 'AI 문제 생성중',
-              description: '문제를 생성하고 있습니다. 잠시만 기다려주세요.'
+              description: '문제를 생성하고 있습니다. 잠시만 기다려주세요.',
             });
           }}
           onSuccess={(imageUrl) => {
@@ -134,7 +142,7 @@ const AIProblemPage: React.FC = () => {
             setNotification({
               type: 'success',
               title: 'AI 문제 생성완료',
-              description: '문제가 생성되었습니다. 지금 확인해 보세요!'
+              description: '문제가 생성되었습니다. 지금 확인해 보세요!',
             });
           }}
         />
